@@ -10,6 +10,7 @@ Personally authored agent skills for Codex and Claude Code: research-analysis re
 | `assess-literature-support`, `design-robustness-tests`, `inspect-analysis-artifacts`, `review-documentation-consistency`, `review-implementation-validity`, `review-scientific-interpretation`, `review-statistical-validity`, `synthesize-review` | Run one research-partner review lane on its own. |
 | `documentation-wizard` | Check README and `docs/` claims against live CLI flags, schemas and paths (`scripts/documentation_wizard.py`). |
 | `workspace-governor` | Audit workspace layout and publish readiness; preview and verify moves (`scripts/workspace_governor.py`). |
+| `readme` | Write or audit a repository README against a fixed section order and wording rules; check links, private paths and length (`scripts/check_readme.py`). |
 | `research-agents` | Create or audit `AGENTS.md` files for research repositories. |
 | `journal-club` | Walk through shared papers figure by figure and table by table. |
 | `handoff` | Write a self-contained brief for another agent or session. |
@@ -54,6 +55,7 @@ python -m unittest tests/test_skills.py
 python -m unittest discover -s tests/skills/documentation-wizard -v
 python -m unittest discover -s tests/skills/research-partner -v
 python -m unittest discover -s tests/skills/workspace-governor -v
+python -m unittest discover -s tests/skills/readme -v
 python scripts/generate_skill_coverage.py   # writes runtime/skill-coverage/<skill>/coverage.xml
 ```
 
