@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import sys
 import tempfile
 import unittest
@@ -21,6 +22,7 @@ def load_module():
 
 
 DOCUMENTATION_WIZARD = load_module()
+SUMMARY = sys.modules["dw_core.report_summary"]
 
 
 class DocumentationWizardLocalTests(unittest.TestCase):
@@ -53,6 +55,26 @@ class DocumentationWizardLocalTests(unittest.TestCase):
             )
             report = DOCUMENTATION_WIZARD.build_report(repo_root)
         self.assertIn("stale-cli-flag", [item["kind"] for item in report["findings"]])
+
+
+    def test_report_summary_points_to_full_report_and_stays_small(self) -> None:
+        repo = WORKSPACE_ROOT / "tests" / "fixtures" / "research_repo"
+        report = DOCUMENTATION_WIZARD.build_report(repo)
+        report["findings"] = [
+            {"kind": "broken-referenced-path", "severity": "P1", "doc_ref": f"README.md:{line}",
+             "message": "x" * 500, "patch_direction": "fix"}
+            for line in range(200)
+        ]
+        with tempfile.TemporaryDirectory() as tmpdir:
+            output = Path(tmpdir) / "nested" / "report.json"
+            SUMMARY.write_report(report, output)
+            summary = SUMMARY.summarize_report(report, output)
+            full = json.loads(output.read_text(encoding="utf-8"))
+        self.assertEqual(len(full["findings"]), 200)
+        self.assertEqual(summary["finding_count"], 200)
+        self.assertEqual(summary["counts_by_kind"], {"broken-referenced-path": 200})
+        self.assertEqual(len(summary["top_findings"]), SUMMARY.TOP_FINDINGS)
+        self.assertLess(len(json.dumps(summary)), 10_000)
 
 
 if __name__ == "__main__":

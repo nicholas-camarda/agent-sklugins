@@ -626,9 +626,9 @@ class SkillRegressionTests(unittest.TestCase):
             )
 
         self.assertEqual(report["scope"], "documentation-drift-audit")
-        finding_kinds = {item["kind"] for item in report["findings"]}
-        self.assertNotIn("stale-cli-flag", finding_kinds)
-        self.assertNotIn("stale-config-key", finding_kinds)
+        self.assertNotIn("findings", report)
+        self.assertNotIn("stale-cli-flag", report["counts_by_kind"])
+        self.assertNotIn("stale-config-key", report["counts_by_kind"])
 
     def test_linked_research_partner_executes_on_minimal_fixture(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:

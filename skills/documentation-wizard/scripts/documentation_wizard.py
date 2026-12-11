@@ -16,6 +16,7 @@ from dw_core.files import iter_files
 from dw_core.interfaces import extract_interfaces
 from dw_core.skill_validate import validate_skill
 from dw_core.reporting import build_regression_check, build_report, inventory_docs
+from dw_core.report_summary import default_report_path, summarize_report, write_report
 from dw_core.sanitize import sanitize_public_docs
 
 # Compatibility exports for tests and downstream imports.
@@ -45,8 +46,12 @@ def main() -> None:
     )
     interfaces_parser.add_argument("--repo", required=True)
 
-    report_parser = subparsers.add_parser("report", help="Generate a documentation drift report")
+    report_parser = subparsers.add_parser(
+        "report",
+        help="Write the full drift report to a file and print a summary",
+    )
     report_parser.add_argument("--repo", required=True)
+    report_parser.add_argument("--output", help="Full report path (default: system temp folder)")
 
     regression_parser = subparsers.add_parser("regression-check", help="Generate a lightweight regression check")
     regression_parser.add_argument("--repo", required=True)
@@ -75,7 +80,10 @@ def main() -> None:
         elif args.command == "interfaces":
             payload = extract_interfaces(root)
         elif args.command == "report":
-            payload = build_report(root)
+            output = Path(args.output).expanduser().resolve() if args.output else default_report_path(root)
+            report = build_report(root)
+            write_report(report, output)
+            payload = summarize_report(report, output)
         elif args.command == "sanitize-public-docs":
             payload = sanitize_public_docs(root, write=bool(args.write))
         else:

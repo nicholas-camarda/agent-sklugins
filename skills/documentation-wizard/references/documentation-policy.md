@@ -14,7 +14,7 @@ Public docs should remain portable. Maintainer-specific infrastructure belongs i
 
 - `inventory --repo <path>`
 - `interfaces --repo <path>`
-- `report --repo <path>`
+- `report --repo <path> [--output <file>]` (full report to the file, summary on stdout)
 - `regression-check --repo <path> --kind <cli-flags|config-schema|referenced-paths|private-infra>`
 - `sanitize-public-docs --repo <path> [--write]`
 - `validate`
@@ -23,17 +23,7 @@ Public docs should remain portable. Maintainer-specific infrastructure belongs i
 
 ## Machine Path Triage
 
-Treat requests to fix machine paths as a diagnosis task first, not as an automatic public-doc rewrite. Start with `report` and `interfaces`, then inspect the cited documentation when path-like examples need context.
-
-Classify each relevant reference as broken in-repo, valid but machine-specific, portable repo-relative, generated-output/example, or unresolved external. Report the document location, direct evidence, user impact, and recommended repair. A missing artifact path or date-stamped output is not automatically a broken link.
-
-Use the following repair order:
-
-1. Use a repo-relative path for a target tracked with the repository.
-2. Use a documented environment variable or configuration key for a genuine machine-local or external target.
-3. Keep a literal machine path only in `AGENTS.md` or clearly internal operational docs when it remains necessary.
-
-If more than one in-repo target plausibly repairs a broken reference, present the verified candidates and ask the user to choose. Do not guess. Present a concrete replacement preview and receive explicit approval before modifying documentation.
+The triage procedure is in `SKILL.md`. In short: diagnose before rewriting, and never sanitize a path just because it is absolute.
 
 ## Public Vs Private Docs
 
