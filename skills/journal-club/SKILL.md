@@ -1,6 +1,6 @@
 ---
 name: journal-club
-description: Use whenever the user shares, names or links research papers (PMIDs, DOIs, PMC links, PDFs, "read these papers", "what do you make of this study", a collaborator's reading list) and wants to understand or evaluate them. Produces a journal-club dossier that walks every figure and table, reconstructs the method that generated each result, reads the result independently before comparing it with the authors' interpretation, and lists the caveats that matter. Applies to clinical, imaging, device, basic-science and methods papers.
+description: Use when the user shares, names or links research papers (PMIDs, DOIs, PMC links, PDFs, a reading list) and wants them understood or evaluated. Default is a short triage answer in chat; a full journal-club dossier (every figure and table, method chain, caveats, HTML page) only when asked for "journal club", a "dossier", a "deep read", or a reading list. Not for quick factual questions or literature searches.
 ---
 
 # Journal-club dossier
@@ -9,10 +9,18 @@ Goal: let the user interrogate a paper rigorously in a fraction of the time it w
 without losing information or missing a caveat a reviewer would raise. The dossier replaces a full read
 for most purposes, so it must be complete. It must also be honest about what was and was not checked.
 
+## 0. Choose the depth first
+
+**Triage (default).** Read the abstract, figures and conclusion, then answer in chat: the question and claim type, design and n, the main result with its size and uncertainty, the two or three caveats that most change interpretation, and whether a deep read is worth it. No HTML page.
+
+**Dossier.** Only when the user asks for a journal club, a dossier, a deep read, or hands over a reading list. Then follow sections 1 to 6. A methods or device paper needs most effort on the measurement and its validity range; a clinical paper needs most effort on design, confounding and the statistics. Spend effort on the caveats that change interpretation, not on exhaustive generic lists.
+
 ## 1. Get the real paper, not the abstract
 
 Work from the full text and the figure images. An abstract-only dossier is not acceptable; if full text
 is unavailable, say so at the top and stop at a triage summary.
+
+The tools below are Claude Code names. Where one is not available (for example in Codex), skip to the next option; options 2 and 3 work with any HTTP client such as `curl`.
 
 Retrieval order (stop at the first that works):
 
@@ -107,7 +115,7 @@ inference as such. Do not invent numbers; if you read a value off a plot, say "a
 
 ## 6. Deliverable
 
-A self-contained HTML page, published as an Artifact (load `artifact-design` first) and saved locally in
+A self-contained HTML page, published as an artifact where the client supports it (follow its publishing guide) and saved locally in
 the folder the papers belong to (a project's Project Vault `references/` folder when the papers belong to
 a project). Structure:
 
@@ -125,8 +133,3 @@ Keep it scannable: a verdict chip on each figure (Supported / Partly / Not suppo
 paragraphs, numbers in tables. Do not reproduce figures or long quotations from copyrighted papers; link
 to them instead. Check the rendered page and click-test a sample of links before calling it done.
 
-## Time budget
-
-Triage first (abstract, figures, conclusion) to decide depth. A methods or device paper needs most effort
-on the measurement and its validity range; a clinical paper needs most effort on design, confounding and
-the statistics. Spend effort on the caveats that change interpretation, not on exhaustive generic lists.
