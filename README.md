@@ -13,6 +13,8 @@ Personally authored agent skills for Codex and Claude Code: research-analysis re
 | `research-agents` | Create or audit `AGENTS.md` files for research repositories. |
 | `journal-club` | Walk through shared papers figure by figure and table by table. |
 | `handoff` | Write a self-contained brief for another agent or session. |
+| `manuscript-revision` | Answer reviewers with the smallest set of correct changes, from a frozen submitted state. |
+| `diagnostics-workbook` | Build and check the per-goal `diagnostics.xlsx` workbooks and `Record_Issues` sheets. |
 
 ## Requirements
 
