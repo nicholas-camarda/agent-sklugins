@@ -100,6 +100,8 @@ def assess(args: argparse.Namespace) -> dict[str, Any]:
         write_json(Path(args.output), payload)
     return payload
 
+SUMMARY_ITEMS = 10
+
 
 def default_assess_path(repo_root: Path) -> Path:
     """Return the default location for the full assessment: the system temp folder, outside the repo."""
@@ -120,7 +122,7 @@ def assess_command(args: argparse.Namespace) -> dict[str, Any]:
         "full_report": str(output),
         "summary": payload["summary"],
         "questions": dry_run_report.get("questions", []),
-        "rewrite_candidates": dry_run_report.get("rewrite_candidates", []),
+        "first_rewrite_candidates": dry_run_report.get("rewrite_candidates", [])[:SUMMARY_ITEMS],
         "workspace_moves": payload["audit"].get("plan", []),
         "publish_preview_status": payload["publish_preview"].get("status"),
     }
