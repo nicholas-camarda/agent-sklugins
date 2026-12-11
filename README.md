@@ -6,8 +6,7 @@ Personally authored agent skills for Codex and Claude Code: research-analysis re
 
 | Skill | Use it to |
 | --- | --- |
-| `research-partner` | Run a data-first, multi-lane review of an analysis repository (`scripts/research_partner.py run`). |
-| `assess-literature-support`, `design-robustness-tests`, `inspect-analysis-artifacts`, `review-documentation-consistency`, `review-implementation-validity`, `review-scientific-interpretation`, `review-statistical-validity`, `synthesize-review` | Run one research-partner review lane on its own. |
+| `research-partner` | Review an analysis before it goes to collaborators or reviewers, one or more lanes (stats, interpretation, implementation, documentation, literature, robustness). |
 | `documentation-wizard` | Check README and `docs/` claims against live CLI flags, schemas and paths (`scripts/documentation_wizard.py`). |
 | `workspace-governor` | Audit workspace layout and publish readiness; preview and verify moves (`scripts/workspace_governor.py`). |
 | `readme` | Write or audit a repository README against a fixed section order and wording rules; check links, private paths and length (`scripts/check_readme.py`). |

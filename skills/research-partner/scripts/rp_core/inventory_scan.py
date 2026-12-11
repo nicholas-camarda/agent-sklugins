@@ -3,7 +3,20 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from .lane_runners_common import IGNORED_WALK_DIRS
+IGNORED_WALK_DIRS = {
+    ".git",
+    ".history",
+    ".codex",
+    "node_modules",
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".venv",
+    "venv",
+    "dist",
+    "build",
+    "migration_backups",
+}
 
 
 def scan_repo_artifacts(root: Path) -> tuple[list[str], list[str], set[str]]:

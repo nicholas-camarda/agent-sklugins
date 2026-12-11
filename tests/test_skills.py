@@ -166,24 +166,11 @@ class SkillRegressionTests(unittest.TestCase):
     def test_script_skills_are_compact_and_reference_detailed_policy_files(self) -> None:
         expectations = {
             "documentation-wizard": ["references/documentation-policy.md"],
-            "research-partner": ["references/review-lanes.md"],
-            "workspace-governor": ["references/workspace-policy.md"],
+                        "workspace-governor": ["references/workspace-policy.md"],
         }
-        lane_skills = [
-            "assess-literature-support",
-            "design-robustness-tests",
-            "inspect-analysis-artifacts",
-            "review-documentation-consistency",
-            "review-implementation-validity",
-            "review-scientific-interpretation",
-            "review-statistical-validity",
-            "synthesize-review",
-        ]
         for skill_name, reference_paths in expectations.items():
             skill_root = SKILLS_ROOT / skill_name
             skill_files = [skill_root / "SKILL.md"]
-            if skill_name == "research-partner":
-                skill_files += [SKILLS_ROOT / lane / "SKILL.md" for lane in lane_skills]
             combined = "\n".join(path.read_text(encoding="utf-8") for path in skill_files)
             for reference_path in reference_paths:
                 self.assertTrue((skill_root / reference_path).exists(), reference_path)
@@ -367,7 +354,7 @@ class SkillRegressionTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 INSTALL_SKILLS.install_skills(source_root=worktree_source, home_root=home_root, run_validate=False)
 
-            conflict = home_root / ".claude" / "skills" / "synthesize-review"
+            conflict = home_root / ".claude" / "skills" / "research-partner"
             conflict.mkdir(parents=True)
             (conflict / "SKILL.md").write_text("local edit\n", encoding="utf-8")
             with self.assertRaises(ValueError):
@@ -511,135 +498,11 @@ class SkillRegressionTests(unittest.TestCase):
         self.assertEqual(report["scope"], "analysis-review-preflight")
         self.assertIsInstance(report["findings"], list)
         self.assertIsInstance(report["recommended_actions"], list)
-        self.assertIn("flow", report)
+        self.assertIn("stats", report["lanes"])
 
-    def test_research_partner_run_executes_actual_lanes(self) -> None:
-        with tempfile.TemporaryDirectory() as tmpdir:
-            output_dir = Path(tmpdir) / "review"
-            report = RESEARCH_PARTNER.run_review(
-                repo_root=FIXTURES_ROOT / "research_repo",
-                output_dir=output_dir,
-            )
 
-            self.assertEqual(report["scope"], "multi-lane-review")
-            self.assertEqual(report["command"], "run")
-            self.assertEqual(report["status"], "ok")
-            self.assertIn("lane_outputs", report)
-            lane_names = {item["lane"] for item in report["lane_outputs"]}
-            self.assertEqual(
-                lane_names,
-                {
-                    "documentation-wizard",
-                    "implementation-auditor",
-                    "stats-reviewer",
-                    "scientific-reviewer",
-                    "literature-support-reviewer",
-                    "robustness-test-designer",
-                },
-            )
-            for lane in report["lane_outputs"]:
-                path = Path(lane["path"])
-                self.assertTrue(path.exists(), lane)
-                payload = json.loads(path.read_text(encoding="utf-8"))
-                self.assertEqual(payload["lane"], lane["lane"])
-                self.assertIn("artifact_map", payload)
-                self.assertIn("findings", payload)
-                self.assertIn("recommended_actions", payload)
-            self.assertTrue((output_dir / "preflight.json").exists())
-            self.assertTrue((output_dir / "bundle.json").exists())
 
-    def test_research_partner_single_lane_run_writes_only_requested_lane(self) -> None:
-        with tempfile.TemporaryDirectory() as tmpdir:
-            output_dir = Path(tmpdir) / "single-lane"
-            report = RESEARCH_PARTNER.run_review(
-                repo_root=FIXTURES_ROOT / "research_repo",
-                output_dir=output_dir,
-                lanes=["stats-reviewer"],
-            )
 
-            lane_outputs = report["lane_outputs"]
-            self.assertEqual([item["lane"] for item in lane_outputs], ["stats-reviewer"])
-            self.assertTrue((output_dir / "preflight.json").exists())
-            self.assertTrue((output_dir / "stats-reviewer.json").exists())
-            self.assertFalse((output_dir / "implementation-auditor.json").exists())
-            self.assertTrue((output_dir / "bundle.json").exists())
-
-    def test_research_partner_lane_findings_include_lane_and_evidence_basis(self) -> None:
-        with tempfile.TemporaryDirectory() as tmpdir:
-            output_dir = Path(tmpdir) / "review"
-            report = RESEARCH_PARTNER.run_review(
-                repo_root=FIXTURES_ROOT / "research_repo",
-                output_dir=output_dir,
-            )
-
-            lane_findings = [finding for finding in report["findings"] if finding.get("lane")]
-            self.assertGreater(len(lane_findings), 0)
-            for finding in lane_findings:
-                self.assertIsInstance(finding.get("lane"), str)
-                self.assertIn(finding.get("evidence_basis"), {"Direct", "Inference", "Missing"})
-
-    def test_research_partner_bundle_preserves_lane_provenance_for_same_title(self) -> None:
-        with tempfile.TemporaryDirectory() as tmpdir:
-            tmp = Path(tmpdir)
-            preflight = tmp / "preflight.json"
-            lane_one = tmp / "implementation.json"
-            lane_two = tmp / "stats.json"
-            preflight.write_text(
-                json.dumps(
-                    {
-                        "scope": "analysis-review-preflight",
-                        "artifact_map": {},
-                        "findings": [],
-                        "required_tests_checks": [],
-                        "recommended_actions": [],
-                    }
-                ),
-                encoding="utf-8",
-            )
-            lane_one.write_text(
-                json.dumps(
-                    {
-                        "lane": "implementation-auditor",
-                        "artifact_map": {},
-                        "findings": [
-                            {
-                                "title": "Shared concern",
-                                "severity": "P2",
-                                "message": "Implementation message",
-                                "lane": "implementation-auditor",
-                            }
-                        ],
-                        "required_tests_checks": [],
-                        "recommended_actions": [],
-                    }
-                ),
-                encoding="utf-8",
-            )
-            lane_two.write_text(
-                json.dumps(
-                    {
-                        "lane": "stats-reviewer",
-                        "artifact_map": {},
-                        "findings": [
-                            {
-                                "title": "Shared concern",
-                                "severity": "P1",
-                                "message": "Statistical message",
-                                "lane": "stats-reviewer",
-                            }
-                        ],
-                        "required_tests_checks": [],
-                        "recommended_actions": [],
-                    }
-                ),
-                encoding="utf-8",
-            )
-
-            bundle = RESEARCH_PARTNER.bundle_review(preflight, [lane_one, lane_two])
-
-        shared = [finding for finding in bundle["findings"] if finding.get("title") == "Shared concern"]
-        self.assertEqual(len(shared), 2)
-        self.assertEqual({finding["lane"] for finding in shared}, {"implementation-auditor", "stats-reviewer"})
 
     def test_research_partner_keeps_generic_repo_topology_low_confidence(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -783,32 +646,9 @@ class SkillRegressionTests(unittest.TestCase):
             )
 
         self.assertEqual(report["scope"], "analysis-review-preflight")
-        self.assertIn("flow", report)
+        self.assertIn("stats", report["lanes"])
         self.assertIsInstance(report["recommended_actions"], list)
 
-    def test_linked_research_partner_run_executes_lanes(self) -> None:
-        with tempfile.TemporaryDirectory() as tmpdir:
-            tmp = Path(tmpdir)
-            home_root = tmp / "home"
-            output_dir = tmp / "review"
-            home_root.mkdir(parents=True)
-            payload = self.install_skills_for_test(home_root)
-            self.assertEqual(payload["status"], "ok")
-
-            report = self.run_installed_skill(
-                home_root,
-                "research-partner",
-                "run",
-                "--repo",
-                str(FIXTURES_ROOT / "research_repo"),
-                "--output-dir",
-                str(output_dir),
-            )
-
-        self.assertEqual(report["command"], "run")
-        self.assertEqual(report["status"], "ok")
-        self.assertEqual(report["scope"], "multi-lane-review")
-        self.assertEqual(len(report["lane_outputs"]), 6)
 
     def test_linked_workspace_governor_executes_on_research_fixture(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:

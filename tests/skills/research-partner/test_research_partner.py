@@ -27,26 +27,21 @@ class ResearchPartnerLocalTests(unittest.TestCase):
     def test_inventory_smoke_on_minimal_fixture(self) -> None:
         report = RESEARCH_PARTNER.inventory_repo(WORKSPACE_ROOT / "tests" / "fixtures" / "minimal_repo")
         self.assertEqual(report["scope"], "analysis-review-preflight")
-        self.assertIn("flow", report)
+        self.assertIn("stats", report["lanes"])
 
-    def test_run_review_executes_lanes(self) -> None:
+    def test_inventory_ignores_placeholder_paths(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
-            output_dir = Path(tmpdir) / "review"
-            report = RESEARCH_PARTNER.run_review(WORKSPACE_ROOT / "tests" / "fixtures" / "research_repo", output_dir)
-        self.assertEqual(report["command"], "run")
-        self.assertEqual(report["status"], "ok")
-        self.assertEqual(len(report["lane_outputs"]), 6)
-
-    def test_single_lane_run_executes_only_requested_lane(self) -> None:
-        with tempfile.TemporaryDirectory() as tmpdir:
-            output_dir = Path(tmpdir) / "single-lane"
-            report = RESEARCH_PARTNER.run_review(
-                WORKSPACE_ROOT / "tests" / "fixtures" / "research_repo",
-                output_dir,
-                lanes=["stats-reviewer"],
+            repo = Path(tmpdir) / "repo"
+            repo.mkdir()
+            (repo / "AGENTS.md").write_text(
+                "Skills live in /Users/example/skills/<skill-name>/SKILL.md\n"
+                "Missing: /Users/example/does-not-exist/file.txt\n",
+                encoding="utf-8",
             )
-        self.assertEqual([item["lane"] for item in report["lane_outputs"]], ["stats-reviewer"])
-
+            report = RESEARCH_PARTNER.inventory_repo(repo)
+        titles = [finding["title"] for finding in report["findings"]]
+        self.assertTrue(any("does-not-exist" in title for title in titles))
+        self.assertFalse(any("<skill-name>" in title for title in titles))
 
 if __name__ == "__main__":
     unittest.main()
