@@ -29,7 +29,7 @@ python scripts/install_skills.py install
 
 This validates every skill, then symlinks each `skills/<name>/` into `~/.agents/skills/` (read by Codex) and `~/.claude/skills/` (read by Claude Code). Edits in the repository take effect immediately. Restart the agent to pick up new skills.
 
-An existing real directory is replaced only if it is identical to the repository copy; otherwise the installer stops and leaves it alone. Use `--skill <name>` to link a subset and `--dry-run` to preview.
+An existing real directory is replaced only if it is identical to the repository copy; otherwise the installer stops before changing anything. It refuses to run from a `.claude/worktrees/` checkout, so links never point at a temporary folder. Use `--skill <name>` to link a subset and `--dry-run` to preview.
 
 ## Adding a skill
 

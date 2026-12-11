@@ -71,8 +71,8 @@ def same_tree(left: Path, right: Path) -> bool:
     return files(left) == files(right)
 
 
-def link_skill(skill: dict[str, Any], target_root: Path, dry_run: bool) -> str:
-    """Link one skill into target_root and return what happened.
+def plan_link(skill: dict[str, Any], target_root: Path) -> str:
+    """Decide what linking one skill would do, without changing anything.
 
     An existing link to the same skill is left alone. A real directory is replaced only when it is
     identical to the repository copy. Anything else is refused so no local edits are lost.
@@ -85,17 +85,21 @@ def link_skill(skill: dict[str, Any], target_root: Path, dry_run: bool) -> str:
     if link.exists():
         if not link.is_dir() or not same_tree(link, skill["root"]):
             raise ValueError(f"{link} exists and differs from {skill['root']}; move it aside first")
-        action = "replaced-identical-copy"
-        if not dry_run:
-            for path in sorted(link.rglob("*"), reverse=True):
-                path.unlink() if path.is_file() or path.is_symlink() else path.rmdir()
-            link.rmdir()
-    else:
-        action = "linked"
-    if not dry_run:
-        target_root.mkdir(parents=True, exist_ok=True)
-        link.symlink_to(skill["root"], target_is_directory=True)
-    return action
+        return "replaced-identical-copy"
+    return "linked"
+
+
+def apply_link(skill: dict[str, Any], target_root: Path, action: str) -> None:
+    """Carry out a planned link."""
+    if action == "already-linked":
+        return
+    link = target_root / skill["name"]
+    if action == "replaced-identical-copy":
+        for path in sorted(link.rglob("*"), reverse=True):
+            path.unlink() if path.is_file() or path.is_symlink() else path.rmdir()
+        link.rmdir()
+    target_root.mkdir(parents=True, exist_ok=True)
+    link.symlink_to(skill["root"], target_is_directory=True)
 
 
 def validate_skills(skills: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -123,8 +127,10 @@ def install_skills(
     run_validate: bool = True,
     dry_run: bool = False,
 ) -> dict[str, Any]:
-    """Validate the selected skills, then link each into every user-level skill folder."""
+    """Validate the selected skills, plan every link, then apply them only if the whole plan is allowed."""
     source_root = source_root.expanduser().resolve()
+    if ".claude" in source_root.parts and "worktrees" in source_root.parts:
+        raise ValueError(f"{source_root} is a temporary worktree; install from the main checkout")
     home_root = home_root.expanduser().resolve()
     skills = select_skills(discover_skills(source_root), skill_names)
 
@@ -133,9 +139,15 @@ def install_skills(
 
     actions: dict[str, dict[str, str]] = {}
     if all_valid:
-        for target in TARGET_DIRS:
-            target_root = home_root / target
-            actions[str(target_root)] = {skill["name"]: link_skill(skill, target_root, dry_run) for skill in skills}
+        planned = {
+            home_root / target: {skill["name"]: plan_link(skill, home_root / target) for skill in skills}
+            for target in TARGET_DIRS
+        }
+        if not dry_run:
+            for target_root, plan in planned.items():
+                for skill in skills:
+                    apply_link(skill, target_root, plan[skill["name"]])
+        actions = {str(target_root): plan for target_root, plan in planned.items()}
 
     return {
         "command": "install",

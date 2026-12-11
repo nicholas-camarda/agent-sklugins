@@ -357,6 +357,23 @@ class SkillRegressionTests(unittest.TestCase):
             for actions in again["actions"].values():
                 self.assertEqual(set(actions.values()), {"already-linked"})
 
+    def test_install_skills_refuses_worktree_source_and_changes_nothing_on_conflict(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            home_root = Path(tmpdir) / "home"
+            home_root.mkdir(parents=True)
+            source_root = self.stage_source_root(home_root)
+            worktree_source = home_root / "repo" / ".claude" / "worktrees" / "task"
+            shutil.copytree(source_root / "skills", worktree_source / "skills")
+            with self.assertRaises(ValueError):
+                INSTALL_SKILLS.install_skills(source_root=worktree_source, home_root=home_root, run_validate=False)
+
+            conflict = home_root / ".claude" / "skills" / "synthesize-review"
+            conflict.mkdir(parents=True)
+            (conflict / "SKILL.md").write_text("local edit\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                INSTALL_SKILLS.install_skills(source_root=source_root, home_root=home_root, run_validate=False)
+            self.assertFalse((home_root / ".agents" / "skills").exists())
+
     def test_install_skills_replaces_identical_copy_but_refuses_edited_copy(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             home_root = Path(tmpdir) / "home"
