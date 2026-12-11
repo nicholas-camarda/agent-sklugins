@@ -750,3 +750,11 @@ class SkillConventionTests(unittest.TestCase):
             self.assertNotIn("Assumptions_Diagnostics", text, path)
             if path.parent.name != "diagnostics-workbook":
                 self.assertNotIn("Specification_Coding", text, f"{path} restates the workbook sheet list")
+
+    def test_trigger_table_covers_every_skill_and_names_real_ones(self) -> None:
+        rows = (ROOT / "tests" / "skill_triggers.tsv").read_text(encoding="utf-8").splitlines()[1:]
+        expected = {line.split("\t")[1] for line in rows if line.strip()}
+        skills = {path.parent.name for path in SKILLS_ROOT.glob("*/SKILL.md")}
+        self.assertEqual(expected - {"none"} - skills, set(), "table names a skill that does not exist")
+        self.assertEqual(skills - expected, set(), "every skill needs at least one trigger prompt")
+        self.assertIn("none", expected)
