@@ -361,6 +361,26 @@ class SkillRegressionTests(unittest.TestCase):
                 INSTALL_SKILLS.install_skills(source_root=source_root, home_root=home_root, run_validate=False)
             self.assertFalse((home_root / ".agents" / "skills").exists())
 
+    def test_install_skills_removes_links_to_deleted_repo_skills_only(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            home_root = Path(tmpdir) / "home"
+            home_root.mkdir(parents=True)
+            source_root = self.stage_source_root(home_root)
+            claude_dir = home_root / ".claude" / "skills"
+            claude_dir.mkdir(parents=True)
+            (claude_dir / "deleted-skill").symlink_to(source_root / "skills" / "deleted-skill", target_is_directory=True)
+            other = home_root / "elsewhere" / "other-skill"
+            other.mkdir(parents=True)
+            (claude_dir / "other-skill").symlink_to(other, target_is_directory=True)
+
+            preview = INSTALL_SKILLS.install_skills(source_root=source_root, home_root=home_root, run_validate=False, dry_run=True)
+            self.assertEqual(preview["actions"][str(claude_dir.resolve())]["deleted-skill"], "removed-stale-link")
+            self.assertTrue((claude_dir / "deleted-skill").is_symlink())
+
+            INSTALL_SKILLS.install_skills(source_root=source_root, home_root=home_root, run_validate=False)
+            self.assertFalse((claude_dir / "deleted-skill").is_symlink())
+            self.assertTrue((claude_dir / "other-skill").is_symlink())
+
     def test_install_skills_repoints_old_claude_link_that_chains_through_shared_folder(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             home_root = Path(tmpdir) / "home"

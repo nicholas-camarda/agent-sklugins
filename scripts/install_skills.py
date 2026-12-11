@@ -34,7 +34,7 @@ def frontmatter_name(skill_md: Path) -> str | None:
 
 def discover_skills(source_root: Path) -> list[dict[str, Any]]:
     """List skill directories under skills/ that contain a SKILL.md."""
-    skills_dir = source_root / "skills"
+    skills_dir = (source_root / "skills").resolve()
     skills = []
     for child in sorted(skills_dir.iterdir(), key=lambda path: path.name):
         skill_md = child / "SKILL.md"
@@ -109,6 +109,22 @@ def apply_link(skill: dict[str, Any], target_root: Path, action: str) -> None:
     link.symlink_to(skill["root"], target_is_directory=True)
 
 
+def stale_links(target_root: Path, source_root: Path, skill_names: set[str]) -> list[str]:
+    """List links in target_root that point into this repo's skills/ folder for a skill that no longer exists."""
+    if not target_root.is_dir():
+        return []
+    skills_dir = (source_root / "skills").resolve()
+    stale = []
+    for link in sorted(target_root.iterdir()):
+        if not link.is_symlink() or link.name in skill_names:
+            continue
+        target = Path(os.readlink(link))
+        target = target if target.is_absolute() else (link.parent / target)
+        if target.parent.resolve() == skills_dir:
+            stale.append(link.name)
+    return stale
+
+
 def validate_skills(skills: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Run each skill's own `validate` command; skills without a helper script pass on frontmatter alone."""
     results = []
@@ -154,11 +170,20 @@ def install_skills(
             }
             for target in TARGET_DIRS
         }
+        names = {skill["name"] for skill in skills}
+        pruned = {} if skill_names else {
+            target_root: stale_links(target_root, source_root, names) for target_root in planned
+        }
         if not dry_run:
             for target_root, plan in planned.items():
                 for skill in skills:
                     apply_link(skill, target_root, plan[skill["name"]])
+                for name in pruned.get(target_root, []):
+                    (target_root / name).unlink()
         actions = {str(target_root): plan for target_root, plan in planned.items()}
+        for target_root, names_removed in pruned.items():
+            for name in names_removed:
+                actions[str(target_root)][name] = "removed-stale-link"
 
     return {
         "command": "install",
