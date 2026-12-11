@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -71,16 +72,20 @@ def same_tree(left: Path, right: Path) -> bool:
     return files(left) == files(right)
 
 
-def plan_link(skill: dict[str, Any], target_root: Path) -> str:
+def plan_link(skill: dict[str, Any], target_root: Path, chained_via: Path | None = None) -> str:
     """Decide what linking one skill would do, without changing anything.
 
-    An existing link to the same skill is left alone. A real directory is replaced only when it is
+    An existing link to the same skill is left alone, and a link that only reaches it through
+    `chained_via` (the shared skills folder) is re-pointed directly at the repository. A real directory is replaced only when it is
     identical to the repository copy. Anything else is refused so no local edits are lost.
     """
     link = target_root / skill["name"]
     if link.is_symlink():
         if link.resolve() == skill["root"]:
             return "already-linked"
+        hop = Path(os.path.normpath(link.parent / os.readlink(link)))
+        if chained_via is not None and hop == chained_via / skill["name"]:
+            return "relinked-from-chain"
         raise ValueError(f"{link} is a symlink to {link.resolve()}, not to {skill['root']}")
     if link.exists():
         if not link.is_dir() or not same_tree(link, skill["root"]):
@@ -94,7 +99,9 @@ def apply_link(skill: dict[str, Any], target_root: Path, action: str) -> None:
     if action == "already-linked":
         return
     link = target_root / skill["name"]
-    if action == "replaced-identical-copy":
+    if action == "relinked-from-chain":
+        link.unlink()
+    elif action == "replaced-identical-copy":
         for path in sorted(link.rglob("*"), reverse=True):
             path.unlink() if path.is_file() or path.is_symlink() else path.rmdir()
         link.rmdir()
@@ -139,8 +146,12 @@ def install_skills(
 
     actions: dict[str, dict[str, str]] = {}
     if all_valid:
+        shared_root = home_root / TARGET_DIRS[0]
         planned = {
-            home_root / target: {skill["name"]: plan_link(skill, home_root / target) for skill in skills}
+            home_root / target: {
+                skill["name"]: plan_link(skill, home_root / target, None if target == TARGET_DIRS[0] else shared_root)
+                for skill in skills
+            }
             for target in TARGET_DIRS
         }
         if not dry_run:

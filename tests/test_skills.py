@@ -374,6 +374,24 @@ class SkillRegressionTests(unittest.TestCase):
                 INSTALL_SKILLS.install_skills(source_root=source_root, home_root=home_root, run_validate=False)
             self.assertFalse((home_root / ".agents" / "skills").exists())
 
+    def test_install_skills_repoints_old_claude_link_that_chains_through_shared_folder(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            home_root = Path(tmpdir) / "home"
+            home_root.mkdir(parents=True)
+            source_root = self.stage_source_root(home_root)
+            shared = home_root / ".agents" / "skills" / "handoff"
+            shutil.copytree(source_root / "skills" / "handoff", shared)
+            claude = home_root / ".claude" / "skills"
+            claude.mkdir(parents=True)
+            (claude / "handoff").symlink_to(shared.resolve(), target_is_directory=True)
+
+            payload = INSTALL_SKILLS.install_skills(
+                source_root=source_root, home_root=home_root, skill_names=["handoff"], run_validate=False
+            )
+
+            self.assertEqual(payload["actions"][str(home_root.resolve() / ".claude" / "skills")]["handoff"], "relinked-from-chain")
+            self.assertEqual(os.readlink(claude / "handoff"), str((source_root / "skills" / "handoff").resolve()))
+
     def test_install_skills_replaces_identical_copy_but_refuses_edited_copy(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             home_root = Path(tmpdir) / "home"
