@@ -12,7 +12,7 @@ For canonical layout, safe-flow, and publish-flow details, read `references/work
 
 # Default Workflow
 
-1. Prefer `assess --repo <path>` for a first non-mutating pass via `scripts/workspace_governor.py`.
+1. Prefer `assess --repo <path>` for a first non-mutating pass via `scripts/workspace_governor.py`. It prints a summary (questions, rewrite candidates, planned moves, counts) and writes the full assessment to the `full_report` path; open that file only for the detail a finding needs.
 2. Run the full non-mutating assessment before pausing to discuss changes.
 3. Surface classification, doc-contract, rewrite, move-plan, and publish-preview issues together.
 4. Pause before mutating commands such as `apply` or `publish`.

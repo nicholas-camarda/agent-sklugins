@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -98,3 +99,28 @@ def assess(args: argparse.Namespace) -> dict[str, Any]:
     if args.output:
         write_json(Path(args.output), payload)
     return payload
+
+
+def default_assess_path(repo_root: Path) -> Path:
+    """Return the default location for the full assessment: the system temp folder, outside the repo."""
+    return Path(tempfile.gettempdir()) / "workspace-governor" / repo_root.name / "assess.json"
+
+
+def assess_command(args: argparse.Namespace) -> dict[str, Any]:
+    """Run assess, write the full payload to a file and return a summary that points to it."""
+    repo_root = Path(args.repo).expanduser().resolve()
+    output = Path(args.output).expanduser().resolve() if args.output else default_assess_path(repo_root)
+    args.output = str(output)
+    payload = assess(args)
+    dry_run_report = payload["dry_run"]
+    return {
+        "command": "assess",
+        "status": payload["status"],
+        "repo_root": payload["repo_root"],
+        "full_report": str(output),
+        "summary": payload["summary"],
+        "questions": dry_run_report.get("questions", []),
+        "rewrite_candidates": dry_run_report.get("rewrite_candidates", []),
+        "workspace_moves": payload["audit"].get("plan", []),
+        "publish_preview_status": payload["publish_preview"].get("status"),
+    }

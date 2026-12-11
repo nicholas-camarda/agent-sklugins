@@ -23,7 +23,10 @@ def add_assess_parsers(subparsers: argparse._SubParsersAction) -> None:
         default=format(datetime.now().date(), "%Y-%m-%d"),
         help="Snapshot identifier for the cloud publish folder",
     )
-    assess_parser.add_argument("--output", help="Write assessment JSON to this path")
+    assess_parser.add_argument(
+        "--output",
+        help="Full assessment JSON path (default: system temp folder); stdout gets a summary",
+    )
 
     dry_run_parser = subparsers.add_parser(
         "dry-run",

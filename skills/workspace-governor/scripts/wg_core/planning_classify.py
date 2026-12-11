@@ -28,7 +28,7 @@ def classify_candidate(path: Path, classifications: dict[str, dict[str, str]]) -
         "action": "keep",
         "reason": "already compliant",
         "destination": None,
-        "rewrite_candidates": wg.rewrite_candidates(path, None) if path.is_dir() else [],
+        "rewrite_candidates": [],
     }
 
     if current_root != "legacy":
