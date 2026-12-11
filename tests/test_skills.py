@@ -739,3 +739,14 @@ class SkillConventionTests(unittest.TestCase):
         self.assertIn("Write no file", text)
         self.assertNotIn("docs/handoff", text)
         self.assertNotIn("source/", text)
+
+    def test_workbook_sheet_list_has_one_home(self) -> None:
+        sheets = ["Specification_Coding", "Denominators_Flow", "Warnings_Limitations", "Artifacts_Provenance", "Record_Issues"]
+        workbook = (SKILLS_ROOT / "diagnostics-workbook" / "SKILL.md").read_text(encoding="utf-8")
+        for sheet in sheets:
+            self.assertIn(sheet, workbook)
+        for path in SKILLS_ROOT.glob("*/**/*.md"):
+            text = path.read_text(encoding="utf-8")
+            self.assertNotIn("Assumptions_Diagnostics", text, path)
+            if path.parent.name != "diagnostics-workbook":
+                self.assertNotIn("Specification_Coding", text, f"{path} restates the workbook sheet list")

@@ -36,31 +36,15 @@ Unknowns and conflicts become explicit review items. The skill does not guess, i
 
 1. Inventory the sources and current `AGENTS.md`; note the repository root and the canonical source/runtime/publication boundaries.
 2. Draft from [references/contract-template.md](references/contract-template.md), filling only verified facts and stable global preferences.
-3. Include project structure, workspace/recovery, dependencies/execution, scientific scope, data/output handling, deliverable diagnostics, validation, documentation/review and runtime pitfalls when relevant.
+3. Include project structure, workspace/recovery overrides, dependencies/execution, scientific scope, data/output handling, the diagnostics workbook map, validation and runtime pitfalls when relevant.
 4. Keep commands and paths executable as written. Check script names, output names, working-directory assumptions, dependency declarations and `.gitignore` behavior against the repository.
 5. Preserve existing user-managed or generated blocks unless the user explicitly asks to change them.
 6. Produce a reviewable diff plus a short fact ledger containing sources, conflicts and unresolved items. Never silently replace `AGENTS.md`.
 7. After explicit user confirmation, apply the accepted changes and promote repeated confirmed corrections into the shared template only when they generalize beyond one project.
 
-## Research validity rules
+## What belongs in a project AGENTS.md
 
-- Inspect actual data flow, runtime artifacts and code before giving generic methodological advice.
-- Distinguish descriptive, associational, causal and predictive claims.
-- Do not conflate discrimination, calibration, significance, practical importance, internal validation or external validity.
-- State the target estimand or prediction target when it is known; mark it unresolved when it is not.
-- Preserve denominator units, missingness, censoring, competing events and endpoint timing limitations.
-- Keep dataset dictionaries explicit about storage type, analytical role, observed levels, missingness and verified reference/zero coding.
-- Report discrepancies rather than silently rewriting source data or adding fallback paths.
-- Keep public README content to current verified behavior; keep private paths and interpretation in local instructions.
-
-## Deliverable diagnostics
-
-- Inspect scientific tables/figures and their producing result objects. Draft a reviewable map from each result family to its deliverables, one shared Excel (`.xlsx`) diagnostic workbook, and the generation command. Consolidate related families where appropriate; avoid deep folders and duplicate technical exports.
-- Specify named sheets for method/coding, denominators/sample flow, applicable assumptions and numerical diagnostics, warnings/limitations, and artifact/run provenance, following the contract template. State the reported effect measure, units, contrast direction/reference and plain-language interpretation beside the method; verify they match the fitted model and displayed deliverable (for example, a hazard ratio is not a fixed-time risk ratio). Generate workbooks reproducibly from the same run's aggregate result objects and verified export metadata; reference the shared run record rather than copying provenance into every workbook.
-- Keep diagnostics as generated runtime artifacts within the project's accepted output/privacy boundaries. Preserve its estimands, eligibility, coding and unresolved definitions; do not export patient records, identifiers, individual residuals or fitted objects.
-- Distinguish execution/export checks from scientific assumptions. Leave unperformed checks unassessed, explain inapplicable checks, and retain warnings and limitations. Do not prescribe generic clinical rules or model thresholds, certify validity from execution success, or add model rescues/fallbacks.
-- Prefer an established standard Excel writer and small explicit calls in the existing reporting workflow. Require mapped companions and evidence before verified full-run completion; an analysis/export failure must not become a successful empty or partial companion.
-- Include a fact ledger and focused verification plan: read back named sheets and aggregate values, reconcile denominators/coding, check artifact/run mapping and export metadata, and verify privacy and failure on missing required evidence. Record rendered readability review separately; workbook generation does not certify visual quality.
+The global AGENTS.md is loaded in every session, so a project file holds only project-specific facts and the overrides that differ from it: paths, data authorization, scientific definitions and agreed numbers, commands, output layout and project pitfalls. Do not restate global rules (claim types, figure conventions, workspace layout, Git policy, README rules); when a project rule matches a global one, delete it from the project file. Workbook structure belongs to the `diagnostics-workbook` skill; a project file names only its result-family-to-workbook map and generation command.
 
 ## Output contract
 
@@ -72,6 +56,6 @@ For a generation request, return:
 4. validation results for paths, commands, filenames and output locations;
 5. a concise list of changes that require explicit confirmation.
 
-For deliverable-diagnostic work, also include the proposed result-family/workbook map and focused verification plan.
+For deliverable-diagnostic work, also include the proposed result-family/workbook map, following the `diagnostics-workbook` skill.
 
 For an audit request, return the same evidence and identify stale, unsupported, contradictory or overly broad instructions. Do not add compatibility hacks or silent failovers to make a documented command pass.
