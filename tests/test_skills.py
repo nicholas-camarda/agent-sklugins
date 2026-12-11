@@ -731,3 +731,11 @@ class ScriptQualityTests(unittest.TestCase):
                 self.assertTrue(runtime_root.joinpath("skill-coverage", skill_name, "coverage.xml").exists())
                 self.assertFalse(source_root.joinpath("skills", skill_name, "coverage.xml").exists())
             self.assertFalse((source_root / ".coverage").exists())
+
+
+class SkillConventionTests(unittest.TestCase):
+    def test_handoff_prints_only_and_writes_no_file(self) -> None:
+        text = (SKILLS_ROOT / "handoff" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("Write no file", text)
+        self.assertNotIn("docs/handoff", text)
+        self.assertNotIn("source/", text)

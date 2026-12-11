@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Use when the user types /handoff or asks for a handoff, a summary for another agent, or a brief to continue this conversation elsewhere. Writes a self-contained brief that lets a fresh agent (Claude, Codex or another tool) either continue the work or independently cross-check it, without seeing this conversation.
+description: Use when the user types /handoff or asks for a handoff, a summary for another agent, or a brief to continue this conversation elsewhere. Prints a self-contained brief that lets a fresh agent (Claude, Codex or another tool) either continue the work or independently cross-check it, without seeing this conversation.
 ---
 
 # Handoff
@@ -33,7 +33,7 @@ Use these headings. Drop a section only if it is genuinely empty, and say "None"
 What the user is trying to finish, and what "done" looks like. The deliverable and who it is for (paper, abstract, collaborator, committee).
 
 ## Context
-Project, data source, population, unit of analysis, outcome, estimand and method, as far as they apply. Where the authoritative definitions live (e.g. source/docs/methods.md).
+Project, data source, population, unit of analysis, outcome, estimand and method, as far as they apply. Where the authoritative definitions live (e.g. docs/methods.md).
 
 ## Where things are
 - Workspace / repo / branch / worktree / last commit
@@ -66,12 +66,6 @@ Ordered list of what to do next, each concrete enough to start on.
 
 ## Output
 
-1. Choose the folder:
-   - **Inside a Git repository:** `docs/handoff/` at the repository root (in a research workspace that is `<workspace>/source/docs/handoff/`).
-   - **Outside Git** (e.g. a personal folder such as `Household/`): a `handoff/` subfolder of the folder the session is working in, e.g. `Household/handoff/`. Create it if it does not exist. Never write a handoff loose in the folder itself.
-
-   Name the file `<YYYY-MM-DD-HHMM>-<short-task>.md`.
-2. In a Git repository only, confirm the folder is ignored before writing: `git check-ignore -q docs/handoff/x.md` from the repo root. It is covered by the global ignore file (`~/.config/git/ignore`). If it is not ignored, stop and tell the user rather than writing a file Git would pick up. Never add it to the project's `.gitignore`.
-3. Write the file with the file-writing tool, not a shell `echo` or heredoc (backticks and `$(...)` in the text get mangled).
-4. Print the full brief in the reply so it can be copied directly, followed by the file's absolute path.
-5. Do not start another agent or session; the user decides where it goes.
+1. Print the brief in the reply, inside one fenced `markdown` block, so it can be copied in one piece. Write no file: handoff state lives in the brief and on the GitHub issue, not in handoff files.
+2. If the work is tracked on a GitHub issue, say which issue the next agent should read, and mention any unchecked items you added to it.
+3. Do not start another agent or session; the user decides where the brief goes.
