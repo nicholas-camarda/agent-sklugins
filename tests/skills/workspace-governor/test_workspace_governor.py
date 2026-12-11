@@ -137,6 +137,48 @@ class WorkspaceGovernorLocalTests(unittest.TestCase):
         self.assertEqual(payload["command"], "assess")
         self.assertEqual(payload["status"], "ok")
 
+    def test_audit_does_not_scan_files_of_projects_it_keeps(self) -> None:
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            project = Path(tmpdir) / "kept-project"
+            project.mkdir()
+            (project / "notes.md").write_text("old path ~/Desktop/coding/kept-project\n", encoding="utf-8")
+            with mock.patch.object(WORKSPACE_GOVERNOR, "rewrite_candidates", side_effect=AssertionError("scanned")):
+                record = WORKSPACE_GOVERNOR.classify_candidate(project, {})
+        self.assertEqual(record["action"], "keep")
+        self.assertEqual(record["rewrite_candidates"], [])
+
+    def test_assess_cli_prints_summary_and_writes_full_report(self) -> None:
+        import json
+        import subprocess
+
+        fixtures_root = WORKSPACE_ROOT / "tests" / "fixtures"
+        with tempfile.TemporaryDirectory() as tmpdir:
+            output = Path(tmpdir) / "assess.json"
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "scripts" / "workspace_governor.py"),
+                    "assess",
+                    "--repo",
+                    str(fixtures_root / "research_repo"),
+                    "--roots",
+                    str(fixtures_root),
+                    "--output",
+                    str(output),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            summary = json.loads(proc.stdout)
+            full = json.loads(output.read_text(encoding="utf-8"))
+        self.assertEqual(summary["full_report"], str(output.resolve()))
+        self.assertNotIn("audit", summary)
+        self.assertIn("audit", full)
+        self.assertEqual(summary["summary"], full["summary"])
+
     def test_split_layout_manifest_candidate_golden(self) -> None:
         candidate = WORKSPACE_GOVERNOR.map_publish_candidate(
             "data/raw/source_manifest.json",

@@ -22,9 +22,9 @@ The residency administrative root remains `~/Library/CloudStorage/OneDrive-Perso
 
 ## Safe Flow
 
-1. `assess --repo <path>`
+1. `assess --repo <path>` (summary on stdout, full JSON at `full_report`)
 2. review classification, doc contract, rewrite candidates, move plan, and publish preview
-3. run `apply --audit <json>` only for approved moves
+3. run `audit --output <json>`, then `apply --audit <json>` only for approved moves
 4. run `verify --manifest <json>` after apply
 
 ## Publish Flow

@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .cli_parsers import build_parser
-from .commands_assess import assess
+from .commands_assess import assess_command
 from .commands_audit import audit, dry_run
 from .commands_publish import publish, publish_preview
 from .skill_validate import validate_skill
@@ -24,7 +24,7 @@ def _verify_command(args: argparse.Namespace) -> dict[str, Any]:
 
 
 _COMMAND_HANDLERS: dict[str, Callable[[argparse.Namespace], dict[str, Any]]] = {
-    "assess": assess,
+    "assess": assess_command,
     "audit": audit,
     "dry-run": dry_run,
     "apply": apply_plan,
