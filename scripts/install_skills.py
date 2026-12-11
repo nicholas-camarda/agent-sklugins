@@ -34,7 +34,7 @@ def frontmatter_name(skill_md: Path) -> str | None:
 
 def discover_skills(source_root: Path) -> list[dict[str, Any]]:
     """List skill directories under skills/ that contain a SKILL.md."""
-    skills_dir = (source_root / "skills").resolve()
+    skills_dir = source_root / "skills"
     skills = []
     for child in sorted(skills_dir.iterdir(), key=lambda path: path.name):
         skill_md = child / "SKILL.md"
