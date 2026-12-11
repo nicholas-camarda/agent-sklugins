@@ -36,7 +36,7 @@ Use sentence-case headings that say what the reader does or learns ("Install and
 
 - **Present state only.** No history, progress or plans: "now supports", "no longer", "previously", "migrated", status banners, roadmaps, "future target".
 - **One place per fact.** A command, path or number appears once. If two sections need it, the second links to the first.
-- **About 120 lines.** When the README is longer, move reference material to `docs/` and leave a one-line link: path and environment-variable tables, output trees below the top level, publish and packaging workflows, formulas and model detail, test inventories, troubleshooting. Moved text goes into the docs file in the same change; nothing is deleted. If a passage has no obvious home, list it and ask.
+- **About 120 lines.** When the README is longer, move reference material to `docs/` and leave a one-line link: path and environment-variable tables, output trees below the top level, publish and packaging workflows, formulas and model detail, test inventories, troubleshooting. Moved text goes into the docs file in the same change, with personal paths replaced by placeholders. Text the "Leave out" list covers is removed, not moved; name each removal in the report. If a passage has no obvious home, list it and ask.
 - **No contents list** at this length. Headings are the navigation.
 - **Tables for lookups** (views, commands, cohorts); prose for anything that needs a reason.
 - **Placeholders, not personal paths.** Write `/path/to/data` or name the environment variable. Never `/Users/<name>`, OneDrive or Project Vault locations, recipient names, or machine-specific defaults.
@@ -53,11 +53,11 @@ Workspace and storage layout (source, runtime, archive, publish roots); agent in
 
 Add these, in this order, after the opening:
 
-- **Research questions.** A numbered list, each one sentence, in the words the paper uses. Link `docs/methods.md` once for methods; do not restate methods, assumptions or formulas in the README.
+- **Research questions.** A numbered list, each one sentence, in the words the paper uses. Take them from the manuscript or the methods document. If you had to derive them from anything else (an old README, the code), say so in the report and ask the author to confirm them. Link `docs/methods.md` once for methods; do not restate methods, assumptions or formulas in the README.
 - **Data access.** One short paragraph: what data the analysis needs, that they are not in the repository, who to ask for access, and what can be run without them (the synthetic-data tests).
 - **Outputs.** The top level of a run folder as a short tree or table, and the one file to open first.
 - **Paper output map**, once a manuscript draft exists: a table of `Figure or table | Script | Output file`. If `docs/methods.md` already holds this map, link it and do not repeat it.
-- **How to read the results.** At most five bullets on points that change interpretation (how event dates were recorded, what a group label means, which model is exploratory), each one sentence, with a link to methods.
+- **How to read the results.** At most five bullets on points that change interpretation (how event dates were recorded, what a group label means, which model is exploratory), each one sentence, with a link to methods. If the repository has no methods document, leave this section and the paper output map out and report the gap; do not write them from the code alone.
 - **Run time and success sign.** After the run command: roughly how long a full run takes on a laptop, and what marks a finished run (for example the final line of the run record).
 - **Paper link and citation**, only once a preprint or DOI exists: link it under the opening paragraph and add "How to cite" before the licence. Until then there is no placeholder.
 
@@ -76,7 +76,7 @@ When the people running the project do not write code (for example bench scienti
    ```
 
    It reports length over budget, private paths, jargon and history wording, links to working notes, broken relative links and anchors, repeated commands, and title-case headings. Its findings are prompts: a flagged word that is the subject matter stays.
-2. Run every command in the README from a clean clone (a fresh `git clone` into a temporary folder), or state exactly which commands were not run and why (needs the clinical data, needs a signing identity).
-3. Check each flag and option against `--help` or the code.
+2. Run every command in the README from a clean clone (a fresh `git clone` into a temporary folder), or state exactly which commands were not run and why (needs the clinical data, needs a signing identity). Run analysis commands with their output sent to a temporary folder (for example through the project's output-path environment variable), never into the live output folder; use the timing for the run-time line.
+3. Check each flag and option against `--help` or the code, and the licence sentence against the `LICENSE` file.
 4. Look at the rendered README: images load, tables and code fences render, the screenshot matches the current interface.
 5. Report what changed, what moved to `docs/` and where, and what was not verified.
