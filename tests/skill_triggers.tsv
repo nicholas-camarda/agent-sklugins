@@ -1,0 +1,22 @@
+prompt	expected_skill
+Can you review the BRAO analysis before I send it to Kevin?	research-partner
+What would a reviewer attack in our uveal melanoma survival results?	research-partner
+/research-partner stats	research-partner
+Is the README still accurate after the CLI changes?	documentation-wizard
+Some docs links point to my machine; can you fix the paths?	documentation-wizard
+Rewrite the README for endolaserless	readme
+This README is not what I want, make it shorter	readme
+Update the AGENTS.md for mmbayes	research-agents
+Audit this repo's AGENTS.md against the code	research-agents
+Build the diagnostics workbook for goal 2	diagnostics-workbook
+Which checks should go in the Record_Issues sheet?	diagnostics-workbook
+Reviewer 2 asked us to add baseline VA; start the revision	manuscript-revision
+Draft the reply letter for the revision	manuscript-revision
+Here are three papers Kevin sent, can we do a journal club?	journal-club
+What did PMID 31234567 find?	journal-club
+/handoff	handoff
+Write a brief so Codex can continue this	handoff
+/workspace-governor assess this repo	workspace-governor
+Where does runtime/ live for this project?	none
+Fix the failing testthat test in survival.R	none
+Search PubMed for endolaser-free vitrectomy trials	none

@@ -11,7 +11,7 @@ For detailed source-of-truth ordering and helper commands, read `references/docu
 
 # Default Workflow
 
-1. Run `scripts/documentation_wizard.py report --repo <path>` for evidence-backed drift review.
+1. Run `scripts/documentation_wizard.py report --repo <path>`. It writes the full report to a JSON file (`--output <file>`, default in the system temp folder) and prints only counts by kind, the first 10 findings and the file path. Read the file only for the findings you need.
 2. Use `interfaces` when the user asks specifically about CLI flags, config keys, or referenced paths.
 3. For requests to fix, clean up, or explain machine paths, follow **Machine-path triage** instead of starting sanitization.
 4. Use `sanitize-public-docs --repo <path>` only to produce an approved rewrite preview.

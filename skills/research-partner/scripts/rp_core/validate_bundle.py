@@ -8,18 +8,6 @@ from .workspace import read_text
 
 SKILL_NAME = "research-partner"
 
-LANE_SKILLS = [
-    "assess-literature-support",
-    "design-robustness-tests",
-    "inspect-analysis-artifacts",
-    "review-documentation-consistency",
-    "review-implementation-validity",
-    "review-scientific-interpretation",
-    "review-statistical-validity",
-    "synthesize-review",
-]
-
-
 def _frontmatter_name(text: str) -> str | None:
     """Return the `name` value from SKILL.md frontmatter, or None."""
     lines = text.splitlines()
@@ -34,12 +22,11 @@ def _frontmatter_name(text: str) -> str | None:
 
 
 def validate_skill(root: Path) -> dict[str, Any]:
-    """Check that this skill, its lane skills and its peer skills are present.
+    """Check that this skill and its peer skills are present.
 
     `root` is the skill's `scripts/` directory.
     """
     skill_root = root.parent
-    skills_dir = skill_root.parent
     skill_md = skill_root / "SKILL.md"
     skill_text = read_text(skill_md) if skill_md.exists() else ""
 
@@ -47,14 +34,7 @@ def validate_skill(root: Path) -> dict[str, Any]:
         {"name": "skill-md-exists", "passed": skill_md.exists()},
         {"name": "frontmatter-name", "passed": _frontmatter_name(skill_text) == SKILL_NAME},
         {"name": "directory-name", "passed": skill_root.name == SKILL_NAME},
-        {
-            "name": "default-flow",
-            "passed": (
-                "review-preflight" in skill_text
-                and "documentation-wizard" in skill_text
-                and "review-synthesizer" in skill_text
-            ),
-        },
+        {"name": "procedure-documented", "passed": "## 2. Pick the lanes" in skill_text and "inventory" in skill_text},
         {
             "name": "docs-lane-dependency",
             "passed": (peer_skill_root("documentation-wizard") / "SKILL.md").exists(),
@@ -65,10 +45,6 @@ def validate_skill(root: Path) -> dict[str, Any]:
         },
         {"name": "workspace-handoff-docs", "passed": "workspace-governor" in skill_text},
     ]
-    for lane in LANE_SKILLS:
-        lane_md = skills_dir / lane / "SKILL.md"
-        lane_text = read_text(lane_md) if lane_md.exists() else ""
-        checks.append({"name": f"skill:{lane}", "passed": _frontmatter_name(lane_text) == lane})
 
     passed = all(check["passed"] for check in checks)
     return {"skill": SKILL_NAME, "passed": passed, "checks": checks}

@@ -1,11 +1,12 @@
 ---
 name: workspace-governor
-description: Use when workspace paths, canonical research layout, public/private docs, migration plans, or publish previews need audit or verification.
+description: Use when the user runs /workspace-governor to audit workspace layout, plan moves, or preview and run a publish.
+disable-model-invocation: true
 ---
 
 # Purpose
 
-Use this skill when workspace paths, canonical research layout, public/private docs, migration plans, or publish previews need audit or verification.
+Runs only when invoked by name, because it can move files and publish. Use it to audit workspace paths, canonical research layout, public/private docs, migration plans and publish previews.
 
 For canonical layout, safe-flow, and publish-flow details, read `references/workspace-policy.md`.
 

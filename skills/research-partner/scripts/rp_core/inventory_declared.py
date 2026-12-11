@@ -34,7 +34,7 @@ def missing_declared_path_findings(declared_paths: list[str]) -> list[dict[str, 
     findings: list[dict[str, Any]] = []
     for path in declared_paths:
         candidate = parse_declared_path(path)
-        if candidate is None:
+        if candidate is None or "<" in str(candidate) or ">" in str(candidate):
             continue
         if not candidate.exists():
             findings.append(

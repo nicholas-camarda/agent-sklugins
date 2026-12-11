@@ -37,7 +37,7 @@ Publish copies runtime artifacts into dated cloud snapshots. It does not run nor
 
 The publish flow uses the workspace `runtime/` directory for runtime-only artifacts and writes durable records under the project's configured `Project Vault` home. Public docs stay portable and `AGENTS.md` carries private operational topology.
 
-Published artifacts are copied into dated cloud snapshots under `<cloud-home>/Analysis/<snapshot-id>`.
+Published artifacts are copied into dated snapshots under `<Project Vault home>/outputs/<YYYY-MM-DD>/` (a project can override the folder name with `publish_root_name` in `analysis_registry.yaml`).
 
 ## Dual-Doc Contract
 

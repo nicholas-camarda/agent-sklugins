@@ -20,7 +20,7 @@ from .paths_topology import (
 )
 from .publish_deny import DEFAULT_PUBLISH_LAYOUT
 
-DEFAULT_PUBLISH_ROOT_NAME = "Analysis"
+DEFAULT_PUBLISH_ROOT_NAME = "outputs"
 
 
 def now_stamp() -> str:

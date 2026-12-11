@@ -8,10 +8,9 @@
 - Runtime/intermediate artifacts: `[verified path and output boundary]`
 - Durable reviewed outputs: `[verified path and publication boundary]`
 
-## Workspace and Recovery
+## Workspace and Recovery (overrides only)
 
 - Canonical checkout: `[verified path]`
-- Worktree location: `[verified path or explicit rule]`
 - Disposable scratch: `[verified path]`
 - Recovery/archive policy: `[verified rule]`
 - Generated artifacts must not be written to: `[verified paths]`
@@ -44,17 +43,10 @@
 
 ## Deliverable Diagnostics
 
-- Accepted result-family map and generation command: `[verified scientific families, associated tables/figures, workbook paths and entry point]`
-- Use one Excel (`.xlsx`) diagnostic workbook shared by related table/figure deliverables per scientific result family. Consolidate related families where appropriate; use the goal's single `supporting/` folder and `00_General/` for shared cohort evidence. Keep principal tables/figures; consolidate covered technical tables into workbooks rather than duplicating exports. Avoid deeper folders.
-- Use named sheets for:
-  - **Specification_Coding:** question, estimand, analysis unit, endpoint/time origin, formula, method/CI, reported effect measure and units, contrast direction/reference, plain-language interpretation, coding and verified reference levels as applicable.
-  - **Denominators_Flow:** applicable initial, eligible and fitted units/events; exclusions/reasons and reconciliation to displayed denominators.
-  - **Assumptions_Diagnostics:** applicable checks, observed evidence, assessment status and interpretation; distinguish scientific assumptions from execution/export checks.
-  - **Warnings_Limitations:** estimation/export warnings, unresolved definitions, unassessed assumptions and reporting limits.
-  - **Artifacts_Provenance:** related artifact paths, run ID, verified row counts/dimensions/resolution/checksums as applicable, and reference to the shared provenance/run record.
-- Generate companions reproducibly from the same run's aggregate result objects and verified export metadata, using a standard Excel writer and small explicit reporting calls. Keep workbooks in runtime and preserve project-specific definitions/privacy; do not export patient records, identifiers, individual residuals or fitted objects.
-- Leave unperformed checks unassessed and explain inapplicable checks. Execution success does not establish scientific validity; do not infer clinical definitions, impose generic thresholds or rescue failing models.
-- Verify workbook sheets/values, denominator/coding reconciliation, artifact/run mapping, export metadata and privacy. Missing required companions/evidence or failed exports prevent verified full-run completion; do not emit successful empty/partial substitutes. Record rendered readability review separately.
+- Result-family map: `[verified scientific families -> workbook paths (00_General/diagnostics.xlsx, <goal>/supporting/diagnostics.xlsx)]`
+- Generation command: `[verified entry point]`
+- Project-specific sheets or exceptions: `[verified, e.g. a goal with no Record_Issues sheet and why]`
+- Sheet order, content and sharing rules follow the `diagnostics-workbook` skill; do not restate them here.
 
 ## Validation
 
@@ -67,13 +59,6 @@ Report the checks that are relevant to this project:
 - model/data/label alignment;
 - output names, paths, row counts and visual properties;
 - reproducibility inputs such as source revision, configuration and environment.
-
-## Documentation and Review
-
-- README describes current verified behavior only.
-- Private interpretation and sensitive paths remain in local instructions.
-- Evidence, inference and speculation are labeled separately.
-- Changes to this contract require a reviewable diff and source-backed validation.
 
 ## Runtime Pitfalls
 

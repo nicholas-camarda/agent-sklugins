@@ -5,10 +5,16 @@ description: Use when building, reviewing or sharing a diagnostics.xlsx workbook
 
 # Diagnostics workbooks
 
-Diagnostics let a reviewer, collaborator or I check how each result was produced, and whether its assumptions hold, without opening the code or the patient data. They are technical evidence for the paper's results, not paper outputs. The sheet-by-sheet template is `../research-agents/references/contract-template.md`.
+Diagnostics let a reviewer, collaborator or I check how each result was produced, and whether its assumptions hold, without opening the code or the patient data. They are technical evidence for the paper's results, not paper outputs.
 
 - **Location.** Use one `diagnostics.xlsx` per goal in that goal's `supporting/` folder, plus `00_General/diagnostics.xlsx` for shared cohort, cleaning, missingness and validation evidence. Diagnostic figures (for example proportional hazards, functional form and influence plots) go in the same `supporting/` folder with subgoal-letter prefixes. Do not scatter separate diagnostic TSVs, and do not duplicate principal tables.
 - **Sheet order.** Start with `Specification_Coding`: the method, estimand, effect measure, units, contrast direction or reference level, and a plain-language interpretation, checked against the fitted model and the displayed result. Follow with `Denominators_Flow`, then the method-specific sheets grouped by subgoal, then `Warnings_Limitations`, and end with `Artifacts_Provenance`.
+- **Sheet contents.**
+  - `Specification_Coding`: question, estimand, analysis unit, endpoint and time origin, formula, method and CI, effect measure and units, contrast direction or reference level, plain-language interpretation, verified coding.
+  - `Denominators_Flow`: initial, eligible and fitted units and events; exclusions with reasons; reconciliation to every displayed denominator.
+  - Method-specific sheets: the applicable checks, the observed evidence, a status and what it means for the result; keep execution and export checks apart from scientific assumptions.
+  - `Warnings_Limitations`: estimation and export warnings, unresolved definitions, unassessed assumptions, reporting limits.
+  - `Artifacts_Provenance`: related artifact paths, run ID, verified row counts, dimensions, resolution or checksums, and the run record reference.
 - **Content.** Include the checks that fit the method and could change how a result is read. For survival analyses: numbers at risk, censoring and support at each reported horizon. For regression: complete-case counts, sparse cells, term-level and global proportional hazards evidence, functional form and influence. For resampling: replicate count, seed and failed draws. Also include missingness handling and sensitivity results. Add a check because it informs interpretation, not to look thorough.
 - **Status.** Give every check a result and a status: no concern, concern, not assessed or not applicable, with a reason. A check that was not run must never look as if it passed. Keep execution and export checks separate from scientific assumptions.
 - **Readability.** A sheet should be understandable on its own. Use plain-language column names with units, sensible rounding, one frozen header row, and readable widths with wrapped text. If a workbook grows past about a dozen sheets, combine related sheets or split the family.

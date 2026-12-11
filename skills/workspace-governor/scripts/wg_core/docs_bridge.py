@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -40,7 +41,10 @@ def run_doc_wizard(repo_root: Path, command: str, *extra: str) -> dict[str, Any]
 
 
 def doc_policy_report(repo_root: Path) -> dict[str, Any]:
-    report = run_doc_wizard(repo_root, "report")
+    with tempfile.TemporaryDirectory() as tmpdir:
+        output = Path(tmpdir) / "report.json"
+        run_doc_wizard(repo_root, "report", "--output", str(output))
+        report = json.loads(output.read_text(encoding="utf-8"))
     public_docs = {path.relative_to(repo_root).as_posix() for path in public_doc_paths(repo_root)}
     findings = filter_doc_findings(repo_root, report.get("findings", []), public_docs)
     sanitize_preview = filter_sanitize_preview(run_doc_wizard(repo_root, "sanitize-public-docs"), public_docs)

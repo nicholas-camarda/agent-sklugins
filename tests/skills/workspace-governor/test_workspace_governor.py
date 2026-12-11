@@ -147,5 +147,15 @@ class WorkspaceGovernorLocalTests(unittest.TestCase):
         self.assertEqual(candidate["destination_relative_path"], "data/raw/manifests/source_manifest_2026.json")
 
 
+    def test_default_publish_folder_is_outputs_and_skill_is_explicit_only(self) -> None:
+        from wg_core.paths import DEFAULT_PUBLISH_ROOT_NAME
+
+        self.assertEqual(DEFAULT_PUBLISH_ROOT_NAME, "outputs")
+        skill_text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("disable-model-invocation: true", skill_text.split("---")[1])
+        policy = (ROOT / "agents" / "openai.yaml").read_text(encoding="utf-8")
+        self.assertIn("allow_implicit_invocation: false", policy)
+
+
 if __name__ == "__main__":
     unittest.main()

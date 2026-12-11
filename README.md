@@ -6,8 +6,7 @@ Personally authored agent skills for Codex and Claude Code: research-analysis re
 
 | Skill | Use it to |
 | --- | --- |
-| `research-partner` | Run a data-first, multi-lane review of an analysis repository (`scripts/research_partner.py run`). |
-| `assess-literature-support`, `design-robustness-tests`, `inspect-analysis-artifacts`, `review-documentation-consistency`, `review-implementation-validity`, `review-scientific-interpretation`, `review-statistical-validity`, `synthesize-review` | Run one research-partner review lane on its own. |
+| `research-partner` | Review an analysis before it goes to collaborators or reviewers, one or more lanes (stats, interpretation, implementation, documentation, literature, robustness). |
 | `documentation-wizard` | Check README and `docs/` claims against live CLI flags, schemas and paths (`scripts/documentation_wizard.py`). |
 | `workspace-governor` | Audit workspace layout and publish readiness; preview and verify moves (`scripts/workspace_governor.py`). |
 | `readme` | Write or audit a repository README against a fixed section order and wording rules; check links, private paths and length (`scripts/check_readme.py`). |
@@ -36,7 +35,7 @@ An existing real directory is replaced only if it is identical to the repository
 
 ## Adding a skill
 
-Create `skills/<name>/SKILL.md` with `name:` equal to the folder name and a `description:` that starts with "Use when". Put helper code in `skills/<name>/scripts/` and long reference text in `skills/<name>/references/`. A helper script named `<name_with_underscores>.py` that accepts `validate` is run by the installer.
+Create `skills/<name>/SKILL.md` with `name:` equal to the folder name and a `description:` that starts with "Use when". Put helper code in `skills/<name>/scripts/` and long reference text in `skills/<name>/references/`. A helper script named `<name_with_underscores>.py` that accepts `validate` is run by the installer. Add at least one row for the skill to `tests/skill_triggers.tsv`.
 
 ## Layout
 
@@ -59,7 +58,7 @@ python -m unittest discover -s tests/skills/readme -v
 python scripts/generate_skill_coverage.py   # writes runtime/skill-coverage/<skill>/coverage.xml
 ```
 
-Tests use only synthetic fixtures under `tests/fixtures/`. Planning history from earlier work is kept under `docs/superpowers/`.
+Tests use only synthetic fixtures under `tests/fixtures/`. `tests/skill_triggers.tsv` lists real prompts with the skill each should trigger (or `none`); the suite checks it names every skill, and the `skill-creator` eval can run it to measure firing. Planning history from earlier work is kept under `docs/superpowers/`.
 
 ## License
 

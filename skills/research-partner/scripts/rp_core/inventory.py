@@ -3,7 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .bundle_common import DEFAULT_FLOW
+REVIEW_LANES = ["implementation", "stats", "interpretation", "documentation", "literature", "robustness"]
+
 from .inventory_declared import collect_declared_paths, missing_declared_path_findings
 from .inventory_scan import scan_repo_artifacts
 from .peers import peer_skill_script
@@ -73,5 +74,5 @@ def inventory_repo(root: Path, *, workspace_handoff=run_workspace_governor_dry_r
             "Confirm that declared runtime and published-output paths match the actual environment.",
         ],
         "recommended_actions": recommended_actions,
-        "flow": DEFAULT_FLOW,
+        "lanes": REVIEW_LANES,
     }
