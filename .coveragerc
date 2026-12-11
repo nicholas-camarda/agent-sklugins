@@ -1,9 +1,9 @@
 [run]
 branch = True
 source =
-    plugins/documentation-wizard/scripts
-    plugins/research-partner/scripts
-    plugins/workspace-governor/scripts
+    skills/documentation-wizard/scripts
+    skills/research-partner/scripts
+    skills/workspace-governor/scripts
     scripts
 
 [report]
@@ -12,4 +12,4 @@ skip_empty = True
 omit =
     */__pycache__/*
     */tests/*
-    tests/plugins/*
+    tests/skills/*

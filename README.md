@@ -1,142 +1,62 @@
-# Codex Personal Plugins
+# agent-sklugins
 
-Personal Codex plugins for documentation review, research-analysis review, and workspace organization.
+Personally authored agent skills for Codex and Claude Code: research-analysis review, documentation audits, workspace governance, paper reading, and session handoffs. Each skill is a folder with a `SKILL.md`, so any agent that reads that layout can use it. For example, `$research-partner` (Codex) or `/research-partner` (Claude Code) reviews an analysis repository for statistical, implementation and interpretation problems.
 
-This repository is the source of truth for personally authored Codex plugins. Installed copies under `~/.codex/plugins/<plugin-name>` are deploy targets generated from this repo.
+## Skills
 
-## Plugins
+| Skill | Use it to |
+| --- | --- |
+| `research-partner` | Run a data-first, multi-lane review of an analysis repository (`scripts/research_partner.py run`). |
+| `assess-literature-support`, `design-robustness-tests`, `inspect-analysis-artifacts`, `review-documentation-consistency`, `review-implementation-validity`, `review-scientific-interpretation`, `review-statistical-validity`, `synthesize-review` | Run one research-partner review lane on its own. |
+| `documentation-wizard` | Check README and `docs/` claims against live CLI flags, schemas and paths (`scripts/documentation_wizard.py`). |
+| `workspace-governor` | Audit workspace layout and publish readiness; preview and verify moves (`scripts/workspace_governor.py`). |
+| `research-agents` | Create or audit `AGENTS.md` files for research repositories. |
+| `journal-club` | Walk through shared papers figure by figure and table by table. |
+| `handoff` | Write a self-contained brief for another agent or session. |
 
-### Documentation Wizard
+## Requirements
 
-`documentation-wizard` audits documentation against the current implementation.
+- Python 3.10 or later for the helper scripts (standard library only).
+- `coverage` only when generating coverage reports.
 
-Use it for:
-
-- checking README and `docs/` claims against live CLI flags, schemas, and referenced paths
-- finding stale config keys, stale CLI options, and broken documentation links
-- flagging maintainer-specific paths that should not appear in public docs
-- generating small regression checks for documentation drift
-
-Main helper:
-
-```bash
-python plugins/documentation-wizard/scripts/documentation_wizard.py report --repo <path>
-```
-
-### Research Partner
-
-`research-partner` runs data-first, methods-aware review lanes for research and analysis repositories.
-
-Use it for:
-
-- reconstructing project-local artifact and path truth before reviewing claims
-- checking alignment between code, outputs, documentation, and scientific interpretation
-- separating implementation issues from statistical, scientific, and literature-support concerns
-- producing a bundled review from deterministic local lanes
-
-Main helper:
+## Install
 
 ```bash
-python plugins/research-partner/scripts/research_partner.py run --repo <path> --output-dir <dir>
+git clone https://github.com/nicholas-camarda/agent-sklugins.git
+cd agent-sklugins
+python scripts/install_skills.py install
 ```
 
-The `run` command writes:
+This validates every skill, then symlinks each `skills/<name>/` into `~/.agents/skills/` (read by Codex) and `~/.claude/skills/` (read by Claude Code). Edits in the repository take effect immediately. Restart the agent to pick up new skills.
 
-- `preflight.json`
-- one JSON file per executable review lane
-- `bundle.json`
+An existing real directory is replaced only if it is identical to the repository copy; otherwise the installer stops before changing anything. It refuses to run from a `.claude/worktrees/` checkout, so links never point at a temporary folder. Use `--skill <name>` to link a subset and `--dry-run` to preview.
 
-### Workspace Governor
+## Adding a skill
 
-`workspace-governor` audits workspace layout and publish readiness for local research and analysis projects.
+Create `skills/<name>/SKILL.md` with `name:` equal to the folder name and a `description:` that starts with "Use when". Put helper code in `skills/<name>/scripts/` and long reference text in `skills/<name>/references/`. A helper script named `<name_with_underscores>.py` that accepts `validate` is run by the installer.
 
-Use it for:
-
-- checking canonical source, runtime, and cloud-output paths
-- identifying stale hard-coded path assumptions
-- reviewing public/private documentation boundaries
-- previewing and verifying safe workspace or publish operations
-
-Main helper:
-
-```bash
-python plugins/workspace-governor/scripts/workspace_governor.py assess --repo <path>
-```
-
-## Repository Layout
+## Layout
 
 ```text
-.agents/plugins/marketplace.json      Repo marketplace definition
-plugins/documentation-wizard/         Documentation audit plugin
-plugins/research-partner/             Research review plugin
-plugins/workspace-governor/           Workspace audit plugin
-scripts/deploy_plugins.py             Deploy plugins into ~/.codex/plugins
-tests/                                Shared regression tests and fixtures
-docs/superpowers/                     Plans, audits, and execution notes
+skills/<name>/SKILL.md      Skill instructions
+skills/<name>/scripts/      Optional helper CLI
+skills/<name>/references/   Optional detailed policy text
+scripts/                    Installer and coverage generator
+tests/                      Synthetic-data tests and fixtures
 ```
 
-## Deploy Locally
-
-From the repository root:
+## Development
 
 ```bash
-python scripts/deploy_plugins.py install --source-root . --home ~
+python -m unittest tests/test_skills.py
+python -m unittest discover -s tests/skills/documentation-wizard -v
+python -m unittest discover -s tests/skills/research-partner -v
+python -m unittest discover -s tests/skills/workspace-governor -v
+python scripts/generate_skill_coverage.py   # writes runtime/skill-coverage/<skill>/coverage.xml
 ```
 
-This copies the three plugin directories into `~/.codex/plugins/` and refreshes the personal marketplace metadata under `~/.agents/plugins/marketplace.json`.
+Tests use only synthetic fixtures under `tests/fixtures/`. Planning history from earlier work is kept under `docs/superpowers/`.
 
-## Validate
+## License
 
-Run the shared regression suite:
-
-```bash
-python -m unittest tests/test_plugins_and_agents.py
-```
-
-Run plugin-local suites:
-
-```bash
-python -m unittest discover -s tests/plugins/documentation-wizard -v
-python -m unittest discover -s tests/plugins/research-partner -v
-python -m unittest discover -s tests/plugins/workspace-governor -v
-```
-
-Run plugin validators:
-
-```bash
-python plugins/documentation-wizard/scripts/documentation_wizard.py validate
-python plugins/research-partner/scripts/research_partner.py validate
-python plugins/workspace-governor/scripts/workspace_governor.py validate
-```
-
-Generate per-plugin coverage artifacts for Plugin Eval in workspace runtime:
-
-```bash
-python scripts/generate_plugin_coverage.py
-```
-
-Run the research-partner smoke review:
-
-```bash
-python plugins/research-partner/scripts/research_partner.py run \
-  --repo tests/fixtures/research_repo \
-  --output-dir /tmp/research-partner-run-smoke
-```
-
-## Plugin Eval
-
-Run Plugin Eval against each plugin:
-
-```bash
-python scripts/run_plugin_eval.py analyze plugins/documentation-wizard --format markdown
-python scripts/run_plugin_eval.py analyze plugins/research-partner --format markdown
-python scripts/run_plugin_eval.py analyze plugins/workspace-governor --format markdown
-```
-
-## Development Notes
-
-- Keep authored source in `plugins/<plugin-name>/`.
-- Do not edit installed copies under `~/.codex/plugins/<plugin-name>` directly.
-- Keep READMEs focused on current behavior.
-- Avoid fallback or temporary rescue logic for failing features; prefer one correct implementation or remove the feature.
-- For research and analysis behavior, distinguish descriptive, associational, causal, and predictive/prognostic claims.
+See [LICENSE](LICENSE).
