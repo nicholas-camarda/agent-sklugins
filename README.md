@@ -43,7 +43,7 @@ Create `skills/<name>/SKILL.md` with `name:` equal to the folder name and a `des
 skills/<name>/SKILL.md      Skill instructions
 skills/<name>/scripts/      Optional helper CLI
 skills/<name>/references/   Optional detailed policy text
-scripts/                    Installer and coverage generator
+scripts/                    Installer, coverage generator and guidance check
 tests/                      Synthetic-data tests and fixtures
 ```
 
@@ -55,7 +55,17 @@ python -m unittest discover -s tests/skills/documentation-wizard -v
 python -m unittest discover -s tests/skills/research-partner -v
 python -m unittest discover -s tests/skills/workspace-governor -v
 python -m unittest discover -s tests/skills/readme -v
+python -m unittest tests/test_check_guidance.py
 python scripts/generate_skill_coverage.py   # writes runtime/skill-coverage/<skill>/coverage.xml
+```
+
+## Guidance check
+
+`scripts/check_guidance.py` is a read-only report on the agent guidance files of every Git repository under a workspaces folder. It lists paths named in `AGENTS.md` or `manifest.yaml` that do not exist, guidance files tracked in Git, files over a word budget, sentences repeated from the global guidance file, untracked items at a project root, and which projects were edited in the last 30 days. It changes nothing.
+
+```bash
+python3 scripts/check_guidance.py --help
+python3 scripts/check_guidance.py --report-dir runtime/guidance-check
 ```
 
 Tests use only synthetic fixtures under `tests/fixtures/`. `tests/skill_triggers.tsv` lists real prompts with the skill each should trigger (or `none`); the suite checks it names every skill, and the `skill-creator` eval can run it to measure firing. Planning history from earlier work is kept under `docs/superpowers/`.
