@@ -160,6 +160,32 @@ class GuidanceCheckTests(unittest.TestCase):
                                capture_output=True, text=True, env=GIT_ENV).stdout
         self.assertEqual(before, after)
 
+    def run_script(self, *extra):
+        done = subprocess.run(
+            ["python3", str(SCRIPT), "--workspaces-root", str(self.repo.parent), "--global-file",
+             str(self.root / "none.md"), *extra],
+            capture_output=True, text=True, env=GIT_ENV,
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout
+
+    def test_exclude_skips_a_project_by_name(self):
+        (self.repo / "AGENTS.md").write_text("Tests live in `tests/old_suite/`.\n")
+        self.assertIn("1 projects checked; 1 flagged", self.run_script())
+        output = self.run_script("--exclude", "demo")
+        self.assertIn("0 projects checked; 0 flagged", output)
+        self.assertIn("Skipped: demo (excluded by name).", output)
+
+    def test_owner_skips_repos_from_another_account_only(self):
+        (self.repo / "AGENTS.md").write_text("Tests live in `tests/old_suite/`.\n")
+        self.assertIn("1 projects checked", self.run_script("--owner", "me"))  # no remote: still checked
+        run_git(self.repo, "remote", "add", "origin", "https://example.com/Me/demo.git")
+        self.assertIn("1 projects checked", self.run_script("--owner", "me"))
+        run_git(self.repo, "remote", "set-url", "origin", "git@example.com:upstream-lab/demo.git")
+        output = self.run_script("--owner", "me")
+        self.assertIn("0 projects checked", output)
+        self.assertIn("Skipped: demo (origin owned by upstream-lab).", output)
+
 
 if __name__ == "__main__":
     unittest.main()

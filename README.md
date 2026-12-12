@@ -66,6 +66,7 @@ python scripts/generate_skill_coverage.py   # writes runtime/skill-coverage/<ski
 ```bash
 python3 scripts/check_guidance.py --help
 python3 scripts/check_guidance.py --report-dir runtime/guidance-check
+python3 scripts/check_guidance.py --owner <account> --exclude <folder>   # skip other people's repos, or one folder by name
 ```
 
 Tests use only synthetic fixtures under `tests/fixtures/`. `tests/skill_triggers.tsv` lists real prompts with the skill each should trigger (or `none`); the suite checks it names every skill, and the `skill-creator` eval can run it to measure firing. Planning history from earlier work is kept under `docs/superpowers/`.

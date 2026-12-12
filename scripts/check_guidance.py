@@ -249,6 +249,27 @@ def edited_recently(repo: Path, days: int, now: float) -> bool:
     return now - newest <= days * 86400
 
 
+def remote_owner(repo: Path) -> str | None:
+    """Return the account that owns the repo's ``origin`` remote, or None when there is no remote."""
+    url = git(repo, "remote", "get-url", "origin").strip()
+    match = re.search(r"[:/]([^/:]+)/[^/]+?(?:\.git)?/?$", url)
+    return match.group(1) if match else None
+
+
+def skip_reason(repo: Path, exclude: list[str], owner: str | None) -> str | None:
+    """Return why ``repo`` is left out of the check, or None when it is checked.
+
+    A repo is skipped when it is named in ``exclude``, or when ``owner`` is given
+    and its origin belongs to another account. A repo with no remote is checked.
+    """
+    if repo.name in exclude:
+        return "excluded by name"
+    found = remote_owner(repo)
+    if owner and found and found.lower() != owner.lower():
+        return f"origin owned by {found}"
+    return None
+
+
 def check_project(repo: Path, global_sentences: set[str], days: int, word_budget: int, now: float) -> ProjectReport:
     """Run every check on one project and return its report."""
     report = ProjectReport(name=repo.name, edited_recently=edited_recently(repo, days, now))
@@ -272,7 +293,7 @@ def check_project(repo: Path, global_sentences: set[str], days: int, word_budget
     return report
 
 
-def render(reports: list[ProjectReport], days: int, today: date) -> str:
+def render(reports: list[ProjectReport], days: int, today: date, skipped: dict[str, str] | None = None) -> str:
     """Return the Markdown report."""
     flagged = [r for r in reports if r.flagged]
     lines = [
@@ -280,6 +301,7 @@ def render(reports: list[ProjectReport], days: int, today: date) -> str:
         "",
         f"{len(reports)} projects checked; {len(flagged)} flagged; "
         f"{sum(r.edited_recently for r in reports)} edited in the last {days} days.",
+        *([f"Skipped: {', '.join(f'{name} ({why})' for name, why in skipped.items())}."] if skipped else []),
         "",
         "| Project | Edited recently | Guidance words | Findings |",
         "|---|---|---|---|",
@@ -317,6 +339,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--global-file", type=Path, default=Path.home() / ".codex" / "AGENTS.md")
     parser.add_argument("--days", type=int, default=30, help="window for 'edited recently'")
     parser.add_argument("--word-budget", type=int, default=2000)
+    parser.add_argument("--exclude", action="append", default=[], metavar="NAME", help="project folder to skip; repeatable")
+    parser.add_argument("--owner", help="skip repos whose origin remote belongs to another account")
     parser.add_argument("--report-dir", type=Path, help="also write guidance-check-<date>.md here")
     parser.add_argument("--json", action="store_true", help="print JSON instead of Markdown")
     args = parser.parse_args(argv)
@@ -326,10 +350,12 @@ def main(argv: list[str] | None = None) -> int:
         global_sentences = sentences(args.global_file.read_text(encoding="utf-8", errors="replace"))
     now = time.time()
     repos = sorted(p for p in args.workspaces_root.iterdir() if (p / ".git").exists())
+    skipped = {repo.name: why for repo in repos if (why := skip_reason(repo, args.exclude, args.owner))}
+    repos = [repo for repo in repos if repo.name not in skipped]
     reports = [check_project(repo, global_sentences, args.days, args.word_budget, now) for repo in repos]
 
     today = date.today()
-    markdown = render(reports, args.days, today)
+    markdown = render(reports, args.days, today, skipped)
     if args.report_dir:
         args.report_dir.mkdir(parents=True, exist_ok=True)
         (args.report_dir / f"guidance-check-{today.isoformat()}.md").write_text(markdown, encoding="utf-8")
