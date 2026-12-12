@@ -227,8 +227,12 @@ def stray_root_items(repo: Path) -> list[str]:
     """
     stray = set()
     for line in git(repo, "ls-files", "--others", "--exclude-standard", "--directory").splitlines():
-        if "/" not in line.rstrip("/"):  # the root entry itself, not something nested in a tracked folder
-            stray.add(line)
+        if "/" in line.rstrip("/"):
+            continue  # nested in a tracked folder, not a root entry
+        # Git lists a folder here even when every file in it is ignored; require a real untracked file.
+        if line.endswith("/") and not git(repo, "ls-files", "--others", "--exclude-standard", "--", line).strip():
+            continue
+        stray.add(line)
     for entry in repo.iterdir():
         if entry.is_dir() and not entry.is_symlink() and not any(entry.iterdir()) and not is_ignored(repo, entry.name):
             stray.add(entry.name + "/")

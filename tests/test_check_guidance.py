@@ -130,7 +130,12 @@ class GuidanceCheckTests(unittest.TestCase):
         (self.repo / "runtime").mkdir()
         (self.repo / ".tooling").mkdir()
         (self.repo / "scripts" / "scratch.R").write_text("1\n")
-        self.assertEqual(self.report().stray_root_items, ["notes.txt", "results 11.35.25/"])
+        (self.repo / "cache").mkdir()
+        (self.repo / "cache" / "blob.bin").write_text("x\n")
+        (self.repo / ".gitignore").write_text("AGENTS.md\nCLAUDE.md\n/runtime/\n/manifest.yaml\ncache/*\n")
+        (self.repo / "drafts").mkdir()
+        (self.repo / "drafts" / "idea.md").write_text("x\n")
+        self.assertEqual(self.report().stray_root_items, ["drafts/", "notes.txt", "results 11.35.25/"])
 
     def test_edited_recently_uses_the_window(self):
         later = time.time() + 40 * 86400
