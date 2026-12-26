@@ -1,11 +1,17 @@
 # agent-sklugins
 
-Personally authored agent skills for Codex and Claude Code: research-analysis review, documentation audits, workspace governance, paper reading, and session handoffs. Each skill is a folder with a `SKILL.md`, so any agent that reads that layout can use it. For example, `$research-partner` (Codex) or `/research-partner` (Claude Code) reviews an analysis repository for statistical, implementation and interpretation problems.
+These skills help Codex and Claude Code plan projects, verify results, review research and prepare handoffs. For example, `$mobilize` in Codex or `/mobilize` in Claude Code proposes the first round of work and its dependencies without starting it.
 
 ## Skills
 
 | Skill | Use it to |
 | --- | --- |
+| [`sitrep`](skills/sitrep/SKILL.md) | Find out what changed, what is usable and who owns each blocker. |
+| [`horizon`](skills/horizon/SKILL.md) | Rank unanswered questions and check which ones the project already covers. |
+| [`mobilize`](skills/mobilize/SKILL.md) | Verify prerequisites and plan assignments, models, effort and sequencing. |
+| [`execute`](skills/execute/SKILL.md) | Explicitly request tracking setup, recording or an approved round of work. |
+| [`reconcile`](skills/reconcile/SKILL.md) | Compare deliverables with the approved plan and identify what remains open. |
+| [`cleanup`](skills/cleanup/SKILL.md) | Preview finished workspaces and branches. Remove only on an explicit request. |
 | `research-partner` | Review an analysis before it goes to collaborators or reviewers, one or more lanes (stats, interpretation, implementation, documentation, literature, robustness). |
 | `documentation-wizard` | Check README and `docs/` claims against live CLI flags, schemas and paths (`scripts/documentation_wizard.py`). |
 | `workspace-governor` | Audit workspace layout and publish readiness; preview and verify moves (`scripts/workspace_governor.py`). |
@@ -32,6 +38,23 @@ python scripts/install_skills.py install
 This validates every skill, then symlinks each `skills/<name>/` into `~/.agents/skills/` (read by Codex) and `~/.claude/skills/` (read by Claude Code). Edits in the repository take effect immediately. Restart the agent to pick up new skills.
 
 An existing real directory is replaced only if it is identical to the repository copy; otherwise the installer stops before changing anything. It refuses to run from a `.claude/worktrees/` checkout, so links never point at a temporary folder. Use `--skill <name>` to link a subset and `--dry-run` to preview.
+
+## Run a project
+
+Use any command independently. In Claude Code, replace the leading `$` with `/`.
+
+| Example | Result |
+| --- | --- |
+| `$sitrep since the last release` | A briefing based on current evidence. |
+| `$horizon Which assumptions would most change our conclusion?` | Ranked questions and the smallest useful checks. |
+| `$mobilize Plan the revision. I own the prose.` | A proposal that leaves the writing with you. |
+| `$execute Set up GitHub tracking only.` | Verify or establish Issues and a linked Project, then stop. |
+| `$execute Start the approved first-round workers. No merge.` | Track the work, verify the results and stop after that round. |
+| `$reconcile Which figures still match the dataset?` | A comparison of the actual versions and evidence. |
+| `$cleanup` | A read-only list of eligible workspaces and branches, with reasons for retaining others. |
+| `$cleanup remove merged and finished work in this project` | Recheck each candidate and remove only verified clean, idle workspaces and merged local branches. |
+
+The first three commands are read-only. Reconciliation writes only with authorization. Invoke `cleanup` and `execute` explicitly. Cleanup preserves active work, unmerged commits, unique files, stashes and remote branches. The [GitHub setup](skills/execute/references/github-tracking.md) runs before approved execution rounds on GitHub projects. It needs access to the intended repository and Project. Existing issues remain the work records. A missing permission is reported separately from a missing tracker.
 
 ## Adding a skill
 
@@ -69,7 +92,7 @@ python3 scripts/check_guidance.py --report-dir runtime/guidance-check
 python3 scripts/check_guidance.py --owner <account> --exclude <folder>   # skip other people's repos, or one folder by name
 ```
 
-Tests use only synthetic fixtures under `tests/fixtures/`. `tests/skill_triggers.tsv` lists real prompts with the skill each should trigger (or `none`); the suite checks it names every skill, and the `skill-creator` eval can run it to measure firing. Planning history from earlier work is kept under `docs/superpowers/`.
+Tests use only synthetic fixtures under `tests/fixtures/`. `tests/skill_triggers.tsv` lists real prompts with the skill each should trigger (or `none`); the suite checks it names every skill, and the `skill-creator` eval can run it to measure firing.
 
 ## License
 

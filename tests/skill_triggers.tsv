@@ -20,3 +20,22 @@ Write a brief so Codex can continue this	handoff
 Where does runtime/ live for this project?	none
 Fix the failing testthat test in survival.R	none
 Search PubMed for endolaser-free vitrectomy trials	none
+Give me a project sitrep since the release. What is actually usable?	sitrep
+What is blocked and who owns the blockers across the active work?	sitrep
+What is on the horizon and which of those opportunities are already planned?	horizon
+What assumptions should we investigate next before we expand the study?	horizon
+Plan the first round and the next one with models and effort. Do not dispatch.	mobilize
+Revise our staffing plan after checking the unfinished prerequisites.	mobilize
+$execute Set up GitHub tracking only.	execute
+/execute Record the approved plan only.	execute
+$execute Start the approved first-round agents. No merge.	execute
+Which completed assignments actually satisfy our acceptance criteria?	reconcile
+Reconcile the reviewed version with the final release and list gaps.	reconcile
+What does the example "$execute start round one" mean?	none
+I like the proposal.	none
+Execute this SQL statement on the sample file.	none
+$cleanup	cleanup
+/cleanup Preview merged workspaces only.	cleanup
+$cleanup remove finished merged branches in this project.	cleanup
+Explain what the cleanup skill would do.	none
+What does git branch -d do?	none
