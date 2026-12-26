@@ -11,6 +11,7 @@ These skills help Codex and Claude Code plan projects, verify results, review re
 | [`mobilize`](skills/mobilize/SKILL.md) | Verify prerequisites and plan assignments, models, effort and sequencing. |
 | [`execute`](skills/execute/SKILL.md) | Explicitly request tracking setup, recording or an approved round of work. |
 | [`reconcile`](skills/reconcile/SKILL.md) | Compare deliverables with the approved plan and identify what remains open. |
+| [`cleanup`](skills/cleanup/SKILL.md) | Preview finished workspaces and branches. Remove only on an explicit request. |
 | `research-partner` | Review an analysis before it goes to collaborators or reviewers, one or more lanes (stats, interpretation, implementation, documentation, literature, robustness). |
 | `documentation-wizard` | Check README and `docs/` claims against live CLI flags, schemas and paths (`scripts/documentation_wizard.py`). |
 | `workspace-governor` | Audit workspace layout and publish readiness; preview and verify moves (`scripts/workspace_governor.py`). |
@@ -50,8 +51,10 @@ Use any command independently. In Claude Code, replace the leading `$` with `/`.
 | `$execute Set up GitHub tracking only.` | Verify or establish Issues and a linked Project, then stop. |
 | `$execute Start the approved first-round workers. No merge.` | Track the work, verify the results and stop after that round. |
 | `$reconcile Which figures still match the dataset?` | A comparison of the actual versions and evidence. |
+| `$cleanup` | A read-only list of eligible workspaces and branches, with reasons for retaining others. |
+| `$cleanup remove merged and finished work in this project` | Recheck each candidate and remove only verified clean, idle workspaces and merged local branches. |
 
-The first three commands are read-only. Reconciliation writes only with authorization. Invoke `execute` explicitly and state the scope. Its [GitHub setup](skills/execute/references/github-tracking.md) also runs before approved work on GitHub projects. It needs access to the intended repository and Project. Existing issues remain the work records. A missing permission is reported separately from a missing tracker.
+The first three commands are read-only. Reconciliation writes only with authorization. Invoke `cleanup` and `execute` explicitly. Cleanup preserves active work, unmerged commits, unique files, stashes and remote branches. The [GitHub setup](skills/execute/references/github-tracking.md) runs before approved execution rounds on GitHub projects. It needs access to the intended repository and Project. Existing issues remain the work records. A missing permission is reported separately from a missing tracker.
 
 ## Adding a skill
 

@@ -345,7 +345,7 @@ class SkillRegressionTests(unittest.TestCase):
                 self.assertEqual(set(actions.values()), {"already-linked"})
 
     def test_project_commands_install_selectively_with_explicit_execution(self) -> None:
-        names = {"sitrep", "horizon", "mobilize", "execute", "reconcile"}
+        names = {"sitrep", "horizon", "mobilize", "execute", "reconcile", "cleanup"}
         with tempfile.TemporaryDirectory() as tmpdir:
             home = Path(tmpdir)
             source = self.stage_source_root(home)
@@ -363,10 +363,11 @@ class SkillRegressionTests(unittest.TestCase):
                     root = folder / name
                     self.assertEqual(root.resolve(), (source / "skills" / name).resolve())
                     content = (root / "SKILL.md").read_text(encoding="utf-8")
+                    explicit_only = name in {"cleanup", "execute"}
                     frontmatter = content.split("---", 2)[1].splitlines()
                     policy = (root / "agents" / "openai.yaml").read_text(encoding="utf-8")
-                    self.assertEqual("disable-model-invocation: true" in frontmatter, name == "execute")
-                    self.assertEqual("policy:\n  allow_implicit_invocation: false" in policy, name == "execute")
+                    self.assertEqual("disable-model-invocation: true" in frontmatter, explicit_only)
+                    self.assertEqual("policy:\n  allow_implicit_invocation: false" in policy, explicit_only)
                 execute = folder / "execute"
                 instructions = (execute / "SKILL.md").read_text(encoding="utf-8")
                 linked = re.findall(r"\]\((references/[^)]+)\)", instructions)

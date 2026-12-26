@@ -31,4 +31,4 @@ A request limited to checking tracking is read-only. If recording is required be
 
 ## Close the round
 
-Compare each result with its acceptance criteria and the version actually checked. Fix authorized gaps. Keep unresolved obligations open even when a worker finished. Verify saved updates, retain permitted evidence and close finished sessions before safe cleanup. Report outcomes, evidence links, remaining limits and the next decision. Do not infer permission for another round, a release or a change in scientific scope.
+Compare each result with its acceptance criteria and the version actually checked. Fix authorized gaps. Keep unresolved obligations open even when a worker finished. Verify saved updates, retain permitted evidence and close finished worker sessions. Report completed workspaces separately for later inspection. This command does not request branch or workspace removal. Report outcomes, evidence links, remaining limits and the next decision. Do not infer permission for another round, a release or a change in scientific scope.
