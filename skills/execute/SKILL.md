@@ -1,0 +1,34 @@
+---
+name: execute
+description: Use when the user explicitly invokes $execute or /execute to carry out an approved plan, record it or set up project tracking. A quoted example, agreement with an idea or a status request does not authorize action.
+disable-model-invocation: true
+---
+
+# Execute
+
+Carry out the requested action through verification. Use the latest instructions and applicable working agreement. Reuse an unambiguous approval already given in this conversation. The skill name by itself does not specify a plan, grant access or authorize workers.
+
+## Establish scope and persist progress
+
+1. Identify the target, agreed plan, authorized assignments, exclusions and stopping point. If using Git, check status first. Resolve conflicting plans or owners before dependent work. If no plan is identifiable, ask a focused question. Tracking setup alone only needs an unambiguous target and purpose.
+2. Use the existing project record. For a GitHub project, **read and follow [GitHub tracking](references/github-tracking.md) before starting the round**. Check both Issues and Projects. Set up missing parts for active work within the user's authority, even if they did not ask separately for setup. Respect requests for local-only work or a different tracker. Never create a remote repository just to track a project.
+3. Honor the requested boundary.
+
+| Request | Action and stopping point |
+| --- | --- |
+| Set up tracking only | Establish or repair the tracker, verify it and return links. Stop. |
+| Record only | Ensure tracking, record the agreed plan and verify the saved contents. Stop. |
+| Execute a round | Record the approved scope, confirm dependencies and perform the authorized work. Stop after reconciling that scope. |
+
+A request limited to checking tracking is read-only. If recording is required before dispatch and it cannot be verified, hold dispatch. Preserve existing work and state the precise gap. Do not silently substitute a second tracker.
+
+## Carry out an approved round
+
+- Reuse current evidence. Resolve in-scope foundations before dependent work. Continue independent authorized work through blockers. Confirm ownership before touching shared resources. Only contact other people or coordinators when authorized. Give them the specific overlap, reusable evidence and action needed.
+- Work solo unless delegation is authorized. For workers, follow the available orchestration procedure and routing rules. Verify workspace, permitted provider, included capacity, model and effort before dispatch or retry. Give each worker a distinct assignment, output, exclusions and acceptance test. Respect writer limits and independent review rules.
+- Match each launch to a live worker or verified completion, actual settings and assignment. Investigate uncertain starts before retrying to avoid duplicates. Supervise through the agreed stopping point. On a scope correction, preserve valid results and reassess the affected work. Never carry approval over to materially changed work.
+- A progress question does not expand scope. Respect time limits. On an explicit stop, stop the work, workers under your control and monitoring. Wait for authorization before resuming.
+
+## Close the round
+
+Compare each result with its acceptance criteria and the version actually checked. Fix authorized gaps. Keep unresolved obligations open even when a worker finished. Verify saved updates, retain permitted evidence and close finished sessions before safe cleanup. Report outcomes, evidence links, remaining limits and the next decision. Do not infer permission for another round, a release or a change in scientific scope.

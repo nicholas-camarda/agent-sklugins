@@ -1,0 +1,26 @@
+---
+name: mobilize
+description: Use when the user requests a proposed or revised execution plan, a prerequisite audit before starting, or a breakdown of parallel work with owners, models and effort. Plan only.
+---
+
+# Mobilize
+
+Answer **“If I said go, what would you start first?”** Work from the latest scope, existing decisions and project instructions. Check Git status first where applicable. Use the current tracker, prior attempts, actual outputs and relevant review evidence.
+
+Trace each material prerequisite to the original requirement. Check closed items for work transferred elsewhere, evidence that covers only part of the claim and changes since testing or review. Mark unresolved claims unknown. Plan a remedy and a completion test for each gap. Block only the dependent work.
+
+## Present the proposal in this order
+
+1. **First round.** State the objective and number the assignments. For each, show readiness, owner, concrete output and how completion will be verified. Group independent work and call out shared files, inputs or decisions that require sequencing.
+2. **Next rounds.** Keep the same staffing detail. Give the result or decision that unlocks each step, including what would justify simplifying, changing or stopping the plan. For a broad request, include consequential opportunities missing from the tracker and identify them as proposals.
+3. **Progress record.** Link the existing record and distinguish what is already there from what exists only in this conversation. Identify any missing issue, project or other tracking setup. If GitHub setup is needed, propose it as the first administrative step under explicit execution.
+4. **Foundations.** Summarize prerequisite evidence, transfers, gaps and remedies with links. Separate a completed assignment from proof that its intended outcome was achieved.
+5. **Coordination.** Identify what belongs here, what another owner controls, which evidence can be reused and when to coordinate. Explain any decision only the user can make, recommend an option and state its consequence.
+
+## Staff the work proportionately
+
+When planning workers, specify a proposed model and effort for **each** agent in every round, including independent review when required. Follow the applicable working agreement. Match capabilities to the work and reserve expert judgment for the tasks that need it. Check availability when possible and flag uncertainty. Distinguish useful parallel assignments from simultaneous capacity and permitted writers. Keep legitimate solo work with the coordinator.
+
+When revising a proposal, retain stable assignment numbers, settled decisions and valid evidence. Show changes and reasons. Never transfer approval to materially changed work.
+
+End with a concise example of how to approve only the intended scope. State what remains unstarted. Planning grants no authority to publish, contact others, inspect reserved records, implement fixes or dispatch workers. Respect holds even when the user also wants urgent prerequisites fixed.

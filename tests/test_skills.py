@@ -344,6 +344,36 @@ class SkillRegressionTests(unittest.TestCase):
             for actions in again["actions"].values():
                 self.assertEqual(set(actions.values()), {"already-linked"})
 
+    def test_project_commands_install_selectively_with_explicit_execution(self) -> None:
+        names = {"sitrep", "horizon", "mobilize", "execute", "reconcile"}
+        with tempfile.TemporaryDirectory() as tmpdir:
+            home = Path(tmpdir)
+            source = self.stage_source_root(home)
+            target_dirs = [home / ".agents" / "skills", home / ".claude" / "skills"]
+            options = dict(source_root=source, home_root=home, skill_names=sorted(names))
+            preview = INSTALL_SKILLS.install_skills(**options, dry_run=True)
+            self.assertEqual(set(preview["skills"]), names)
+            self.assertFalse(any(folder.exists() for folder in target_dirs))
+
+            installed = INSTALL_SKILLS.install_skills(**options)
+            self.assertEqual(installed["actions"], preview["actions"])
+            for folder in target_dirs:
+                self.assertEqual({path.name for path in folder.iterdir()}, names)
+                for name in names:
+                    root = folder / name
+                    self.assertEqual(root.resolve(), (source / "skills" / name).resolve())
+                    content = (root / "SKILL.md").read_text(encoding="utf-8")
+                    frontmatter = content.split("---", 2)[1].splitlines()
+                    policy = (root / "agents" / "openai.yaml").read_text(encoding="utf-8")
+                    self.assertEqual("disable-model-invocation: true" in frontmatter, name == "execute")
+                    self.assertEqual("policy:\n  allow_implicit_invocation: false" in policy, name == "execute")
+                execute = folder / "execute"
+                instructions = (execute / "SKILL.md").read_text(encoding="utf-8")
+                linked = re.findall(r"\]\((references/[^)]+)\)", instructions)
+                self.assertIn("references/github-tracking.md", linked)
+                for relative in linked:
+                    self.assertTrue((execute / relative).is_file(), relative)
+
     def test_install_skills_refuses_worktree_source_and_changes_nothing_on_conflict(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             home_root = Path(tmpdir) / "home"
