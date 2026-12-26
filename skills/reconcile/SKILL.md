@@ -1,11 +1,15 @@
 ---
 name: reconcile
-description: Use when the user asks to reconcile results with the approved plan, decide what can be checked off, resolve contradictory reports or assess which previous checks still apply.
+description: Use when the user asks to compare results with the plan, resolve conflicting reports, check earlier evidence or preview which merged workspaces and local branches can be removed.
 ---
 
 # Reconcile
 
 Answer **“What can we honestly check off, and what changes because of it?”** Lead with the most consequential discrepancy or the verified outcome. For a single disputed claim, focus on that claim.
+
+For a bare `$reconcile` or `/reconcile` in a Git project, review outcomes and include a read-only cleanup preview. For a preview-only request, go straight to the preview. For a narrower evidence question, stay on that question.
+
+## Review outcomes
 
 1. Recover the original goal, scope, completion criteria and decisions. Check Git status first where relevant. Read the current record and work products. Match checks, reviews and delivery evidence to the versions and inputs they cover.
 2. Compare each material promise with the strongest direct evidence. Identify verified, partial, failed, transferred, superseded or unknown work as appropriate. Follow transfers to their destination. A completed investigation can establish that a repair is still needed.
@@ -13,4 +17,10 @@ Answer **“What can we honestly check off, and what changes because of it?”**
 4. Explain what stays closed, should reopen, is ready or should be reconsidered. Give a reason, owner and smallest useful next check for open work. Make clear what is recommended versus actually changed.
 5. For a standalone review, present proposed corrections without writing. When authorized to update the record, re-read it first, preserve concurrent edits and use the required privacy checks and approved sender. Keep unresolved obligations visible in the active work record, link transfers and date significant corrections. Verify the saved state. If no tracker exists, report that gap and point to explicit tracking setup.
 
-Do not launch another round, engage additional reviewers, release a result or delete work. State any outstanding independent review requirement and which changed evidence needs that review.
+State any outstanding independent review requirement and which changed evidence needs that review. Reconciliation never launches another round, engages additional reviewers, releases a result or deletes work.
+
+## Preview cleanup
+
+Check Git status first. Read the shared [eligibility checks](../cleanup/references/eligibility.md) relative to this skill's resolved directory. Keep the preview read-only. List eligible workspaces and local branches, items to keep and anything unverified, with reasons. If the checklist or required evidence is unavailable, report the gap and leave affected items unverified.
+
+Stop after reporting. Never invoke cleanup, close sessions, remove files or delete branches. The user can run `$cleanup` separately to recheck and remove eligible items.

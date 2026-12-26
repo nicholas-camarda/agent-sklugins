@@ -34,8 +34,12 @@ Reconcile the reviewed version with the final release and list gaps.	reconcile
 What does the example "$execute start round one" mean?	none
 I like the proposal.	none
 Execute this SQL statement on the sample file.	none
+$reconcile	reconcile
+/reconcile Preview merged workspaces only.	reconcile
+Which merged local branches can we safely remove?	reconcile
 $cleanup	cleanup
-/cleanup Preview merged workspaces only.	cleanup
+/cleanup	cleanup
 $cleanup remove finished merged branches in this project.	cleanup
+What would "$cleanup" do here?	none
 Explain what the cleanup skill would do.	none
 What does git branch -d do?	none

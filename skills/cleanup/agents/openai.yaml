@@ -1,5 +1,5 @@
 interface:
   display_name: "Cleanup"
-  short_description: "Preview or remove finished, merged local work"
+  short_description: "Remove merged, idle local workspaces and branches"
 policy:
   allow_implicit_invocation: false
