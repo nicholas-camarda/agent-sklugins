@@ -163,6 +163,15 @@ class SkillRegressionTests(unittest.TestCase):
                 f"{skill_path.relative_to(ROOT)} description should start with 'Use when'",
             )
 
+    def test_readme_links_each_skill_to_its_own_instructions_once(self) -> None:
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        links = re.findall(r"^\| \[`([a-z0-9-]+)`\]\(([^)]+)\) \|", readme, re.MULTILINE)
+        expected = [
+            (path.parent.name, path.relative_to(ROOT).as_posix())
+            for path in SKILLS_ROOT.glob("*/SKILL.md")
+        ]
+        self.assertCountEqual(links, expected)
+
     def test_script_skills_are_compact_and_reference_detailed_policy_files(self) -> None:
         expectations = {
             "documentation-wizard": ["references/documentation-policy.md"],
@@ -368,12 +377,17 @@ class SkillRegressionTests(unittest.TestCase):
                     policy = (root / "agents" / "openai.yaml").read_text(encoding="utf-8")
                     self.assertEqual("disable-model-invocation: true" in frontmatter, explicit_only)
                     self.assertEqual("policy:\n  allow_implicit_invocation: false" in policy, explicit_only)
-                execute = folder / "execute"
-                instructions = (execute / "SKILL.md").read_text(encoding="utf-8")
-                linked = re.findall(r"\]\((references/[^)]+)\)", instructions)
-                self.assertIn("references/github-tracking.md", linked)
-                for relative in linked:
-                    self.assertTrue((execute / relative).is_file(), relative)
+                for name, reference in {
+                    "execute": "references/github-tracking.md",
+                    "cleanup": "references/eligibility.md",
+                    "reconcile": "../cleanup/references/eligibility.md",
+                }.items():
+                    root = (folder / name).resolve()
+                    instructions = (root / "SKILL.md").read_text(encoding="utf-8")
+                    linked = re.findall(r"\]\(([^)]+)\)", instructions)
+                    self.assertIn(reference, linked)
+                    for relative in linked:
+                        self.assertTrue((root / relative).is_file(), relative)
 
     def test_install_skills_refuses_worktree_source_and_changes_nothing_on_conflict(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:

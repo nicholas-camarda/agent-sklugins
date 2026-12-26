@@ -10,17 +10,17 @@ These skills help Codex and Claude Code plan projects, verify results, review re
 | [`horizon`](skills/horizon/SKILL.md) | Rank unanswered questions and check which ones the project already covers. |
 | [`mobilize`](skills/mobilize/SKILL.md) | Verify prerequisites and plan assignments, models, effort and sequencing. |
 | [`execute`](skills/execute/SKILL.md) | Explicitly request tracking setup, recording or an approved round of work. |
-| [`reconcile`](skills/reconcile/SKILL.md) | Compare deliverables with the approved plan and identify what remains open. |
-| [`cleanup`](skills/cleanup/SKILL.md) | Preview finished workspaces and branches. Remove only on an explicit request. |
-| `research-partner` | Review an analysis before it goes to collaborators or reviewers, one or more lanes (stats, interpretation, implementation, documentation, literature, robustness). |
-| `documentation-wizard` | Check README and `docs/` claims against live CLI flags, schemas and paths (`scripts/documentation_wizard.py`). |
-| `workspace-governor` | Audit workspace layout and publish readiness; preview and verify moves (`scripts/workspace_governor.py`). |
-| `readme` | Write or audit a repository README against a fixed section order and wording rules; check links, private paths and length (`scripts/check_readme.py`). |
-| `research-agents` | Create or audit `AGENTS.md` files for research repositories. |
-| `journal-club` | Walk through shared papers figure by figure and table by table. |
-| `handoff` | Write a self-contained brief for another agent or session. |
-| `manuscript-revision` | Answer reviewers with the smallest set of correct changes, from a frozen submitted state. |
-| `diagnostics-workbook` | Build and check the per-goal `diagnostics.xlsx` workbooks and `Record_Issues` sheets. |
+| [`reconcile`](skills/reconcile/SKILL.md) | Check results against the plan and preview which local work can be removed. |
+| [`cleanup`](skills/cleanup/SKILL.md) | Remove clean, idle workspaces and local branches after their work is complete and merged. |
+| [`research-partner`](skills/research-partner/SKILL.md) | Review an analysis before it goes to collaborators or reviewers, one or more lanes (stats, interpretation, implementation, documentation, literature, robustness). |
+| [`documentation-wizard`](skills/documentation-wizard/SKILL.md) | Check README and `docs/` claims against live CLI flags, schemas and paths (`scripts/documentation_wizard.py`). |
+| [`workspace-governor`](skills/workspace-governor/SKILL.md) | Audit workspace layout and publish readiness; preview and verify moves (`scripts/workspace_governor.py`). |
+| [`readme`](skills/readme/SKILL.md) | Write or audit a repository README against a fixed section order and wording rules; check links, private paths and length (`scripts/check_readme.py`). |
+| [`research-agents`](skills/research-agents/SKILL.md) | Create or audit `AGENTS.md` files for research repositories. |
+| [`journal-club`](skills/journal-club/SKILL.md) | Walk through shared papers figure by figure and table by table. |
+| [`handoff`](skills/handoff/SKILL.md) | Write a self-contained brief for another agent or session. |
+| [`manuscript-revision`](skills/manuscript-revision/SKILL.md) | Answer reviewers with the smallest set of correct changes, from a frozen submitted state. |
+| [`diagnostics-workbook`](skills/diagnostics-workbook/SKILL.md) | Build and check the per-goal `diagnostics.xlsx` workbooks and `Record_Issues` sheets. |
 
 ## Requirements
 
@@ -51,10 +51,10 @@ Use any command independently. In Claude Code, replace the leading `$` with `/`.
 | `$execute Set up GitHub tracking only.` | Verify or establish Issues and a linked Project, then stop. |
 | `$execute Start the approved first-round workers. No merge.` | Track the work, verify the results and stop after that round. |
 | `$reconcile Which figures still match the dataset?` | A comparison of the actual versions and evidence. |
-| `$cleanup` | A read-only list of eligible workspaces and branches, with reasons for retaining others. |
-| `$cleanup remove merged and finished work in this project` | Recheck each candidate and remove only verified clean, idle workspaces and merged local branches. |
+| `$reconcile` | Review outcomes and preview which workspaces and branches are safe to remove. |
+| `$cleanup` | Recheck and remove eligible workspaces and local branches in this project in one step. |
 
-The first three commands are read-only. Reconciliation writes only with authorization. Invoke `cleanup` and `execute` explicitly. Cleanup preserves active work, unmerged commits, unique files, stashes and remote branches. The [GitHub setup](skills/execute/references/github-tracking.md) runs before approved execution rounds on GitHub projects. It needs access to the intended repository and Project. Existing issues remain the work records. A missing permission is reported separately from a missing tracker.
+The first three commands are read-only. Reconciliation writes only with authorization. Invoke `cleanup` and `execute` explicitly. A preview is optional. Cleanup preserves active work, unmerged commits, unique files, stashes and remote branches. The [GitHub setup](skills/execute/references/github-tracking.md) runs before approved execution rounds on GitHub projects. It needs access to the intended repository and Project. Existing issues remain the work records. A missing permission is reported separately from a missing tracker.
 
 ## Adding a skill
 
