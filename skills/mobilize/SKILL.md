@@ -5,9 +5,19 @@ description: Use when the user requests a proposed or revised execution plan, a 
 
 # Mobilize
 
-Answer **“If I said go, what would you start first?”** Work from the latest scope, existing decisions and project instructions. Check Git status first where applicable. Use the current tracker, prior attempts, actual outputs and relevant review evidence.
+Answer **“If I said go, what would you start first?”** Work from the latest scope, existing decisions and project instructions. Check Git status first where applicable.
 
-Trace each material prerequisite to the original requirement. Check closed items for work transferred elsewhere, evidence that covers only part of the claim and changes since testing or review. Mark unresolved claims unknown. Plan a remedy and a completion test for each gap. Block only the dependent work.
+## Check prior work before suggesting a task
+
+Check **every candidate** before recommending it, even in a question, a later round, a revision or an idea outside the tracker. This check is part of planning and needs no separate reconciliation request.
+
+1. Search by goal, method, inputs and success criteria, including earlier names. Use prior discussions and available memory as leads. Check relevant open and closed issues, comments, reviews and Git history. Follow transfers and verify claims against code, tests and permitted reports, including work that never landed.
+2. Distinguish discussion, implementation, testing and demonstrated results. Reuse valid evidence and explain important exclusions. Omit unchanged repeats, including failed attempts, unless a specific replication question justifies one. Respect holds and deferrals.
+3. Beside **each proposed assignment**, state **what was tried** with a link or precise source, **the outcome** and **what changes this time**. Identify the gap or decision the new work would resolve. Share a short note across numbered assignments only when the evidence and rationale match.
+
+If no match turns up, name the sources checked and limit the claim to that search. If evidence is missing or conflicting, mark the outcome unknown and identify the smallest check needed before repeating work.
+
+Trace each material prerequisite to the original requirement. Check for partial coverage and changes since testing or review. Plan a remedy and a completion test for each gap. Block only the dependent work.
 
 ## Present the proposal in this order
 
@@ -21,6 +31,6 @@ Trace each material prerequisite to the original requirement. Check closed items
 
 When planning workers, specify a proposed model and effort for **each** agent in every round, including independent review when required. Follow the applicable working agreement. Match capabilities to the work and reserve expert judgment for the tasks that need it. Check availability when possible and flag uncertainty. Distinguish useful parallel assignments from simultaneous capacity and permitted writers. Keep legitimate solo work with the coordinator.
 
-When revising a proposal, retain stable assignment numbers, settled decisions and valid evidence. Show changes and reasons. Never transfer approval to materially changed work.
+Before sending, remove any proposed task that lacks a supported reason to do it. When revising a proposal, retain stable assignment numbers, settled decisions and valid evidence. Show changes and reasons. Never transfer approval to materially changed work.
 
 End with a concise example of how to approve only the intended scope. State what remains unstarted. Planning grants no authority to publish, contact others, inspect reserved records, implement fixes or dispatch workers. Respect holds even when the user also wants urgent prerequisites fixed.

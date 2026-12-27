@@ -8,7 +8,7 @@ These skills help Codex and Claude Code plan projects, verify results, review re
 | --- | --- |
 | [`sitrep`](skills/sitrep/SKILL.md) | Find out what changed, what is usable and who owns each blocker. |
 | [`horizon`](skills/horizon/SKILL.md) | Rank unanswered questions and check which ones the project already covers. |
-| [`mobilize`](skills/mobilize/SKILL.md) | Verify prerequisites and plan assignments, models, effort and sequencing. |
+| [`mobilize`](skills/mobilize/SKILL.md) | Check prior attempts and plan assignments with evidence, staffing and dependencies. |
 | [`execute`](skills/execute/SKILL.md) | Explicitly request tracking setup, recording or an approved round of work. |
 | [`reconcile`](skills/reconcile/SKILL.md) | Check results against the plan and preview which local work can be removed. |
 | [`cleanup`](skills/cleanup/SKILL.md) | Remove clean, idle workspaces and local branches after their work is complete and merged. |
@@ -47,7 +47,7 @@ Use any command independently. In Claude Code, replace the leading `$` with `/`.
 | --- | --- |
 | `$sitrep since the last release` | A briefing based on current evidence. |
 | `$horizon Which assumptions would most change our conclusion?` | Ranked questions and the smallest useful checks. |
-| `$mobilize Plan the revision. I own the prose.` | A proposal that leaves the writing with you. |
+| `$mobilize Revise the plan. What have we tried?` | Each task shows the earlier outcome, its source and what changes this time. |
 | `$execute Set up GitHub tracking only.` | Verify or establish Issues and a linked Project, then stop. |
 | `$execute Start the approved first-round workers. No merge.` | Track the work, verify the results and stop after that round. |
 | `$reconcile Which figures still match the dataset?` | A comparison of the actual versions and evidence. |
@@ -82,6 +82,10 @@ python -m unittest tests/test_check_guidance.py
 python scripts/generate_skill_coverage.py   # writes runtime/skill-coverage/<skill>/coverage.xml
 ```
 
+Use the [planning exercise](tests/fixtures/mobilize.md) to check whether `mobilize` reuses earlier results and handles missing evidence.
+
+Tests use synthetic examples in `tests/fixtures/`. The suite checks that `tests/skill_triggers.tsv` lists prompts for every skill. Testing how a client responds to those prompts is a separate step.
+
 ## Guidance check
 
 `scripts/check_guidance.py` is a read-only report on the agent guidance files of every Git repository under a workspaces folder. It lists paths named in `AGENTS.md` or `manifest.yaml` that do not exist, guidance files tracked in Git, files over a word budget, sentences repeated from the global guidance file, untracked items at a project root, and which projects were edited in the last 30 days. It changes nothing.
@@ -91,8 +95,6 @@ python3 scripts/check_guidance.py --help
 python3 scripts/check_guidance.py --report-dir runtime/guidance-check
 python3 scripts/check_guidance.py --owner <account> --exclude <folder>   # skip other people's repos, or one folder by name
 ```
-
-Tests use only synthetic fixtures under `tests/fixtures/`. `tests/skill_triggers.tsv` lists real prompts with the skill each should trigger (or `none`); the suite checks it names every skill, and the `skill-creator` eval can run it to measure firing.
 
 ## License
 
