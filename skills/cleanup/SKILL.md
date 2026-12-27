@@ -8,9 +8,9 @@ disable-model-invocation: true
 
 An explicit `$cleanup` or `/cleanup` on its own authorizes removal of eligible items in the current project. Apply any narrower scope the user specifies. Proceed without a prior preview or a second confirmation. A quote, example or question about the command grants no permission. If the user asks for a dry run or says to make no changes, report eligibility and stop.
 
-Follow local instructions and check Git status first. Confirm the intended project. If the target is ambiguous, leave it untouched. Cleanup never authorizes merging, closing another session without separate permission, deleting remote branches, touching stashes or sweeping unrelated directories.
+Follow local instructions and check Git status first. Confirm the intended project. If the target is ambiguous, leave it untouched. Cleanup never authorizes merging, closing an agent or user session, deleting remote branches, touching stashes or sweeping unrelated directories.
 
-Read and apply the [eligibility checks](references/eligibility.md) on every run. Keep anything you cannot verify, including when the checks are unavailable. A previous preview cannot establish current eligibility.
+Read and apply the [eligibility checks](references/eligibility.md) on every run. Keep anything you cannot verify, including when the checks are unavailable. A previous preview cannot establish current eligibility. A verified unused shell in an otherwise removable workspace is the only terminal an explicit cleanup may close. Follow the shared checks first.
 
 ## Remove and confirm
 

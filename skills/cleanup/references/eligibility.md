@@ -5,7 +5,7 @@ Inspect only the requested project and scope. List its local branches (including
 ## Required for either action
 
 - Confirm the task is finished and the intended target from an authoritative current source. Match the task, local tip and merged pull request where applicable. A closed request or an upstream branch alone proves nothing.
-- Protect the primary and current checkouts, default, protected or shared branches, other owners' work, dependent workspaces, pending jobs, locks, active clients, agents and terminals. Keep uncertain items. An open terminal can be an idle shell. If explicitly authorized to close unused shells, verify an empty prompt, no pending input or session to resume, no child processes, jobs or other activity and no user work. Recheck before closing only that shell by its exact handle, then verify inactivity. A preview never closes anything.
+- Protect the primary and current checkouts, default, protected or shared branches, other owners' work, dependent workspaces, pending jobs, locks, active clients, agents and terminals other than the verified unused shell below. Keep uncertain items.
 - Check staged and unstaged changes, submodules, untracked and ignored files, nested repositories, relevant stashes and pending evidence. Keep both items if anything unique, needed or uncertain remains in the checkout. Preserve every stash. Only disregard verified reproducible build products or caches permitted to discard.
 
 ```sh
@@ -15,6 +15,14 @@ git -C "$path" --no-optional-locks status --porcelain=v1 --untracked-files=all -
 git -C "$path" ls-files --others --ignored --exclude-standard
 git stash list
 ```
+
+## Unused shell in a finished workspace
+
+An explicit cleanup can close an unused shell **only when every other workspace removal check passes**. A preview reports this step and never closes anything. Respect narrower user instructions.
+
+- Match the exact terminal handle and workspace. Verify a plain shell at an empty prompt, no pending input or draft, no running, background or suspended jobs, no child processes, and no agent, editor, resumable session or user work. Check the rendered terminal and process state. Silence or a prompt alone is insufficient.
+- If anything is active, uncertain or changes, leave the workspace and terminals alone. Never type into the shell to test it. Recheck immediately before closing only the verified shell by its handle through the owning tool. Never close a whole tab or all terminals together.
+- Confirm the shell exited. Recheck workspace activity, files, history and identity before removal. On failure stop for this workspace and keep the branch.
 
 ## History and decision
 
