@@ -389,6 +389,51 @@ class SkillRegressionTests(unittest.TestCase):
                     for relative in linked:
                         self.assertTrue((root / relative).is_file(), relative)
 
+    def test_cleanup_distinguishes_a_squashed_checkout_from_its_branch(self) -> None:
+        guide = (SKILLS_ROOT / "cleanup/references/eligibility.md").read_text()
+        checks = re.findall(r"```sh\n(.*?)\n```", guide, flags=re.DOTALL)
+        proof, = [block for block in checks if "landed" in block]
+        with tempfile.TemporaryDirectory() as root:
+            def git(*args):
+                return subprocess.check_output(
+                    ["git", "-c", "commit.gpgsign=false", *args], cwd=root, text=True,
+                    stderr=subprocess.STDOUT,
+                ).strip()
+
+            git("init", "-b", "main")
+            git("config", "user.name", "Test")
+            git("config", "user.email", "test@example.invalid")
+            git("config", "core.hooksPath", os.devnull)
+
+            def commit(value):
+                Path(root, "message").write_text(value)
+                git("add", "message")
+                git("commit", "-m", value)
+                return git("rev-parse", "HEAD")
+
+            base = commit("base")
+            git("checkout", "-b", "topic")
+            first = commit("first")
+            head = commit("second")
+            git("checkout", "main")
+            git("merge", "--squash", "topic")
+            landed = commit("second")
+            target = commit("later main work")
+            self.assertEqual(git("rev-list", "--count", f"{target}..topic"), "2")
+
+            def verified(tip=head, target_tip=target, merged=landed):
+                env = dict(os.environ, tip=tip, target=target_tip, pr_head=head, landed=merged)
+                return subprocess.run(["sh", "-eu", "-c", proof], cwd=root, env=env).returncode == 0
+
+            self.assertTrue(verified())
+            self.assertTrue(verified(first))
+            self.assertFalse(verified(target_tip=base))
+            self.assertFalse(verified(merged=target))
+            git("checkout", "topic")
+            self.assertFalse(verified(commit("unpublished")))
+            self.assertFalse(verified(commit("second")))  # Same files, later commit.
+            self.assertEqual(git("rev-parse", "main"), target)
+
     def test_install_skills_refuses_worktree_source_and_changes_nothing_on_conflict(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             home_root = Path(tmpdir) / "home"

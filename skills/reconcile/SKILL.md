@@ -21,6 +21,6 @@ State any outstanding independent review requirement and which changed evidence 
 
 ## Preview cleanup
 
-Check Git status first. Read the shared [eligibility checks](../cleanup/references/eligibility.md) relative to this skill's resolved directory. Keep the preview read-only. List eligible workspaces and local branches, items to keep and anything unverified, with reasons. If the checklist or required evidence is unavailable, report the gap and leave affected items unverified.
+Check Git status first. Read the shared [eligibility checks](../cleanup/references/eligibility.md) relative to this skill's resolved directory. Keep the preview read-only. Report workspace removal and branch deletion separately. Include verified squash merges where the workspace can go and the branch stays. List protected and unverified items with reasons. If the checklist or required evidence is unavailable, report the gap and leave affected items unverified.
 
 Stop after reporting. Never invoke cleanup, close sessions, remove files or delete branches. The user can run `$cleanup` separately to recheck and remove eligible items.
