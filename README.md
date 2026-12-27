@@ -54,7 +54,7 @@ Use any command independently. In Claude Code, replace the leading `$` with `/`.
 | `$reconcile` | Review outcomes and preview which workspaces and branches are safe to remove. |
 | `$cleanup` | Recheck and remove eligible workspaces and local branches in this project in one step. |
 
-The first three commands are read-only. Reconciliation writes only with authorization. Invoke `cleanup` and `execute` explicitly. A preview is optional. Cleanup preserves active work, unmerged commits, unique files, stashes and remote branches. The [GitHub setup](skills/execute/references/github-tracking.md) runs before approved execution rounds on GitHub projects. It needs access to the intended repository and Project. Existing issues remain the work records. A missing permission is reported separately from a missing tracker.
+The first three commands are read-only. Reconciliation writes only with authorization. Invoke `cleanup` and `execute` explicitly. A preview is optional. Cleanup preserves active work, unmerged commits, unique files, stashes and remote branches. After a verified squash merge it can remove an idle checkout while keeping the local branch and its original commits. The [GitHub setup](skills/execute/references/github-tracking.md) runs before approved execution rounds on GitHub projects. It needs access to the intended repository and Project. Existing issues remain the work records. A missing permission is reported separately from a missing tracker.
 
 ## Adding a skill
 
