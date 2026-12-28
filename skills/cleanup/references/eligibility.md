@@ -1,10 +1,10 @@
 # Cleanup eligibility
 
-Inspect only the requested project and scope. List its local branches (including those without checkouts), Git worktrees and owning tool workspaces. Decide separately whether to remove the workspace and whether to delete the branch. A retained branch needs no workspace. This checklist is read-only. Only an explicitly requested cleanup can act on its results.
+Inspect only the requested project and scope. List its local branches (including those without checkouts), Git worktrees and owning tool workspaces. Decide separately whether to remove the workspace and whether to delete the branch. A retained branch needs no workspace. This checklist is read-only. Act only under an explicit cleanup request or a standing closeout authorization. A preview always stays read-only.
 
 ## Required for either action
 
-- Confirm the task is finished and the intended target from an authoritative current source. Match the task, local tip and merged pull request where applicable. A closed request or an upstream branch alone proves nothing.
+- Confirm the work is finished or eligible for authorized idle archival below. Verify the intended target from an authoritative current source. Match the task, local tip and merged pull request where applicable. A closed request or an upstream branch alone proves nothing.
 - Protect the primary and current checkouts, default, protected or shared branches, other owners' work, dependent workspaces, pending jobs, locks, active clients, agents and terminals other than the verified unused shell below. Keep uncertain items.
 - Check staged and unstaged changes, submodules, untracked and ignored files, nested repositories, relevant stashes and pending evidence. Keep both items if anything unique, needed or uncertain remains in the checkout. Preserve every stash. Only disregard verified reproducible build products or caches permitted to discard.
 
@@ -18,7 +18,7 @@ git stash list
 
 ## Unused shell in a finished workspace
 
-An explicit cleanup can close an unused shell **only when every other workspace removal check passes**. A preview reports this step and never closes anything. Respect narrower user instructions.
+An authorized cleanup can close an unused shell **only when every other workspace removal check passes**. A preview reports this step and never closes anything. Respect narrower user instructions.
 
 - Match the exact terminal handle and workspace. Verify a plain shell at an empty prompt, no pending input or draft, no running, background or suspended jobs, no child processes, and no agent, editor, resumable session or user work. Check the rendered terminal and process state. Silence or a prompt alone is insufficient.
 - If anything is active, uncertain or changes, leave the workspace and terminals alone. Never type into the shell to test it. Recheck immediately before closing only the verified shell by its handle through the owning tool. Never close a whole tab or all terminals together.
@@ -40,12 +40,13 @@ landed_tree=$(git rev-parse --verify "$landed^{tree}")
 test "$submitted_tree" = "$landed_tree"
 ```
 
-3. **Everything else.** Keep both. This includes later local commits even with identical files, an unknown merge, missing objects, mismatched trees, a detached checkout with no preserving branch or a removal tool that cannot guarantee branch retention. Never infer integration from a clean diff alone.
+3. **Idle work with explicit archive authority.** This separate path requires a standing instruction or direct request covering idle unmerged work. Verify the work is no longer being used with the owning tool, current issue or review and any other owner. Age and silence alone prove nothing. Verify that all useful work is committed and that findings, open tasks and exact resumption points are recorded in Git or the existing issue. Resolve any missing evidence before removal. Keep work with an active assignment, open review, retention request or unclear ownership. Once verified, remove only the clean idle workspace while preserving its branch. Apply the archive checks to the unused branch separately. Report this work as archived, never merged. Never use this path to bypass a failed proof or a refused deletion.
+4. **Everything else.** Keep both. This includes unresolved merge discrepancies, missing objects, a detached checkout with no preserving branch or a removal tool that cannot guarantee branch retention. Never infer integration from a clean diff alone.
 
 Apply the same cases to branches without workspaces. Only case 1 permits ordinary deletion. Never force deletion or rewrite history.
 
-## Recoverable local archive for case 2
+## Recoverable local archive for cases 2 and 3
 
-Only a verified squash under case 2 qualifies. Identical files alone, a matching patch or inclusion in another local branch is insufficient. Apply every protection above, including explicit retention requests. Require exclusive access, a direct local branch with no checkout, no linked review or other consumer still using it, and an intact original history. Check branch configuration, reflog-only work, tracking dependencies and repository policy. Keep the branch if anything could be lost or the archive could be published by a mirror or broad push.
+Require a verified squash or independent idle-work authorization and evidence. Identical files alone, a matching patch or inclusion in another local branch is insufficient. Apply every protection above, including explicit retention requests. Require exclusive access, a direct local branch with no checkout, no linked review or other consumer still using it, and an intact original history. Check branch configuration, reflog-only work, tracking dependencies and repository policy. Keep the branch if anything could be lost or the archive could be published by a mirror or broad push.
 
-The archive destination is `refs/archive/cleanup/<full-tip>/<branch>` in this repository. It preserves the original name and commits locally. Preview the destination without creating it. Skip collisions. During explicit cleanup, recheck the evidence and use the [archive transaction](../SKILL.md#archive-a-verified-squash). Never substitute this for a refused ordinary deletion.
+The archive destination is `refs/archive/cleanup/<full-tip>/<branch>` for case 2 or `refs/archive/idle/<full-tip>/<branch>` for case 3 in this repository. It preserves the original name and commits locally. Preview the destination without creating it. Check the local branch log for earlier tips. Preserve those outside the tip history under `refs/archive/<kind>-history/<full-tip>/<branch>/<earlier-tip>` in the same transaction. Keep private log snapshots local. Skip collisions. Before ordinary deletion, keep any branch with otherwise unreachable log history. During authorized cleanup, recheck the evidence and use the [archive transaction](../SKILL.md#archive-a-local-branch). Never substitute this for a refused ordinary deletion.

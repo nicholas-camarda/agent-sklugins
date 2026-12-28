@@ -433,10 +433,10 @@ class SkillRegressionTests(unittest.TestCase):
             cleanup = (SKILLS_ROOT / "cleanup/SKILL.md").read_text()
             transaction, = re.findall(r"```sh\n(.*?)\n```", cleanup, flags=re.DOTALL)
 
-            def archive(expected):
+            def archive(expected, kind="cleanup"):
                 return subprocess.run(
                     ["sh", "-eu", "-c", transaction], cwd=root,
-                    env=dict(os.environ, branch="topic", tip=expected),
+                    env=dict(os.environ, branch="topic", tip=expected, archive_kind=kind),
                     capture_output=True, text=True,
                 ).returncode
 
@@ -458,6 +458,27 @@ class SkillRegressionTests(unittest.TestCase):
             self.assertFalse(verified(commit("unpublished")))
             self.assertFalse(verified(commit("second")))  # Same files, later commit.
             self.assertEqual(git("rev-parse", "main"), target)
+
+            # An idle branch can contain a discarded draft outside its tip history.
+            draft = commit("draft")
+            Path(root, "message").write_text("final local work")
+            git("add", "message")
+            git("commit", "--amend", "-m", "final local work")
+            head = git("rev-parse", "HEAD")
+            git("checkout", "main")
+            self.assertNotEqual(archive(head, "unknown"), 0)
+            self.assertEqual(git("rev-parse", "topic"), head)
+            self.assertNotEqual(archive(draft, "idle"), 0)
+            self.assertEqual(archive(head, "idle"), 0)
+            idle = f"refs/archive/idle/{head}/topic"
+            self.assertEqual(git("rev-parse", idle), head)
+            self.assertEqual(git("rev-parse", f"refs/archive/idle-history/{head}/topic/{draft}"), draft)
+            git("branch", "--", "topic", idle)
+            self.assertEqual(git("rev-parse", "topic"), head)
+            self.assertNotEqual(archive(head, "idle"), 0)
+            self.assertEqual(git("rev-parse", "topic"), head)
+            self.assertEqual(git("rev-parse", "main"), target)
+
 
     def test_install_skills_refuses_worktree_source_and_changes_nothing_on_conflict(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:

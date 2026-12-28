@@ -11,7 +11,7 @@ These skills help Codex and Claude Code plan projects, verify results, review re
 | [`mobilize`](skills/mobilize/SKILL.md) | Check prior attempts and plan assignments with evidence, staffing and dependencies. |
 | [`execute`](skills/execute/SKILL.md) | Explicitly request tracking setup, recording or an approved round of work. |
 | [`reconcile`](skills/reconcile/SKILL.md) | Check results against the plan and preview which local work can be removed. |
-| [`cleanup`](skills/cleanup/SKILL.md) | Remove clean, idle workspaces and local branches after their work is complete and merged. |
+| [`cleanup`](skills/cleanup/SKILL.md) | Retire clean, idle workspaces and eligible local branches. |
 | [`research-partner`](skills/research-partner/SKILL.md) | Review an analysis before it goes to collaborators or reviewers, one or more lanes (stats, interpretation, implementation, documentation, literature, robustness). |
 | [`documentation-wizard`](skills/documentation-wizard/SKILL.md) | Check README and `docs/` claims against live CLI flags, schemas and paths (`scripts/documentation_wizard.py`). |
 | [`workspace-governor`](skills/workspace-governor/SKILL.md) | Audit workspace layout and publish readiness; preview and verify moves (`scripts/workspace_governor.py`). |
@@ -54,7 +54,7 @@ Use any command independently. In Claude Code, replace the leading `$` with `/`.
 | `$reconcile` | Review outcomes and preview which workspaces and branches are safe to remove. |
 | `$cleanup` | Recheck and remove eligible workspaces and local branches in this project in one step. |
 
-The first three commands are read-only. Reconciliation writes only with authorization. Invoke `cleanup` and `execute` explicitly. A preview is optional. Cleanup preserves active work, unmerged commits, unique files, stashes and remote branches. It may close an unused shell once it verifies an empty prompt, no jobs and no unsaved work. After a verified squash merge it can remove a finished idle checkout and move an eligible branch into a recoverable local archive. The [archive checks](skills/cleanup/references/eligibility.md) protect the original commits and any branch still in use. The [GitHub setup](skills/execute/references/github-tracking.md) runs before approved execution rounds on GitHub projects. It needs access to the intended repository and Project. Existing issues remain the work records. A missing permission is reported separately from a missing tracker.
+The first three commands are read-only. Reconciliation writes only with authorization. Invoke `execute` explicitly. Cleanup requires an explicit request or a standing closeout instruction. A preview is optional. Cleanup preserves active work, unmerged commits, unique files, stashes and remote branches. It may close an unused shell once it verifies an empty prompt, no jobs and no unsaved work. After a verified squash merge it can remove a finished idle checkout and move an eligible branch into a recoverable local archive. With separate permission for idle unmerged work, it can also archive committed drafts after verifying their recorded findings and how to resume. The [archive checks](skills/cleanup/references/eligibility.md) protect the original commits and any branch still in use. The [GitHub setup](skills/execute/references/github-tracking.md) runs before approved execution rounds on GitHub projects. It needs access to the intended repository and Project. Existing issues remain the work records. A missing permission is reported separately from a missing tracker.
 
 ## Adding a skill
 

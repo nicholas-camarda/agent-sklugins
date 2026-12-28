@@ -1,5 +1,5 @@
 interface:
   display_name: "Cleanup"
-  short_description: "Remove merged, idle local workspaces and branches"
+  short_description: "Retire idle workspaces and preserve branch history"
 policy:
   allow_implicit_invocation: false
