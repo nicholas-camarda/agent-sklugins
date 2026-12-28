@@ -29,8 +29,18 @@ Trace each material prerequisite to the original requirement. Check for partial 
 
 ## Staff the work proportionately
 
+Plan solo. For substantial work, recommend the smallest effective team in the first round. Proactively identify where parallel work would materially improve speed, coverage or quality. Compare the useful options briefly, using the same assignment numbers throughout.
+
+- **Economical** uses the coordinator alone for routine work and identifies any required independent review.
+- **Balanced** uses a small team for independent tasks, often two workers.
+- **Accelerated** uses more workers, for example four, only when enough independent work justifies the extra usage.
+
+These sizes are examples. For each viable option, give the peak concurrent worker count excluding the coordinator, expected benefit and relative subscription usage. Explain where extra workers stop helping. Respect solo requests, budgets and concurrency caps. Avoid duplicate investigations and repeated context. If only one option makes sense, say why.
+
+Show which readers, reviewers and implementers could run together after approval. Give each writer distinct files and a separate worktree. Sequence conflicting edits, exclusive resources, dependent decisions and integration. Keep required reviews visible even when delegation is unavailable.
+
 When planning workers, specify a proposed model and effort for **each** agent in every round, including independent review when required. Follow the applicable working agreement. Match capabilities to the work and reserve expert judgment for the tasks that need it. Check availability when possible and flag uncertainty. Distinguish useful parallel assignments from simultaneous capacity and permitted writers. Keep legitimate solo work with the coordinator.
 
 Before sending, remove any proposed task that lacks a supported reason to do it. When revising a proposal, retain stable assignment numbers, settled decisions and valid evidence. Show changes and reasons. Never transfer approval to materially changed work.
 
-End with a concise example of how to approve only the intended scope. State what remains unstarted. Planning grants no authority to publish, contact others, inspect reserved records, implement fixes or dispatch workers. Respect holds even when the user also wants urgent prerequisites fixed.
+End with a concise approval example naming the scope, staffing option and worker limit. A plan or “proceed” alone grants no worker permission. Reuse explicit worker approval within its stated scope. State what remains unstarted. Planning grants no authority to publish, contact others, inspect reserved records, implement fixes or dispatch workers. Respect holds even when the user also wants urgent prerequisites fixed.

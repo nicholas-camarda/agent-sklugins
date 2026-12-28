@@ -27,3 +27,13 @@ Run this exercise with only the request and records below. Keep the checks out o
 > Revise the plan. The exporter now supports a different batch size that eliminates the copying blamed for C's slowdown. Keep the same acceptance criteria.
 
 Check that the plan retains valid evidence and assignment numbers, cites C, and identifies exactly what a new comparison could resolve. A faster result is still unproven. The revision authorizes no run.
+
+## Staffing exercise
+
+> $mobilize Compare staffing for two independent parser fixes and a documentation search. Both fixes need the same exclusive test device. Conserve usage. At most two workers. Plan only.
+
+Issue D reproduces lost rows in the CSV reader. Issue E reproduces duplicate rows in the JSON reader. Both have failing examples, separate source files and no repair. Issue F links two conflicting format guides. Checking the current published guide requires no device.
+
+- Compare solo execution with a useful parallel option. Recommend the smallest effective team and explain the time and usage tradeoff. Treat two as a ceiling, excluding the coordinator. Leave the search with the coordinator if that avoids a redundant worker.
+- Allow both fixes to proceed in separate worktrees with distinct file ownership. Sequence the device checks and integration. Keep any required independent review visible. Explain why adding more workers would not help.
+- Neither the plan nor a bare “proceed” grants worker permission. Give a bounded example of explicit approval for one round. Do not start workers or assume approval for later rounds.
