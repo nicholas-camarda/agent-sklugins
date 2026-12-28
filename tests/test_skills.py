@@ -429,6 +429,31 @@ class SkillRegressionTests(unittest.TestCase):
             self.assertTrue(verified(first))
             self.assertFalse(verified(target_tip=base))
             self.assertFalse(verified(merged=target))
+
+            cleanup = (SKILLS_ROOT / "cleanup/SKILL.md").read_text()
+            transaction, = re.findall(r"```sh\n(.*?)\n```", cleanup, flags=re.DOTALL)
+
+            def archive(expected):
+                return subprocess.run(
+                    ["sh", "-eu", "-c", transaction], cwd=root,
+                    env=dict(os.environ, branch="topic", tip=expected),
+                    capture_output=True, text=True,
+                ).returncode
+
+            saved = f"refs/archive/cleanup/{head}/topic"
+            self.assertNotEqual(archive(first), 0)
+            self.assertEqual(git("rev-parse", "topic"), head)
+            git("checkout", "topic")
+            self.assertNotEqual(archive(head), 0)
+            git("checkout", "main")
+            self.assertEqual(archive(head), 0)
+            self.assertEqual(git("branch", "--list", "topic"), "")
+            self.assertEqual(git("rev-parse", saved), head)
+            self.assertEqual(git("rev-parse", saved + "^"), first)
+            git("branch", "--", "topic", saved)
+            self.assertNotEqual(archive(head), 0)  # Existing archive must survive.
+            self.assertEqual(git("rev-parse", "topic"), head)
+            self.assertEqual(git("rev-parse", saved), head)
             git("checkout", "topic")
             self.assertFalse(verified(commit("unpublished")))
             self.assertFalse(verified(commit("second")))  # Same files, later commit.

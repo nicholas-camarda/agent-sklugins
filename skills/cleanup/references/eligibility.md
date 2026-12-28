@@ -29,7 +29,7 @@ An explicit cleanup can close an unused shell **only when every other workspace 
 Require an attached local branch for a workspace and a tool that can leave it intact. Use the full commit IDs for the local branch tip and the current intended target. Check `git rev-list --count "$target..$tip"` and `git merge-base --is-ancestor "$tip" "$target"`. Ancestry exit 1 means the tip is outside the target history. Stop on errors. Apply the first matching case.
 
 1. **Tip reachable from the target with zero unique commits.** The clean idle workspace can go. The local branch can be deleted safely after it has no checkout.
-2. **Squash merge with original commits outside the target history.** Remove the workspace only. Keep the local branch at its exact tip. Require an authoritative merged PR on this target tied to this work. Use the final PR head (`pr_head`) and the commit that actually landed (`landed`). Verify that the local tip is the submitted head or a documented earlier working point in it, the landing remains in the target history and the complete submitted tree matches the landed tree. Compare at the landing even if the target has advanced. Run all three checks together with verified IDs.
+2. **Squash merge with original commits outside the target history.** A finished, clean, idle workspace can go while preserving its branch. Once no checkout uses the branch, it may qualify for archival under the separate checks below. Require an authoritative merged PR on this target tied to this work. Use the final PR head (`pr_head`) and the commit that actually landed (`landed`). Verify that the local tip is the submitted head or a documented earlier working point in it, the landing remains in the target history and the complete submitted tree matches the landed tree. Compare at the landing even if the target has advanced. Run all three checks together with verified IDs.
 
 ```sh
 set -eu
@@ -42,4 +42,10 @@ test "$submitted_tree" = "$landed_tree"
 
 3. **Everything else.** Keep both. This includes later local commits even with identical files, an unknown merge, missing objects, mismatched trees, a detached checkout with no preserving branch or a removal tool that cannot guarantee branch retention. Never infer integration from a clean diff alone.
 
-For a branch without a workspace, only case 1 permits deletion. Never force deletion or alter history to pass a check.
+Apply the same cases to branches without workspaces. Only case 1 permits ordinary deletion. Never force deletion or rewrite history.
+
+## Recoverable local archive for case 2
+
+Only a verified squash under case 2 qualifies. Identical files alone, a matching patch or inclusion in another local branch is insufficient. Apply every protection above, including explicit retention requests. Require exclusive access, a direct local branch with no checkout, no linked review or other consumer still using it, and an intact original history. Check branch configuration, reflog-only work, tracking dependencies and repository policy. Keep the branch if anything could be lost or the archive could be published by a mirror or broad push.
+
+The archive destination is `refs/archive/cleanup/<full-tip>/<branch>` in this repository. It preserves the original name and commits locally. Preview the destination without creating it. Skip collisions. During explicit cleanup, recheck the evidence and use the [archive transaction](../SKILL.md#archive-a-verified-squash). Never substitute this for a refused ordinary deletion.
