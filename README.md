@@ -68,7 +68,7 @@ Create `skills/<name>/SKILL.md` with `name:` equal to the folder name and a `des
 skills/<name>/SKILL.md      Skill instructions
 skills/<name>/scripts/      Optional helper CLI
 skills/<name>/references/   Optional detailed policy text
-scripts/                    Installer, coverage generator and guidance check
+scripts/                    Installer, coverage generator, guidance check and live trigger check
 tests/                      Synthetic-data tests and fixtures
 ```
 
@@ -86,7 +86,7 @@ python scripts/generate_skill_coverage.py   # writes runtime/skill-coverage/<ski
 
 Use the [planning exercise](tests/fixtures/mobilize.md) to check whether `mobilize` reuses earlier results and handles missing evidence.
 
-GitHub runs all of these on every pull request, on Python 3.10 and 3.14. Tests use synthetic examples in `tests/fixtures/`. The suite checks that `tests/skill_triggers.tsv` lists prompts for every skill. Testing how a client responds to those prompts is a separate step.
+GitHub runs all of these on every pull request, on Python 3.10 and 3.14. Tests use synthetic examples in `tests/fixtures/`. The suite checks that `tests/skill_triggers.tsv` lists prompts for every skill. `scripts/check_triggers.py claude` or `codex` asks live sessions the same prompts and reports which skill each one loads. It uses your subscription, so run it after changing a description, not on every change. Answers vary a little between runs.
 
 ## Guidance check
 

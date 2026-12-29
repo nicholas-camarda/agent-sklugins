@@ -1,6 +1,6 @@
 ---
 name: mobilize
-description: Use when the user requests a proposed or revised execution plan, a prerequisite audit before starting, or a breakdown of parallel work with owners, models and effort. Plan only.
+description: Use when the user requests a proposed or revised execution plan, a prerequisite audit before starting, or a breakdown of parallel work with owners, models and effort. Plan only. Load it as well as working-agreement, which does not replace it.
 ---
 
 # Mobilize
