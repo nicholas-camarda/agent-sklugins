@@ -17,6 +17,7 @@ Write a brief that a capable agent with no access to this conversation can pick 
 - Separate what was **verified** (and how), what was **done but not verified**, and what is **believed or inferred**. Never let an unchecked step read as checked.
 - Name your own weak points: where you might be wrong, which assumptions carry the most weight, what you would check first if you were reviewing this.
 - Record the user's stated decisions and preferences from this conversation in their own terms, with the reason they gave. Mark which are settled and which are still open.
+- For a coordinated run verify the live roster, including helpers, reviewers and delivery ownership. Distinguish active, finished, paused and unknown. Include each active task, actual model and effort if available, workspace, dependencies, pending answers, stopping conditions and how to reconnect. Record the last verified delivery and next action per target, model deadlines, cleanup exceptions and who owns each hold. If a fresh start is needed, give the explicit command without issuing it. Never imply a printed brief keeps workers running.
 - Distill; do not retell the conversation chronologically. Include dead ends only when they stop the next agent repeating them.
 - No patient identifiers or patient-level values. Refer to records by the file and row filter that finds them.
 - No passwords, tokens, keys or other credentials, including inside commands, URLs and environment values. Name where the credential is stored instead.
