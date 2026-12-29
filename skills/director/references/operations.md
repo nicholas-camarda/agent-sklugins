@@ -1,0 +1,10 @@
+# Run approved work
+
+Keep priorities, conflicts, staffing and escalation with the director. Leads own repairs. Use the existing roadmap and issues. Record owner, dependencies, acceptance test, workspace, revision or run, next action and blocker. Keep private evidence local. Recheck before writing, use the approved sender and verify updates.
+
+- Before dispatch verify provider, workspace, capacity, time limits and staffing rules. Preserve data restrictions. Give writers separate worktrees and files. Serialize conflicts, shared builds and integration.
+- With explicit delegation authority, reserve capacity centrally and rule out duplication before assigning a helper. Launch for the parent if needed. Allow one level only. Helpers inherit exclusions, deadlines and stops, with no release or delegation privileges. Parent verifies results.
+- Assign one independent reviewer where required. Keep delivery separate from implementation and independent review. The director may operate delivery only if independent and permitted. Restore missing operator coverage promptly. Hold only delivery while uncovered. Keep the operator responsible beyond readiness through confirmed use.
+- Use events or blocking waits. On completion, failure, scope or capacity change, verify live state and receipts. Reconcile changed evidence, reuse valid checks and advance ready dependencies immediately. Return failures to original owners and reviewers within scope. Verify results before closing temporary workers. Keep ongoing leads available.
+- Report changes in usability, capacity, waits and duration, rejected work, next action and owner. Distinguish failures, missing evidence and permission gaps. Reassess each round. Continue only through the approved stopping point without routine renewal requests.
+- After merges verify inclusion, dependents and issue updates before cleanup. Record retained items and reasons. Preserve resumable work in place. At interruption checkpoint the exact next step and verify who will continue. An ended session cannot supervise.
