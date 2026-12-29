@@ -21,16 +21,3 @@ def without_ignored(root: Path, rel_paths: list[str]) -> list[str]:
     files = {path for path in listed if not path.endswith("/")}
     folders = ("runtime/", *(path for path in listed if path.endswith("/")))
     return [rel for rel in rel_paths if rel not in files and not rel.startswith(folders)]
-
-
-def repo_homes(root: Path) -> tuple[str, ...]:
-    """Return this repo's location below the home folder, and its main checkout's when it is a worktree."""
-    folders = {root.resolve()}
-    if (root / ".git").is_file():
-        for line in run_git(root, "rev-parse", "--path-format=absolute", "--git-common-dir"):
-            common = Path(line.strip())
-            if common.name == ".git":
-                folders.add(common.parent.resolve())
-    home = Path.home().resolve()
-    inside = [f"/{folder.relative_to(home).as_posix()}" for folder in folders if folder.is_relative_to(home)]
-    return tuple(sorted(inside, key=len, reverse=True))

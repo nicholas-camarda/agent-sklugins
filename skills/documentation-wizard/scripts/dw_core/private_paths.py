@@ -5,9 +5,8 @@ from pathlib import Path
 from typing import Any
 
 from .files import public_doc_surfaces
-from .files_git import repo_homes
 from .private_patterns import PLAIN_PATH_RE, PRIVATE_RE, WEB_URL_RE
-from .private_suggestion import suggestion
+from .private_suggestion import repo_homes, suggestion
 
 
 def private_paths_in(line: str, homes: tuple[str, ...]) -> list[tuple[str, str | None]]:
