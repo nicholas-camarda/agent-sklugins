@@ -13,9 +13,9 @@ For detailed source-of-truth ordering and helper commands, read `references/docu
 
 1. Run `scripts/documentation_wizard.py report --repo <path>`. It writes the full report to a JSON file (`--output <file>`, default in the system temp folder) and prints only counts by kind, the first 10 findings and the file path. Read the file only for the findings you need.
 2. Use `interfaces` when the user asks specifically about CLI flags, config keys, or referenced paths.
-3. For requests to fix, clean up, or explain machine paths, follow **Machine-path triage** instead of starting sanitization.
-4. Use `sanitize-public-docs --repo <path>` only to preview replacements. Show the user `rewrites`, `manual_edits` (private paths that need a person, such as any inside a command or code block) and `skipped_files`.
-5. Use `sanitize-public-docs --repo <path> --write` only after the user approves the concrete edits. Then read the diff, and make approved `manual_edits` by hand.
+3. For requests to fix, clean up, or explain machine paths, follow **Machine-path triage** before editing.
+4. Use `private-paths --repo <path>` to list every private path in public docs with its location and a suggested replacement. No command in this skill edits documentation.
+5. Make each edit yourself, only after the user approves the concrete edits. A suggestion is a starting point: read the whole line and keep its command, link or sentence working. Links are relative to their document; commands may depend on an earlier `cd`. Rerun `private-paths` and check the diff afterwards.
 
 ## Machine-path triage
 
@@ -34,9 +34,9 @@ When a user asks for help with machine paths, local paths, non-portable paths, o
    - Recommend a documented environment variable or configuration key for genuine machine-local or external locations.
    - Keep literal machine paths only in `AGENTS.md` or clearly internal operational documentation when they are still necessary.
    - For multiple verified in-repo candidates, show the candidates and ask the user to choose; never guess.
-5. End with a concise approval checkpoint before editing. Offer an exact replacement preview, then use `sanitize-public-docs --write` or targeted documentation edits only after explicit approval.
+5. End with a concise approval checkpoint before editing. Show the exact before and after text for each line, then make targeted edits only after explicit approval.
 
-Do not automatically sanitize, rewrite, or apply a generic replacement merely because a path is absolute. The triage must distinguish a broken path from a valid non-portable instruction and from a generated-output example.
+Do not apply a generic replacement merely because a path is absolute. The triage must distinguish a broken path from a valid non-portable instruction and from a generated-output example.
 
 # Output Expectations
 

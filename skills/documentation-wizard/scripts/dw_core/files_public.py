@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from .files_constants import DOC_SUFFIXES, HIDDEN_DOC_SEGMENTS, NON_PUBLIC_SEGMENTS, PRIVATE_DOC_SEGMENTS
-from .files_git import git_files
+from .files_git import ignored_paths
 from .files_walk import iter_files
 
 
@@ -28,11 +28,16 @@ def public_doc_surfaces(root: Path) -> list[str]:
     """List public docs. The root runtime/ folder holds run outputs, so its files are never included."""
     if not root.is_dir():
         raise NotADirectoryError(f"Not a folder: {root}")
-    own_files = git_files(root)
     doc_surfaces = []
     for path in iter_files(root, DOC_SUFFIXES):
         rel = relative(path, root)
         if rel.startswith("docs/") or path.name.upper().startswith(("README", "CHANGELOG", "CONTRIBUTING", "SECURITY")):
             doc_surfaces.append(rel)
-    public = [rel for rel in doc_surfaces if is_public_doc(rel) and not rel.startswith("runtime/")]
-    return [rel for rel in public if own_files is None or rel in own_files]
+    ignored = ("runtime/", *ignored_paths(root))
+    files = {path for path in ignored if not path.endswith("/")}
+    folders = tuple(path for path in ignored if path.endswith("/"))
+    return [
+        rel
+        for rel in doc_surfaces
+        if is_public_doc(rel) and rel not in files and not rel.startswith(folders) and (root / rel).exists()
+    ]

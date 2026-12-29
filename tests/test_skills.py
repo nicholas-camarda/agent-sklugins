@@ -562,34 +562,6 @@ class SkillRegressionTests(unittest.TestCase):
         self.assertIn("--old-flag", stale_flags[0]["message"])
         self.assertIn("--new-flag", stale_flags[0]["patch_direction"])
 
-    def test_documentation_wizard_sanitize_public_docs_preserves_agents_path_truth(self) -> None:
-        with tempfile.TemporaryDirectory() as tmpdir:
-            repo_root = Path(tmpdir) / "sanitize-fixture"
-            repo_root.mkdir()
-            public_path = repo_root / "README.md"
-            agents_path = repo_root / "AGENTS.md"
-            public_path.write_text(
-                "Artifacts live at /Users/example/Library/CloudStorage/OneDrive-Personal/Research/project/output/result.csv\n"
-                "Artifacts live at /Users/example/Library/CloudStorage/OneDrive-Personal/Project Vault/Research/project/results/result.csv\n"
-                "Source lives at /Users/example/Workspaces/project/source\n",
-                encoding="utf-8",
-            )
-            agents_path.write_text(
-                "runtime_home: /Users/example/ProjectsRuntime/project\n",
-                encoding="utf-8",
-            )
-
-            preview = DOCUMENTATION_WIZARD.sanitize_public_docs(repo_root, write=True)
-            public_text = public_path.read_text(encoding="utf-8")
-            agents_text = agents_path.read_text(encoding="utf-8")
-
-        self.assertGreaterEqual(preview["changed_files"], 1)
-        self.assertIn("output/result.csv", public_text)
-        self.assertIn("results/result.csv", public_text)
-        self.assertNotIn("/Users/example/Library/CloudStorage/OneDrive-Personal", public_text)
-        self.assertNotIn("/Users/example/Workspaces", public_text)
-        self.assertIn("/Users/example/ProjectsRuntime/project", agents_text)
-
     def test_workspace_governor_assess_smoke_on_research_fixture(self) -> None:
         repo_root = FIXTURES_ROOT / "research_repo"
         payload = WORKSPACE_GOVERNOR.assess(

@@ -28,19 +28,3 @@ def filter_doc_findings(repo_root: Path, findings: list[dict[str, Any]], public_
         seen.add(marker)
         filtered.append(finding)
     return filtered
-
-
-def filter_sanitize_preview(sanitize_preview: dict[str, Any], public_docs: set[str]) -> dict[str, Any]:
-    if not isinstance(sanitize_preview, dict):
-        return {"changed_files": 0, "rewrites": [], "write": False}
-    rewrites = [
-        rewrite
-        for rewrite in sanitize_preview.get("rewrites", [])
-        if isinstance(rewrite, dict) and (rewrite.get("file") or rewrite.get("path")) in public_docs
-    ]
-    filtered = dict(sanitize_preview)
-    filtered["rewrites"] = rewrites
-    for key in ("manual_edits", "skipped_files"):
-        filtered[key] = [item for item in sanitize_preview.get(key, []) if item.get("path") in public_docs]
-    filtered["changed_files"] = sum(1 for rewrite in rewrites if rewrite.get("changed", True))
-    return filtered

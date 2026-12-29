@@ -14,18 +14,18 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from dw_core.files import iter_files
 from dw_core.interfaces import extract_interfaces
+from dw_core.private_paths import find_private_paths
 from dw_core.skill_validate import validate_skill
 from dw_core.reporting import build_regression_check, build_report, inventory_docs
 from dw_core.report_summary import default_report_path, summarize_report, write_report
-from dw_core.sanitize import sanitize_public_docs
 
 # Compatibility exports for tests and downstream imports.
 __all__ = [
     "build_report",
     "extract_interfaces",
+    "find_private_paths",
     "inventory_docs",
     "iter_files",
-    "sanitize_public_docs",
     "validate_skill",
 ]
 
@@ -61,12 +61,11 @@ def main() -> None:
         choices=["cli-flags", "config-schema", "referenced-paths", "private-infra"],
     )
 
-    sanitize_parser = subparsers.add_parser(
-        "sanitize-public-docs",
-        help="Rewrite public docs to remove maintainer-specific infrastructure details",
+    private_parser = subparsers.add_parser(
+        "private-paths",
+        help="List every private path in public docs with a suggested replacement; edits nothing",
     )
-    sanitize_parser.add_argument("--repo", required=True)
-    sanitize_parser.add_argument("--write", action="store_true", help="Apply the sanitized rewrites to disk")
+    private_parser.add_argument("--repo", required=True)
 
     subparsers.add_parser("validate", help="Validate skill files")
 
@@ -84,8 +83,10 @@ def main() -> None:
             report = build_report(root)
             write_report(report, output)
             payload = summarize_report(report, output)
-        elif args.command == "sanitize-public-docs":
-            payload = sanitize_public_docs(root, write=bool(args.write))
+        elif args.command == "private-paths":
+            keys = ("doc_ref", "message", "suggested_replacement")
+            paths = [{key: item[key] for key in keys} for item in find_private_paths(root)]
+            payload = {"repo_root": str(root), "count": len(paths), "private_paths": paths}
         else:
             kind_map = {
                 "cli-flags": "cli-flags",
