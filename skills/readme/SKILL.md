@@ -76,7 +76,7 @@ When the people running the project do not write code (for example bench scienti
    ```
 
    It reports length over budget, private paths, jargon and history wording, links to working notes, broken relative links and anchors, repeated commands, and title-case headings. Its findings are prompts: a flagged word that is the subject matter stays.
-2. Run every command in the README from a clean clone (a fresh `git clone` into a temporary folder), or state exactly which commands were not run and why (needs the clinical data, needs a signing identity). Run analysis commands with their output sent to a temporary folder (for example through the project's output-path environment variable), never into the live output folder; use the timing for the run-time line.
+2. Read each command and what it calls before running it. Run the ones whose effects stay inside a clean clone (a fresh `git clone` into a temporary folder). Do not run commands that act outside it: installers that change the home folder or system, deploy, publish, upload, send, or delete. Use their dry-run or `--help` instead. State exactly which commands were not run and why (acts outside the clone, needs the clinical data, needs a signing identity). Run analysis commands with their output sent to a temporary folder (for example through the project's output-path environment variable), never into the live output folder; use the timing for the run-time line.
 3. Check each flag and option against `--help` or the code, and the licence sentence against the `LICENSE` file.
 4. Look at the rendered README: images load, tables and code fences render, the screenshot matches the current interface.
 5. Report what changed, what moved to `docs/` and where, and what was not verified.
