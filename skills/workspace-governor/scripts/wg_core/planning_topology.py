@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from . import _host
+from .paths_topology import main_checkout
 
 
 def resolve_code_plan(
@@ -14,7 +15,7 @@ def resolve_code_plan(
     wg = _host.wg()
     source_home, source_home_source = wg.configured_source_home(repo_root)
     managed = profile["profile_guess"] != "general"
-    already_canonical = managed and repo_root.resolve() == source_home.resolve()
+    already_canonical = managed and main_checkout(repo_root).resolve() == source_home.resolve()
     destination = None if already_canonical else wg.suggested_destination(
         repo_root.name, profile, classification
     )

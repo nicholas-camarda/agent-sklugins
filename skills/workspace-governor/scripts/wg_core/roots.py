@@ -6,8 +6,6 @@ from .roots_env import HOME, CURRENT_SKILL_ROOT, resolve_root, onedrive_candidat
 
 __all__ = [
     "CURRENT_SKILL_ROOT",
-    "DEFAULT_BACKUP_ROOT",
-    "DEFAULT_SCAN_ROOTS",
     "DOC_WIZARD_SCRIPT",
     "GENERAL_REPO_CLOUD_ROOT",
     "HOME",
@@ -34,6 +32,4 @@ RESEARCH_ROOT = resolve_root("CODEX_RESEARCH_ROOT", ONEDRIVE_ROOT / "Research")
 SIDEPROJECTS_ROOT = resolve_root("CODEX_SIDEPROJECTS_ROOT", ONEDRIVE_ROOT / "SideProjects")
 GENERAL_REPO_CLOUD_ROOT = resolve_root("CODEX_CLOUD_PROJECTS_ROOT", ONEDRIVE_ROOT / "Projects")
 LEGACY_ROOT = resolve_root("CODEX_LEGACY_ROOT", ONEDRIVE_ROOT / "Desktop" / "coding")
-DEFAULT_SCAN_ROOTS = [WORKSPACES_ROOT, PROJECT_VAULT_ROOT, RESIDENCY_ROOT, LEGACY_ROOT]
-DEFAULT_BACKUP_ROOT = WORKSPACES_ROOT / "_system" / "workspace-governor" / "backups"
 DOC_WIZARD_SCRIPT = _peer_skill_script("documentation-wizard", "documentation_wizard.py")

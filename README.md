@@ -14,7 +14,7 @@ These skills help Codex and Claude Code plan projects, verify results, review re
 | [`cleanup`](skills/cleanup/SKILL.md) | Retire clean, idle workspaces and eligible local branches. |
 | [`research-partner`](skills/research-partner/SKILL.md) | Review an analysis before it goes to collaborators or reviewers, one or more lanes (stats, interpretation, implementation, documentation, literature, robustness). |
 | [`documentation-wizard`](skills/documentation-wizard/SKILL.md) | Check README and `docs/` claims against live CLI flags, schemas and paths (`scripts/documentation_wizard.py`). |
-| [`workspace-governor`](skills/workspace-governor/SKILL.md) | Audit workspace layout and publish readiness; preview and verify moves (`scripts/workspace_governor.py`). |
+| [`workspace-governor`](skills/workspace-governor/SKILL.md) | Check one project's layout, private paths in public docs and publish candidates, without changing files (`scripts/workspace_governor.py`). |
 | [`readme`](skills/readme/SKILL.md) | Write or audit a repository README against a fixed section order and wording rules; check links, private paths and length (`scripts/check_readme.py`). |
 | [`research-agents`](skills/research-agents/SKILL.md) | Create or audit `AGENTS.md` files for research repositories. |
 | [`journal-club`](skills/journal-club/SKILL.md) | Walk through shared papers figure by figure and table by table. |
