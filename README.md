@@ -99,7 +99,7 @@ python scripts/generate_skill_coverage.py   # writes runtime/skill-coverage/<ski
 
 Use the [planning exercise](tests/fixtures/mobilize.md) to check whether `mobilize` reuses earlier results and handles missing evidence.
 
-GitHub runs the test suites and a temporary installation on every pull request, on Python 3.10 and 3.14. Tests use synthetic examples in `tests/fixtures/`. The suite checks that `tests/skill_triggers.tsv` lists prompts for every skill. `scripts/check_triggers.py claude` or `codex` asks live sessions the same prompts and reports which skill each one loads. It uses your subscription, so run it after changing a description, not on every change. Answers vary a little between runs.
+GitHub runs the test suites and a temporary installation on every pull request, on Python 3.10 and 3.14. Tests use synthetic examples in `tests/fixtures/`. The suite checks that `tests/skill_triggers.tsv` lists prompts for every skill. `scripts/check_triggers.py claude` or `codex` asks live sessions the same prompts and reports which skill each one loads. It uses your subscription, so run it after changing a description, not on every change. Answers vary a little between runs. By default Codex sees only skill names, so it often needs `$name`; add `--show-descriptions` to test the wording itself.
 
 ## Guidance check
 

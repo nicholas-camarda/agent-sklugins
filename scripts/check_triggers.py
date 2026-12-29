@@ -8,6 +8,10 @@ read-only sandbox, no MCP servers and no connected apps. A session is stopped as
 The shared working-agreement skill, which global instructions load first, is not counted as a choice.
 Prompts that name a skill in the client's own syntax (/name in Claude Code, $name in Codex) are left
 out, because the client loads those itself.
+
+Codex 0.180 shows its model only skill names unless `omit_skill_descriptions = false` is set under
+[features] in its config.toml. --show-descriptions turns descriptions on for the test sessions, so a
+wording change can be judged. Without it, the result shows what a default Codex session does.
 """
 
 from __future__ import annotations
@@ -28,6 +32,7 @@ CLAUDE = ["claude", "-p", "--tools", "Skill", "--strict-mcp-config", "--no-sessi
 CLAUDE += ["--output-format", "stream-json", "--verbose"]
 CODEX = ["codex", "exec", "--json", "--ephemeral", "--sandbox", "read-only", "--ignore-user-config"]
 CODEX += ["--disable", "apps"]
+SHOW_DESCRIPTIONS = ["--disable", "omit_skill_descriptions"]
 SHARED_SKILL = "working-agreement"
 TYPED_COMMAND = {"claude": re.compile(r"^/[a-z]"), "codex": re.compile(r"^/[a-z]|\$[a-z]")}
 PROJECT = {
@@ -74,10 +79,10 @@ def events(stream: Iterator[str]) -> Iterator[dict]:
             yield json.loads(line)
 
 
-def ask(client: str, model: str | None, prompt: str, seconds: int) -> str:
+def ask(client: str, options: list[str], prompt: str, seconds: int) -> str:
     """Return the first skill loaded, "none" when the session ends without one, or an error."""
     base, choose = (CLAUDE, claude_choice) if client == "claude" else (CODEX, codex_choice)
-    command = [*base, *(["--model", model] if model else []), "--", prompt]
+    command = [*base, *options, "--", prompt]
     with tempfile.TemporaryDirectory() as folder:
         subprocess.run(["git", "init", "-q", folder], check=True)
         for name, text in PROJECT.items():
@@ -105,15 +110,19 @@ def main() -> int:
     parser.add_argument("--model", help="model to test (default: the client's own default)")
     parser.add_argument("--table", type=Path, default=ROOT / "tests" / "skill_triggers.tsv")
     parser.add_argument("--one-per-skill", action="store_true", help="test one prompt per skill plus every 'none' row")
+    parser.add_argument("--show-descriptions", action="store_true", help="Codex only: show skill descriptions")
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--seconds", type=int, default=90, help="time limit for each prompt")
     args = parser.parse_args()
+    if args.show_descriptions and args.client != "codex":
+        parser.error("--show-descriptions applies only to codex")
+    options = [*(["--model", args.model] if args.model else []), *(SHOW_DESCRIPTIONS if args.show_descriptions else [])]
     rows = read_prompts(args.table)
     rows = [row for row in rows if not TYPED_COMMAND[args.client].search(row[0])]
     if args.one_per_skill:
         rows = [row for i, row in enumerate(rows) if row[1] == "none" or row[1] not in {r[1] for r in rows[:i]}]
     with ThreadPoolExecutor(args.workers) as pool:
-        found = list(pool.map(lambda row: ask(args.client, args.model, row[0], args.seconds), rows))
+        found = list(pool.map(lambda row: ask(args.client, options, row[0], args.seconds), rows))
     for (prompt, expected), actual in zip(rows, found):
         print(f"{'ok  ' if actual == expected else 'MISS'} expected={expected} got={actual} | {prompt}")
     matched = sum(actual == expected for (_, expected), actual in zip(rows, found))
