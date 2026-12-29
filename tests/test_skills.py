@@ -353,7 +353,7 @@ class SkillRegressionTests(unittest.TestCase):
             for actions in again["actions"].values():
                 self.assertEqual(set(actions.values()), {"already-linked"})
 
-    def test_project_commands_install_selectively_with_explicit_execution(self) -> None:
+    def test_project_commands_install_selectively_and_remain_discoverable(self) -> None:
         names = {"sitrep", "horizon", "mobilize", "execute", "reconcile", "cleanup"}
         with tempfile.TemporaryDirectory() as tmpdir:
             home = Path(tmpdir)
@@ -372,11 +372,12 @@ class SkillRegressionTests(unittest.TestCase):
                     root = folder / name
                     self.assertEqual(root.resolve(), (source / "skills" / name).resolve())
                     content = (root / "SKILL.md").read_text(encoding="utf-8")
-                    explicit_only = name in {"cleanup", "execute"}
-                    frontmatter = content.split("---", 2)[1].splitlines()
+                    frontmatter = content.split("---", 2)[1]
                     policy = (root / "agents" / "openai.yaml").read_text(encoding="utf-8")
-                    self.assertEqual("disable-model-invocation: true" in frontmatter, explicit_only)
-                    self.assertEqual("policy:\n  allow_implicit_invocation: false" in policy, explicit_only)
+                    with self.subTest(client=folder.parent.name, skill=name, source="SKILL.md"):
+                        self.assertNotRegex(frontmatter, r"(?im)^\s*disable-model-invocation:\s*true\b")
+                    with self.subTest(client=folder.parent.name, skill=name, source="openai.yaml"):
+                        self.assertNotRegex(policy, r"(?im)^\s*allow_implicit_invocation:\s*false\b")
                 for name, reference in {
                     "execute": "references/github-tracking.md",
                     "cleanup": "references/eligibility.md",

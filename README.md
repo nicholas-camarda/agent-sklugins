@@ -43,6 +43,8 @@ An existing real directory is replaced only if it is identical to the repository
 
 Use any command independently. In Claude Code, replace the leading `$` with `/`.
 
+Agents can discover all six commands. Loading `execute` or `cleanup` grants no permission to act. Invoke `execute` explicitly. Cleanup requires an explicit request or an applicable standing closeout instruction.
+
 | Example | Result |
 | --- | --- |
 | `$sitrep since the last release` | A briefing based on current evidence. |
@@ -54,7 +56,7 @@ Use any command independently. In Claude Code, replace the leading `$` with `/`.
 | `$reconcile` | Review outcomes and preview which workspaces and branches are safe to remove. |
 | `$cleanup` | Recheck and remove eligible workspaces and local branches in this project in one step. |
 
-The first three commands are read-only. Reconciliation writes only with authorization. Invoke `execute` explicitly. Cleanup requires an explicit request or a standing closeout instruction. A preview is optional. Cleanup preserves active work, unmerged commits, unique files, stashes and remote branches. It may close an unused shell once it verifies an empty prompt, no jobs and no unsaved work. After a verified squash merge it can remove a finished idle checkout and move an eligible branch into a recoverable local archive. With separate permission for idle unmerged work, it can also archive committed drafts after verifying their recorded findings and how to resume. The [archive checks](skills/cleanup/references/eligibility.md) protect the original commits and any branch still in use. The [GitHub setup](skills/execute/references/github-tracking.md) runs before approved execution rounds on GitHub projects. It needs access to the intended repository and Project. Existing issues remain the work records. A missing permission is reported separately from a missing tracker.
+The first three commands are read-only. Reconciliation writes only with authorization. A cleanup preview is optional. Cleanup preserves active work, unmerged commits, unique files, stashes and remote branches. It may close an unused shell once it verifies an empty prompt, no jobs and no unsaved work. After a verified squash merge it can remove a finished idle checkout and move an eligible branch into a recoverable local archive. With separate permission for idle unmerged work, it can also archive committed drafts after verifying their recorded findings and how to resume. The [archive checks](skills/cleanup/references/eligibility.md) protect the original commits and any branch still in use. The [GitHub setup](skills/execute/references/github-tracking.md) runs before approved execution rounds on GitHub projects. It needs access to the intended repository and Project. Existing issues remain the work records. A missing permission is reported separately from a missing tracker.
 
 ## Adding a skill
 
