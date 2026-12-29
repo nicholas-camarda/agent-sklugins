@@ -25,6 +25,7 @@ A request limited to checking tracking is read-only. If recording is required be
 
 ## Carry out an approved round
 
+- Before new assignments in a Git round, apply the [consolidation plan](../reconcile/references/consolidation.md) within scope. Reuse verified decisions. Handle eligible cleanup under its own authority.
 - Reuse current evidence. Resolve in-scope foundations before dependent work. Continue independent authorized work through blockers. Confirm ownership before touching shared resources. Only contact other people or coordinators when authorized. Give them the specific overlap, reusable evidence and action needed.
 - Work solo unless delegation is authorized. For workers, follow the available orchestration procedure and routing rules. Verify workspace, permitted provider, included capacity, model and effort before dispatch or retry. Give each worker a distinct assignment, output, exclusions and acceptance test. Respect writer limits and independent review rules.
 - Match each launch to a live worker or verified completion, actual settings and assignment. Investigate uncertain starts before retrying to avoid duplicates. Supervise through the agreed stopping point. On a scope correction, preserve valid results and reassess the affected work. Never carry approval over to materially changed work.

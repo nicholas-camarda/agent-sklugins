@@ -7,6 +7,8 @@ description: Use when the user requests a proposed or revised execution plan, a 
 
 Answer **“If I said go, what would you start first?”** Work from the latest scope, existing decisions and project instructions. Check Git status first where applicable.
 
+For Git rounds, lead with a [consolidation plan](../reconcile/references/consolidation.md). Assign unfinished work first and justify any additional workspace. Stay read-only.
+
 ## Check prior work before suggesting a task
 
 Check **every candidate** before recommending it, even in a question, a later round, a revision or an idea outside the tracker. This check is part of planning and needs no separate reconciliation request.

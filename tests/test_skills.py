@@ -314,6 +314,14 @@ class SkillRegressionTests(unittest.TestCase):
                         self.assertNotRegex(frontmatter, r"(?im)^\s*disable-model-invocation:\s*true\b")
                     with self.subTest(client=folder.parent.name, skill=name, source="openai.yaml"):
                         self.assertNotRegex(policy, r"(?im)^\s*allow_implicit_invocation:\s*false\b")
+                # Both clients must find one shared procedure through every round entry point.
+                procedure = (folder / "reconcile/references/consolidation.md").resolve()
+                for name in ("director", "mobilize", "reconcile", "execute"):
+                    root = (folder / name).resolve()
+                    guide = (root / "SKILL.md").read_text(encoding="utf-8")
+                    targets = {(root / link).resolve() for link in re.findall(r"\]\(([^)]+)\)", guide)}
+                    self.assertIn(procedure, targets, name)
+                self.assertTrue(procedure.is_file())
                 for name, reference in {
                     "director": "references/study.md",
                     "release": "references/software.md",

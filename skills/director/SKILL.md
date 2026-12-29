@@ -23,6 +23,7 @@ Keep four numbered sections compact. Separate proposed from verified.
 ## Load only for the current task
 
 - Recover with [Sitrep](../sitrep/SKILL.md), check disputed or completed outcomes with [Reconcile](../reconcile/SKILL.md), explore unsettled direction with [Horizon](../horizon/SKILL.md).
+- Before staffing each Git round or restart, [consolidate existing work](../reconcile/references/consolidation.md). Prioritize finishing or parking it. Reuse permanent workspaces.
 - Before proposing or changing assignments, use [Mobilize](../mobilize/SKILL.md) and [staffing](references/staffing.md). Ask once for missing Claude/Codex proportions when both are eligible. Reuse the split. Automatically assign models and effort. Keep science on Codex.
 - For each assignment verify the deliverable and acceptor against current instructions, issue, protocol and entrypoints. Follow [private profile rules](references/profile.md). From the repository run `python3 <director>/scripts/route.py --project KIND --outcome KIND` using the installed path. Load [study](references/study.md), [software](references/software.md) or both as routed. Separate owners and acceptance for both. Hold only unresolved or conflicting assignments.
 - For authorized work use [Execute](../execute/SKILL.md), [operations](references/operations.md) and host orchestration guidance. Apply staffing checks before every dispatch or retry. Reject unverified runtime settings. Transfer downgraded or unverifiable Claude work to verified Codex within scope.
