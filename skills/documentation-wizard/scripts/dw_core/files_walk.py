@@ -15,7 +15,6 @@ def iter_files(root: Path, suffixes: set[str]) -> list[Path]:
             if not name.startswith(".")
             and name.lower() not in HIDDEN_DOC_SEGMENTS
             and name.lower() not in NON_PUBLIC_SEGMENTS
-            and Path(dirpath, name) != root / "runtime"  # generated run outputs, never source or docs
         ]
         current = Path(dirpath)
         rel_dir = current.relative_to(root)

@@ -4,17 +4,17 @@ from pathlib import Path
 from typing import Any
 
 from .files import public_doc_surfaces
-from .sanitize_matches import find_private_matches
-from .sanitize_replace import repo_names
+from .sanitize_matches import scan_text
+from .sanitize_replace import DocContext, repo_homes
 
 
-def rewrite_text(text: str, names: set[str], root: Path, doc: Path) -> tuple[str, list[dict[str, Any]], list[dict]]:
+def rewrite_text(text: str, context: DocContext) -> tuple[str, list[dict[str, Any]], list[dict[str, Any]]]:
     """Return the new text, the replacements made and the matches a person must edit."""
     lines: list[str] = []
     replacements: list[dict[str, Any]] = []
     manual: list[dict[str, Any]] = []
-    for number, line in enumerate(text.splitlines(keepends=True), start=1):
-        for match in reversed(find_private_matches(line, names, root, doc)):
+    for number, line, matches in scan_text(text, context):
+        for match in reversed(matches):
             if match.replacement is None:
                 manual.append({"line": number, "matched": match.text})
                 continue
@@ -27,9 +27,9 @@ def rewrite_text(text: str, names: set[str], root: Path, doc: Path) -> tuple[str
 def sanitize_public_docs(root: Path, write: bool = False) -> dict[str, Any]:
     """Preview or apply replacements of private paths in public docs.
 
-    Files that are not UTF-8, and links to other files, are reported and never written.
+    Symbolic links and files that are not UTF-8 are reported and never written.
     """
-    names = repo_names(root)
+    homes = repo_homes(root)
     rewrites: list[dict[str, Any]] = []
     manual_edits: list[dict[str, Any]] = []
     skipped: list[dict[str, str]] = []
@@ -43,7 +43,7 @@ def sanitize_public_docs(root: Path, write: bool = False) -> dict[str, Any]:
         except UnicodeDecodeError:
             skipped.append({"path": rel_path, "reason": "not UTF-8"})
             continue
-        updated, replacements, manual = rewrite_text(original, names, root, doc)
+        updated, replacements, manual = rewrite_text(original, DocContext(root, doc, homes))
         manual_edits.extend({"path": rel_path, **item} for item in manual)
         if not replacements:
             continue

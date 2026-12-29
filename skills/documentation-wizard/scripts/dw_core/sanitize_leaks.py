@@ -3,15 +3,15 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .files import public_doc_surfaces, read_text
-from .sanitize_matches import PrivateMatch, find_private_matches
-from .sanitize_replace import repo_names
+from .files import public_doc_surfaces
+from .sanitize_matches import PrivateMatch, scan_text
+from .sanitize_replace import DocContext, repo_homes
 
 
 def leak_finding(rel_path: str, line_number: int, match: PrivateMatch) -> dict[str, Any]:
     """Describe one private location found in a public doc."""
     if match.replacement is None:
-        direction = f"Edit `{match.text}` in {rel_path} by hand; no safe automatic replacement exists."
+        direction = f"Edit `{match.text}` in {rel_path} by hand; it has no safe automatic replacement."
     else:
         direction = (
             f"Replace `{match.text}` with `{match.replacement}` in {rel_path} "
@@ -31,12 +31,14 @@ def leak_finding(rel_path: str, line_number: int, match: PrivateMatch) -> dict[s
 
 
 def find_private_infra_leaks(root: Path) -> list[dict[str, Any]]:
-    names = repo_names(root)
+    """Return one finding per private location. An unreadable doc raises, so it never looks clean."""
+    homes = repo_homes(root)
     unique: dict[tuple[str, str], dict[str, Any]] = {}
     for rel_path in public_doc_surfaces(root):
         doc = root / rel_path
-        for line_number, line in enumerate(read_text(doc).splitlines(), start=1):
-            for match in find_private_matches(line, names, root, doc):
+        text = doc.read_bytes().decode("utf-8", errors="replace")
+        for line_number, _, matches in scan_text(text, DocContext(root, doc, homes)):
+            for match in matches:
                 finding = leak_finding(rel_path, line_number, match)
                 unique.setdefault((finding["doc_ref"], finding["message"]), finding)
     return list(unique.values())

@@ -1,11 +1,13 @@
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 
 WORKSPACE_ROOT = Path(__file__).resolve().parents[3]
@@ -78,75 +80,153 @@ class DocumentationWizardLocalTests(unittest.TestCase):
         self.assertEqual(len(summary["top_findings"]), SUMMARY.TOP_FINDINGS)
         self.assertLess(len(json.dumps(summary)), 10_000)
 
-    def write_repo(self, tmpdir: str, files: dict[str, str]) -> Path:
-        repo = Path(tmpdir).resolve() / "demo"
-        for name, text in files.items():
-            (repo / name).parent.mkdir(parents=True, exist_ok=True)
-            (repo / name).write_text(text, encoding="utf-8")
+    def write_repo(self, tmpdir: str, files: dict[str, str], name: str = "demo") -> Path:
+        """Create <tmpdir>/Workspaces/<name> as a Git repo, with tmpdir as the home folder."""
+        home = mock.patch.dict(os.environ, HOME=str(Path(tmpdir).resolve()))
+        home.start()
+        self.addCleanup(home.stop)
+        repo = Path(tmpdir).resolve() / "Workspaces" / name
+        for path, text in files.items():
+            (repo / path).parent.mkdir(parents=True, exist_ok=True)
+            (repo / path).write_text(text, encoding="utf-8")
         subprocess.run(["git", "init", "-q", str(repo)], check=True)
         return repo
 
-    def test_rewrite_keeps_commands_links_and_sentences_intact(self) -> None:
-        cloud = "~/Library/CloudStorage/OneDrive-Personal"
-        cases = {
-            "cd ~/Workspaces/demo && make": "cd /path/to/demo && make",
-            "run.py --out /Users/alice/Workspaces/demo/runtime/run1": "run.py --out runtime/run1",
-            "[guide](~/Workspaces/demo/docs/guide.md).": "[guide](docs/guide.md).",
-            "[guide]: ~/Workspaces/demo/docs/guide.md": "[guide]: docs/guide.md",
-            "(see ~/Workspaces/demo/docs/guide.md, then stop)": "(see docs/guide.md, then stop)",
-            "Records sit in ~/Workspaces/other/a/b/c.": "Records sit in /path/to/b/c.",
-            f'cp "{cloud}/Project Vault/Clinical and Residency/x/y.csv" .': 'cp "/path/to/x/y.csv" .',
-            f"ls {cloud}/Project\\ Vault/Research/x/": "ls /path/to/Research/x/",
-            f"ls {cloud}/Project\\ Vault": "ls /path/to/project-records",
-            "Home is /Users/alice.": "Home is /path/to/home.",
-            "Mail /Users/me.smith/data": "Mail /path/to/data",
-            # Left as written: placeholders, similar names, and links with no target in the repo.
-            "Replace /Users/you/data and /Users/you.": None,
-            "~/WorkspacesOld/x and ~/Projects-old/x": None,
-            "[notes](/Users/alice/Workspaces/demo/absent.md)": None,
-            "[other](~/Workspaces/other/a.md)": None,
-            "We sync with OneDrive.": None,
-        }
+    def check_lines(self, cases: dict[str, str | None], doc: str = "README.md") -> None:
+        """Rewrite each line. None means it must stay as written and be reported for a person."""
         for line, expected in cases.items():
             with self.subTest(line=line), tempfile.TemporaryDirectory() as tmpdir:
-                repo = self.write_repo(tmpdir, {"README.md": line + "\n", "docs/guide.md": "# Guide\n"})
+                files = {"docs/guide.md": "# Guide\n", "setup.sh": "x\n", doc: line + "\n"}
+                repo = self.write_repo(tmpdir, files)
+                (repo.parent / "other").mkdir()
+                (repo.parent / "other" / "a.md").write_text("x", encoding="utf-8")
                 result = DOCUMENTATION_WIZARD.sanitize_public_docs(repo, write=True)
-                self.assertEqual((repo / "README.md").read_text(encoding="utf-8"), (expected or line) + "\n")
+                self.assertEqual((repo / doc).read_text(encoding="utf-8"), (expected or line) + "\n")
                 self.assertEqual(result["changed_files"], int(expected is not None))
-                needs_person = line.startswith(("[notes]", "[other]", "We sync"))
-                self.assertEqual(len(result["manual_edits"]), int(needs_person))
+                self.assertEqual(bool(result["manual_edits"]), expected is None)
 
-    def test_link_from_a_subfolder_is_relative_to_its_document(self) -> None:
-        with tempfile.TemporaryDirectory() as tmpdir:
-            repo = self.write_repo(tmpdir, {"docs/a/b.md": "[r](~/Workspaces/demo/README.md)\n", "README.md": "# D\n"})
-            DOCUMENTATION_WIZARD.sanitize_public_docs(repo, write=True)
-            self.assertEqual((repo / "docs/a/b.md").read_text(encoding="utf-8"), "[r](../../README.md)\n")
+    def test_standalone_paths_and_repo_links_are_rewritten(self) -> None:
+        cloud = "~/Library/CloudStorage/OneDrive-Personal"
+        self.check_lines(
+            {
+                "[guide](~/Workspaces/demo/docs/guide.md).": "[guide](docs/guide.md).",
+                "[g](/Users/alice/Workspaces/demo/docs/guide.md#top \"t\")": "[g](docs/guide.md#top \"t\")",
+                "![g](<~/Workspaces/demo/docs/guide.md>)": "![g](<docs/guide.md>)",
+                "[guide]: ~/Workspaces/demo/docs/guide.md": "[guide]: docs/guide.md",
+                "<a href=\"~/Workspaces/demo/docs/guide.md\">g</a>": "<a href=\"docs/guide.md\">g</a>",
+                "(see ~/Workspaces/demo/docs/guide.md, then stop)": "(see docs/guide.md, then stop)",
+                "Run `~/Workspaces/demo/setup.sh`.": "Run `./setup.sh`.",
+                "| ~/Workspaces/demo | x |": "| /path/to/demo | x |",
+                "Records sit in ~/Workspaces/other/a/b/c.": "Records sit in /path/to/b/c.",
+                f"In {cloud}/Project Vault/Life Admin/x/y.csv.": "In /path/to/x/y.csv.",
+                f"In `{cloud}/Project Vault/`.": "In `/path/to/project-records/`.",
+                "Home is /Users/alice.": "Home is /path/to/home.",
+                "Both ~/Workspaces/a and `~/Projects/b`.": "Both /path/to/a and `/path/to/b`.",
+            }
+        )
 
-    def test_rewrite_never_touches_outputs_ignored_linked_or_undecodable_files(self) -> None:
-        private = "See ~/Workspaces/demo/x\n"
+    def test_anything_uncertain_is_left_for_a_person(self) -> None:
+        self.check_lines(
+            dict.fromkeys(
+                [
+                    # Commands and code
+                    "Run `cd ~/Workspaces/demo && make`.",
+                    "    cd ~/Workspaces/demo",
+                    "```sh\ncd ~/Workspaces/demo\n```",
+                    "- ~~~\n  cd ~/Workspaces/demo\n  ~~~",
+                    "````\n```\n~/Workspaces/demo/x\n```\n````",
+                    "<pre>\ncd ~/Workspaces/demo\n</pre>",
+                    "docker -v /Users/alice/data:/Users/alice/data img",
+                    "PATH=/Users/alice/Workspaces/a/bin:/Users/alice/Workspaces/b/bin:$PATH",
+                    "X=/Users/alice/${A:-b/c/d}/e",
+                    "ls /Users/alice/x/{a/b/c,d}",
+                    # Paths that are not plain
+                    "/Users/alice/Workspaces/demo/../secret/x",
+                    "~/Workspaces/demo//docs//a.md",
+                    "\"/Users/alice/Workspaces/secret client/deep/a/x.md\"",
+                    "See /Users/alice/Workspaces/secret client/deep/a/x.md",
+                    "/Users/alice/a?f=/Users/alice",
+                    "/Users/alice/x/alice/y",
+                    "foo/Users/alice/x",
+                    # Links without a safe target
+                    "[notes](/Users/alice/Workspaces/demo/absent.md)",
+                    "[other](~/Workspaces/other/a.md)",
+                    "[up](~/Workspaces/demo/../other/a.md)",
+                    "[a](file:///Users/alice/Workspaces/demo/docs/guide.md)",
+                    "[a](vscode://file/Users/alice/Workspaces/demo/docs/guide.md)",
+                    "<a href=/Users/alice/Workspaces/demo/docs/guide.md>g</a>",
+                    "> [r]: ~/Workspaces/demo/docs/none.md",
+                    "We sync with OneDrive.",
+                ]
+            )
+        )
+        self.check_lines({"image::/Users/alice/pics/x.png[]": None}, doc="docs/page.adoc")
+
+    def test_placeholders_similar_names_and_web_links_are_not_private(self) -> None:
+        lines = (
+            "Replace /Users/you/data and /Users/you.\n~/WorkspacesOld/x and ~/data\n"
+            "[a](https://example.com/Users/alice/x)\n"
+        )
         with tempfile.TemporaryDirectory() as tmpdir:
-            files = {"runtime/run1/README.md": private, "local/README.md": private, ".gitignore": "/local/\n"}
+            repo = self.write_repo(tmpdir, {"README.md": lines})
+            result = DOCUMENTATION_WIZARD.sanitize_public_docs(repo, write=True)
+            self.assertEqual((repo / "README.md").read_text(encoding="utf-8"), lines)
+        self.assertEqual((result["changed_files"], result["manual_edits"]), (0, []))
+
+    def test_links_and_paths_follow_the_real_location_of_the_repo(self) -> None:
+        """Covers a document in a subfolder, a folder inside a repo, and a repo outside ~/Workspaces."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            text = "[r](~/Workspaces/mono/pkg/README.md) in ~/Workspaces/pkg/a/b\n"
+            mono = self.write_repo(tmpdir, {"pkg/docs/a/b.md": text, "pkg/README.md": "# P\n"}, name="mono")
+            DOCUMENTATION_WIZARD.sanitize_public_docs(mono / "pkg", write=True)
+            self.assertEqual(
+                (mono / "pkg/docs/a/b.md").read_text(encoding="utf-8"), "[r](../../README.md) in /path/to/a/b\n"
+            )
+            other = self.write_repo(tmpdir, {"README.md": "See /Users/alice/code/tool/docs/x.md\n"}, name="../code/tool")
+            DOCUMENTATION_WIZARD.sanitize_public_docs(other.resolve(), write=True)
+            self.assertEqual((other / "README.md").read_text(encoding="utf-8"), "See docs/x.md\n")
+
+    def test_rewrite_only_touches_the_repos_own_readable_documents(self) -> None:
+        private = "See ~/Workspaces/demo/a/x\n"
+        with tempfile.TemporaryDirectory() as tmpdir:
+            files = {
+                "runtime/run1/README.md": private,
+                "local/README.md": private,
+                "lib/README.md": private,
+                ".gitignore": "/local/\n",
+            }
             repo = self.write_repo(tmpdir, {**files, "docs/crlf.md": "x"})
+            subprocess.run(["git", "init", "-q", str(repo / "lib")], check=True)  # a repo inside the repo
             outside = Path(tmpdir) / "outside.md"
             outside.write_text(private, encoding="utf-8")
             (repo / "docs/linked.md").symlink_to(outside)
-            latin = b"caf\xe9 ~/Workspaces/demo/x\r\n"
+            latin = b"caf\xe9 ~/Workspaces/demo/a/x\r\n"
             (repo / "docs/latin.md").write_bytes(latin)
-            (repo / "docs/crlf.md").write_bytes("caf\u00e9 ~/Workspaces/demo/x\r\nend".encode())
+            (repo / "docs/crlf.md").write_bytes("\ufeffcaf\u00e9 ~/Workspaces/demo/a/x\r\nend".encode())
             result = DOCUMENTATION_WIZARD.sanitize_public_docs(repo, write=True)
             for name, text in files.items():
                 self.assertEqual((repo / name).read_text(encoding="utf-8"), text, name)
             self.assertEqual(outside.read_text(encoding="utf-8"), private)
             self.assertEqual((repo / "docs/latin.md").read_bytes(), latin)
-            self.assertEqual((repo / "docs/crlf.md").read_bytes(), "caf\u00e9 x\r\nend".encode())
+            self.assertEqual((repo / "docs/crlf.md").read_bytes(), "\ufeffcaf\u00e9 a/x\r\nend".encode())
         self.assertEqual([item["path"] for item in result["rewrites"]], ["docs/crlf.md"])
         self.assertEqual([item["path"] for item in result["skipped_files"]], ["docs/latin.md", "docs/linked.md"])
 
+    def test_report_never_replaces_a_file_and_still_reads_code_in_runtime(self) -> None:
+        source = "import argparse\np = argparse.ArgumentParser()\np.add_argument('--fast')\n"
+        with tempfile.TemporaryDirectory() as tmpdir:
+            repo = self.write_repo(tmpdir, {"README.md": "Run `python runtime/cli.py --fast`.\n", "runtime/cli.py": source})
+            report = DOCUMENTATION_WIZARD.build_report(repo)
+            with self.assertRaises(FileExistsError):
+                SUMMARY.write_report(report, repo / "README.md")
+            self.assertIn("--fast", (repo / "README.md").read_text(encoding="utf-8"))
+        self.assertNotIn("stale-cli-flag", [item["kind"] for item in report["findings"]])
+
     def test_preview_writes_nothing(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
-            repo = self.write_repo(tmpdir, {"README.md": "~/Workspaces/demo/x\n"})
+            repo = self.write_repo(tmpdir, {"README.md": "~/Workspaces/demo/a/x\n"})
             self.assertEqual(DOCUMENTATION_WIZARD.sanitize_public_docs(repo)["changed_files"], 1)
-            self.assertEqual((repo / "README.md").read_text(encoding="utf-8"), "~/Workspaces/demo/x\n")
+            self.assertEqual((repo / "README.md").read_text(encoding="utf-8"), "~/Workspaces/demo/a/x\n")
 
     def test_generated_regression_check_fails_until_the_problem_is_fixed(self) -> None:
         """Run the generated scripts, with more findings than the printed summary shows."""
@@ -169,6 +249,9 @@ class DocumentationWizardLocalTests(unittest.TestCase):
                 (repo / "README.md").write_text("Run `python run.py --out x`.\n", encoding="utf-8")
                 fixed = subprocess.run(["bash", "-c", script], capture_output=True, text=True, env=env)
                 self.assertEqual((fixed.returncode, fixed.stdout), (0, ""), fixed.stderr)
+                shutil.rmtree(repo)
+                gone = subprocess.run(["bash", "-c", script], capture_output=True, text=True, env=env)
+                self.assertNotEqual(gone.returncode, 0, "a check that read nothing must not pass")
 
 
 if __name__ == "__main__":

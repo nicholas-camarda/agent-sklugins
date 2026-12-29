@@ -40,5 +40,7 @@ def filter_sanitize_preview(sanitize_preview: dict[str, Any], public_docs: set[s
     ]
     filtered = dict(sanitize_preview)
     filtered["rewrites"] = rewrites
+    for key in ("manual_edits", "skipped_files"):
+        filtered[key] = [item for item in sanitize_preview.get(key, []) if item.get("path") in public_docs]
     filtered["changed_files"] = sum(1 for rewrite in rewrites if rewrite.get("changed", True))
     return filtered

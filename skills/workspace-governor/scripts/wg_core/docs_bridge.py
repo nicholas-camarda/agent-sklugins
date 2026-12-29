@@ -65,5 +65,5 @@ def doc_policy_report(repo_root: Path) -> dict[str, Any]:
         "report": report,
         "sanitize_preview": sanitize_preview,
         "private_infra_findings": private_leaks,
-        "requires_rewrite": bool(sanitize_preview.get("changed_files", 0)),
+        "requires_rewrite": bool(private_leaks),
     }

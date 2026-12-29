@@ -43,7 +43,11 @@ The intended policy is:
 - CLI extraction is heuristic and currently optimized for Python `argparse`, Click, and Typer patterns
 - config extraction currently targets JSON schema files
 - path sanitization uses rule-based rewrites, so the result should still be reviewed by a human
-- a path into this repo becomes repo-relative; any other private path becomes `/path/to/<last two parts>`, so commands keep a valid shape
-- a link is rewritten only when its target exists in the repo; other links and bare storage names are listed under `manual_edits`
-- `/Users/you`, `/Users/me`, `/Users/user` and `/Users/username` count as placeholders and are left alone
-- the root `runtime/` folder and files Git ignores are never read as public docs; symbolic links and files that are not UTF-8 are listed under `skipped_files` and never written
+- `sanitize-public-docs` rewrites only what cannot change meaning, and only in Markdown:
+  - a link whose target exists in this repo becomes relative to its document
+  - a plain path standing alone in a sentence or as a whole code span becomes repo-relative, or `/path/to/<last two names>` when it points elsewhere
+- everything else is listed under `manual_edits`: commands, code blocks, paths with spaces, `..`, variables or wildcards, other links, other file formats, and bare storage names
+- `/Users/you`, `/Users/me`, `/Users/user` and `/Users/username` count as placeholders; web addresses are left alone
+- only this repo's own files are read as public docs, never ignored files, submodule contents or the root `runtime/` folder; symbolic links and files that are not UTF-8 are listed under `skipped_files` and never written
+- `/home/<name>`, `$HOME` and Windows paths are not detected
+- `regression-check` covers stale flags and keys, not undocumented ones
