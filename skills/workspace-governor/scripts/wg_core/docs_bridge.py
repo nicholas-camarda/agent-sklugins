@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from .docs_filter import filter_doc_findings, filter_sanitize_preview
+from .docs_filter import filter_doc_findings
 from .docs_filter_line import load_doc_ref_line, parse_doc_ref_path, referenced_path_token
 from .paths import public_doc_paths
 from .roots import DOC_WIZARD_SCRIPT
@@ -47,7 +47,6 @@ def doc_policy_report(repo_root: Path) -> dict[str, Any]:
         report = json.loads(output.read_text(encoding="utf-8"))
     public_docs = {path.relative_to(repo_root).as_posix() for path in public_doc_paths(repo_root)}
     findings = filter_doc_findings(repo_root, report.get("findings", []), public_docs)
-    sanitize_preview = filter_sanitize_preview(run_doc_wizard(repo_root, "sanitize-public-docs"), public_docs)
     report = dict(report)
     report["artifact_map"] = dict(report.get("artifact_map", {}))
     report["artifact_map"]["doc_surfaces"] = sorted(public_docs)
@@ -63,7 +62,6 @@ def doc_policy_report(repo_root: Path) -> dict[str, Any]:
     private_leaks = [item for item in findings if isinstance(item, dict) and item.get("kind") == "private-infra-leak"]
     return {
         "report": report,
-        "sanitize_preview": sanitize_preview,
         "private_infra_findings": private_leaks,
-        "requires_rewrite": bool(sanitize_preview.get("changed_files", 0)),
+        "requires_rewrite": bool(private_leaks),
     }

@@ -15,15 +15,15 @@ Public docs should remain portable. Maintainer-specific infrastructure belongs i
 - `inventory --repo <path>`
 - `interfaces --repo <path>`
 - `report --repo <path> [--output <file>]` (full report to the file, summary on stdout)
-- `regression-check --repo <path> --kind <cli-flags|config-schema|referenced-paths|private-infra>`
-- `sanitize-public-docs --repo <path> [--write]`
+- `regression-check --repo <path> --kind <cli-flags|config-schema|referenced-paths|private-infra>` (prints a script that exits 1 while the full report still holds that kind of finding)
+- `private-paths --repo <path>` (lists private paths with suggested replacements; edits nothing)
 - `validate`
 
 `validate` confirms the skill files are present and consistent.
 
 ## Machine Path Triage
 
-The triage procedure is in `SKILL.md`. In short: diagnose before rewriting, and never sanitize a path just because it is absolute.
+The triage procedure is in `SKILL.md`. In short: diagnose before rewriting, and never replace a path just because it is absolute.
 
 ## Public Vs Private Docs
 
@@ -35,12 +35,15 @@ The intended policy is:
   - OneDrive `Project Vault` record paths.
   - Legacy local or synced roots such as `Projects`, `ProjectsRuntime`, `Research`, and `SideProjects`.
 - private operational details should live in `AGENTS.md` or clearly internal docs such as `.local.md`
-- `sanitize-public-docs` rewrites the public side only; it does not touch `AGENTS.md`
-- `sanitize-public-docs` is an explicit approved action, not the default response to a machine-path request
+- edits to public docs are made one line at a time, after approval; `AGENTS.md` is left alone
 
 ## Limits
 
 - CLI extraction is heuristic and currently optimized for Python `argparse`, Click, and Typer patterns
 - config extraction currently targets JSON schema files
-- path sanitization uses rule-based rewrites, so the result should still be reviewed by a human
-- sanitization should preserve meaningful repo-relative tails such as `output/<file>` or `releases/<date>/` while removing maintainer-specific absolute prefixes
+- `private-paths` reads public docs only: never ignored files or the root `runtime/` folder. It reads code blocks and every documentation format
+- a suggested path is relative to the repo root, or `/path/to/<last two names>` for a location elsewhere; there is none when the path is unusual or would still show the account name
+- text after a space in a folder name may be missing from a finding, so always read the whole line
+- `/Users/you`, `/Users/me`, `/Users/user` and `/Users/username` count as placeholders; web addresses are skipped
+- `/home/<name>`, `$HOME`, Windows paths and other folders under `~` are not detected
+- `regression-check` covers stale flags and keys, not undocumented ones

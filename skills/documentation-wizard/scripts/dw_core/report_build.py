@@ -4,11 +4,11 @@ from pathlib import Path
 from typing import Any
 
 from .interfaces import extract_interfaces
+from .private_paths import find_private_paths
 from .report_findings import broken_path_findings, registry_findings
 from .report_findings_cli import cli_flag_findings
 from .report_findings_config import config_key_findings
 from .report_inventory import documented_tokens, inventory_docs
-from .sanitize import find_private_infra_leaks
 
 
 def build_report(root: Path) -> dict[str, Any]:
@@ -25,7 +25,7 @@ def build_report(root: Path) -> dict[str, Any]:
     findings.extend(cli_flag_findings(docs, cli_flags))
     findings.extend(config_key_findings(docs, config_keys))
     findings.extend(broken_path_findings(interfaces["referenced_paths"]))
-    findings.extend(find_private_infra_leaks(root))
+    findings.extend(find_private_paths(root))
 
     return {
         "repo_root": str(root),

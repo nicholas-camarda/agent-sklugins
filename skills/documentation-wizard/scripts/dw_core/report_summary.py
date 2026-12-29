@@ -16,6 +16,9 @@ def default_report_path(root: Path) -> Path:
 
 def write_report(report: dict[str, Any], output: Path) -> None:
     """Write the full report as JSON, creating parent folders."""
+    if output != default_report_path(Path(report["repo_root"])) and output.exists():
+        if not output.is_file() or output.stat().st_size > 0:
+            raise FileExistsError(f"Output already exists; choose a new file: {output}")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 

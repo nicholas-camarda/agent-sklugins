@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from .files_constants import DOC_SUFFIXES, HIDDEN_DOC_SEGMENTS, NON_PUBLIC_SEGMENTS, PRIVATE_DOC_SEGMENTS
+from .files_git import without_ignored
 from .files_walk import iter_files
 
 
@@ -24,9 +25,13 @@ def is_public_doc(rel_path: str) -> bool:
 
 
 def public_doc_surfaces(root: Path) -> list[str]:
+    """List public docs. The root runtime/ folder holds run outputs, so its files are never included."""
+    if not root.is_dir():
+        raise NotADirectoryError(f"Not a folder: {root}")
     doc_surfaces = []
     for path in iter_files(root, DOC_SUFFIXES):
         rel = relative(path, root)
         if rel.startswith("docs/") or path.name.upper().startswith(("README", "CHANGELOG", "CONTRIBUTING", "SECURITY")):
             doc_surfaces.append(rel)
-    return [rel for rel in doc_surfaces if is_public_doc(rel)]
+    public = [rel for rel in doc_surfaces if is_public_doc(rel) and (root / rel).exists()]
+    return without_ignored(root, public)

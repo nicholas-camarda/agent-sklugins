@@ -6,9 +6,14 @@ from pathlib import Path
 from .files_constants import HIDDEN_DOC_SEGMENTS, NON_PUBLIC_SEGMENTS
 
 
+def raise_error(error: OSError) -> None:
+    raise error
+
+
 def iter_files(root: Path, suffixes: set[str]) -> list[Path]:
+    """List matching files. A folder that cannot be read raises, so it never looks clean."""
     files: list[Path] = []
-    for dirpath, dirnames, filenames in os.walk(root):
+    for dirpath, dirnames, filenames in os.walk(root, onerror=raise_error):
         dirnames[:] = [
             name
             for name in dirnames
