@@ -290,7 +290,7 @@ class SkillRegressionTests(unittest.TestCase):
                 self.assertEqual(set(actions.values()), {"already-linked"})
 
     def test_project_commands_install_selectively_and_remain_discoverable(self) -> None:
-        names = {"sitrep", "horizon", "mobilize", "execute", "reconcile", "cleanup"}
+        names = {"director", "release", "sitrep", "horizon", "mobilize", "execute", "reconcile", "cleanup"}
         with tempfile.TemporaryDirectory() as tmpdir:
             home = Path(tmpdir)
             source = self.stage_source_root(home)
@@ -315,6 +315,8 @@ class SkillRegressionTests(unittest.TestCase):
                     with self.subTest(client=folder.parent.name, skill=name, source="openai.yaml"):
                         self.assertNotRegex(policy, r"(?im)^\s*allow_implicit_invocation:\s*false\b")
                 for name, reference in {
+                    "director": "references/study.md",
+                    "release": "references/software.md",
                     "execute": "references/github-tracking.md",
                     "cleanup": "references/eligibility.md",
                     "reconcile": "../cleanup/references/eligibility.md",
