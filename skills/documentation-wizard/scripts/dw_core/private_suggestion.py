@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 from .files_git import run_git
-from .private_patterns import WORK_FOLDERS
+from .private_patterns import WORK_FOLDERS, shows_account
 
 TAIL_NAMES = 2
 
@@ -32,8 +32,6 @@ def suggestion(path: re.Match[str], homes: tuple[str, ...]) -> str | None:
         if below_home.startswith(f"{home}/"):
             return below_home[len(home) + 1 :]
     names = [name for name in path.group("tail").split("/") if name and name not in WORK_FOLDERS][-TAIL_NAMES:]
-    accounts = {Path(path.group("home")).name.lower(), Path.home().name.lower()} - {"~"}
-    parts = {part for account in accounts for part in re.split(r"[._-]", account) if len(part) > 2} | accounts
-    if not names or any(part in name.lower() for part in parts for name in names):
+    if not names or shows_account("/".join(names), path.group("home")):
         return None
     return "/".join(["/path/to", *names])

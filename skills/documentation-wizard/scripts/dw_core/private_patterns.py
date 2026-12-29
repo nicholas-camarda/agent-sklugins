@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 WORK_FOLDERS = ("Workspaces", "ProjectsRuntime", "Projects", "Research", "SideProjects")
 # Placeholder accounts such as /Users/you are already portable.
@@ -17,3 +18,10 @@ PLAIN_PATH_RE = re.compile(
     r"(?P<tail>(?:/[\w.@+-]*[\w@+-])*)/?(?=[.,;:!?]*(?:[\s)\]>\"'`|]|$))"
 )
 WEB_URL_RE = re.compile(r"https?://[^\s)>\]\"'`|,;?=]+", re.IGNORECASE)
+
+
+def shows_account(text: str, home: str) -> bool:
+    """True when text holds the account name in `home`, or this computer's, or a part of either."""
+    accounts = {Path(home).name.lower(), Path.home().name.lower()} - {"~"}
+    parts = {part for account in accounts for part in re.split(r"[._-]", account) if len(part) > 2}
+    return any(name in text.lower() for name in accounts | parts)
