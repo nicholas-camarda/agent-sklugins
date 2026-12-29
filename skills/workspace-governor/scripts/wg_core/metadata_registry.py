@@ -20,7 +20,6 @@ SUPPORTED_ANALYSIS_REGISTRY_KEYS = {
     "raw_home",
     "publish_home",
     "publish_root_name",
-    "publish_layout",
     "publish_denylist",
 }
 

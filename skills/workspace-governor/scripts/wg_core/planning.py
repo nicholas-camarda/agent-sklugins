@@ -4,7 +4,6 @@ from pathlib import Path
 from typing import Any
 
 from . import _host
-from .planning_classify import classify_candidate as classify_candidate
 from .planning_topology import resolve_code_plan
 from .publish_deny import GLOBAL_PUBLISH_DENYLIST
 
@@ -67,33 +66,4 @@ def build_dry_run_plan(
             question_profile, destination, already_canonical=already_canonical
         ),
         "signals": profile,
-    }
-
-
-def build_audit_payload(
-    roots: list[Path],
-    classifications: dict[str, dict[str, str]],
-    records: list[dict[str, Any]],
-    generated_at: str,
-) -> dict[str, Any]:
-    plan = [record for record in records if record["action"] == "move" and record["destination"]]
-    rewrite_plan = [
-        {
-            "source": record["source"],
-            "destination": record["destination"],
-            "rewrite_candidates": record["rewrite_candidates"],
-        }
-        for record in plan
-        if record.get("rewrite_candidates")
-    ]
-    return {
-        "command": "audit",
-        "status": "ok",
-        "generated_at": generated_at,
-        "roots": [str(root) for root in roots],
-        "classifications": classifications,
-        "records": records,
-        "plan": plan,
-        "skipped": [record for record in records if record["action"] != "move"],
-        "rewrite_plan": rewrite_plan,
     }

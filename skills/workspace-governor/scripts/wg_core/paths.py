@@ -18,7 +18,6 @@ from .paths_topology import (
     normalized_project_slug,
     normalized_repository_slug,
 )
-from .publish_deny import DEFAULT_PUBLISH_LAYOUT
 
 DEFAULT_PUBLISH_ROOT_NAME = "outputs"
 
@@ -43,13 +42,6 @@ def configured_publish_root_name(repo_root: Path) -> tuple[str, str]:
     if explicit:
         return explicit, source or "analysis_registry"
     return DEFAULT_PUBLISH_ROOT_NAME, "default"
-
-
-def configured_publish_layout(repo_root: Path) -> tuple[str, str]:
-    explicit, source = metadata_value(repo_root, "publish_layout")
-    if explicit:
-        return explicit, source or "analysis_registry"
-    return DEFAULT_PUBLISH_LAYOUT, "default"
 
 
 def project_publish_denylist(repo_root: Path) -> tuple[list[str], str | None]:

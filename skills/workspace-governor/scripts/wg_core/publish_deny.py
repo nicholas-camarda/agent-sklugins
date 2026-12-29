@@ -4,7 +4,6 @@ import fnmatch
 import os
 from pathlib import Path, PurePosixPath
 
-DEFAULT_PUBLISH_LAYOUT = "mirror-runtime-v1"
 GLOBAL_PUBLISH_DENYLIST = [
     ".DS_Store",
     "**/.DS_Store",
@@ -24,6 +23,7 @@ GLOBAL_PUBLISH_DENYLIST = [
     "**/.pytest_cache/**",
     "**/.mypy_cache/**",
     "**/.venv/**",
+    "**/venv/**",
     "**/node_modules/**",
     "**/logs/**",
     "**/test_output/**",
@@ -36,8 +36,6 @@ GLOBAL_PUBLISH_DENYLIST = [
     "**/intermediate/**",
     "**/migration_backups/**",
     "**/.git/**",
-    "**/*diagnostic*",
-    "**/*diagnostics*",
     "**/publish_manifest.json",
 ]
 

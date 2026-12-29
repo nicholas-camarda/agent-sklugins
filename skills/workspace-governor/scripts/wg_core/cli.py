@@ -6,10 +6,9 @@ from typing import Any, Callable
 
 from .cli_parsers import build_parser
 from .commands_assess import assess_command
-from .commands_audit import audit, dry_run
-from .commands_publish import publish, publish_preview
+from .commands_dry_run import dry_run
+from .commands_publish import publish_preview
 from .skill_validate import validate_skill
-from .verification import apply_plan, verify_manifest
 
 
 def _validate_command(_args: argparse.Namespace) -> dict[str, Any]:
@@ -17,20 +16,10 @@ def _validate_command(_args: argparse.Namespace) -> dict[str, Any]:
     return validate_skill(scripts_dir)
 
 
-def _verify_command(args: argparse.Namespace) -> dict[str, Any]:
-    if args.test_command and args.test_command[:1] == ["--"]:
-        args.test_command = args.test_command[1:]
-    return verify_manifest(args)
-
-
 _COMMAND_HANDLERS: dict[str, Callable[[argparse.Namespace], dict[str, Any]]] = {
     "assess": assess_command,
-    "audit": audit,
     "dry-run": dry_run,
-    "apply": apply_plan,
     "publish-preview": publish_preview,
-    "publish": publish,
-    "verify": _verify_command,
     "validate": _validate_command,
 }
 

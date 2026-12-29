@@ -20,24 +20,13 @@ Durable cloud records live under `~/Library/CloudStorage/OneDrive-Personal/Proje
 
 The residency administrative root remains `~/Library/CloudStorage/OneDrive-Personal/residency`.
 
-## Safe Flow
+## Commands
 
-1. `assess --repo <path>` (summary on stdout, full JSON at `full_report`)
-2. review classification, doc contract, rewrite candidates, move plan, and publish preview
-3. run `audit --output <json>`, then `apply --audit <json>` only for approved moves
-4. run `verify --manifest <json>` after apply
+- `assess --repo <path>`: every check on one project (summary on stdout, full JSON at `full_report`, by default in the system temp folder)
+- `dry-run --repo <path>`: layout questions, documentation split and old paths only
+- `publish-preview --repo <path>`: runtime files that no rule excludes, and private paths in public docs
 
-## Publish Flow
-
-1. `publish-preview --repo <path>`
-2. review public-doc rewrites and publish candidates
-3. run `publish --repo <path> --approve-doc-review`
-
-Publish copies runtime artifacts into dated cloud snapshots. It does not run normal analysis execution in cloud storage.
-
-The publish flow uses the workspace `runtime/` directory for runtime-only artifacts and writes durable records under the project's configured `Project Vault` home. Public docs stay portable and `AGENTS.md` carries private operational topology.
-
-Published artifacts are copied into dated snapshots under `<Project Vault home>/outputs/<YYYY-MM-DD>/` (a project can override the folder name with `publish_root_name` in `analysis_registry.yaml`).
+None of them changes the project. There is no command that moves or publishes files.
 
 ## Dual-Doc Contract
 
@@ -47,30 +36,21 @@ Managed projects should keep:
 - private path truth in `AGENTS.md`
 - project-specific publish overrides in `analysis_registry.yaml` when present, with `AGENTS.md` as fallback
 
-`workspace-governor` uses `documentation-wizard` to auto-rewrite public docs that leak maintainer-only infrastructure. Publish pauses until that rewrite has been reviewed.
+`publish-preview` uses `documentation-wizard` to show which public docs mention private paths. Rewriting them is a separate, approved step in that skill.
 
 ## Publish Policy
 
-- a global denylist excludes logs, caches, test output, diagnostics, runtime-only bundles, and similar intermediates by default
-- projects can add denylist overrides in `analysis_registry.yaml`
-- publish is a promotion step from runtime to cloud; it is not normal execution in cloud storage
-
-## Failure Recovery
-
-- backups are kept under `~/Workspaces/_system/workspace-governor/backups`
-- failed staged moves keep the source tree intact
-- failed post-copy verification rolls back the destination copy before the source is touched
-- rewrite planning is reported separately from file moves
+- Published records go under `<Project Vault home>/outputs/<YYYY-MM-DD>/` (a project can override the folder name with `publish_root_name` in `analysis_registry.yaml`). Never overwrite a published folder.
+- A person chooses the exact files and approves them each time. The preview is a starting list, not a selection.
+- The preview skips links, logs, caches, virtual environments, test output and similar intermediates. Projects can add patterns with `publish_denylist` in `analysis_registry.yaml`.
+- Skipping by pattern cannot recognize patient data. Check raw data, databases and record-level files by hand.
+- `diagnostics.xlsx` is listed, because the `diagnostics-workbook` skill includes it in published outputs. Follow that skill's sharing rules for `Record_Issues`.
 
 ## Limits
 
-- rewrite discovery is heuristic and does not auto-edit files
+- old-path discovery is heuristic and does not edit files
 - ambiguous project classification still requires explicit user input
 - weakly signaled ordinary repos are treated as general software projects
-- destinations must be absent before apply; no automatic merge is attempted
-- apply moves a repo into `~/Workspaces/<slug>` before any move into that folder (such as its `runtime/`); a repo cannot move into a workspace folder that already exists
-- repos already in the canonical layout may legitimately produce no move plan
-- publish sanitization is rule-based and should still be reviewed by a human
 
 ## Helper Validation
 

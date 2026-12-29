@@ -69,15 +69,6 @@ class SkillRegressionTests(unittest.TestCase):
             WORKSPACE_GOVERNOR_ROOTS.PROJECT_VAULT_ROOT,
             WORKSPACE_GOVERNOR_ROOTS.ONEDRIVE_ROOT / "Project Vault",
         )
-        self.assertIn(WORKSPACE_GOVERNOR_ROOTS.WORKSPACES_ROOT, WORKSPACE_GOVERNOR_ROOTS.DEFAULT_SCAN_ROOTS)
-        self.assertIn(WORKSPACE_GOVERNOR_ROOTS.PROJECT_VAULT_ROOT, WORKSPACE_GOVERNOR_ROOTS.DEFAULT_SCAN_ROOTS)
-        self.assertNotIn(WORKSPACE_GOVERNOR_ROOTS.RESEARCH_ROOT, WORKSPACE_GOVERNOR_ROOTS.DEFAULT_SCAN_ROOTS)
-        self.assertNotIn(WORKSPACE_GOVERNOR_ROOTS.SIDEPROJECTS_ROOT, WORKSPACE_GOVERNOR_ROOTS.DEFAULT_SCAN_ROOTS)
-        self.assertEqual(
-            WORKSPACE_GOVERNOR_ROOTS.DEFAULT_BACKUP_ROOT,
-            WORKSPACE_GOVERNOR_ROOTS.WORKSPACES_ROOT / "_system" / "workspace-governor" / "backups",
-        )
-
         self.assertIn(RESEARCH_PARTNER_ROOTS.WORKSPACES_ROOT, RESEARCH_PARTNER_ROOTS.CANONICAL_ROOTS)
         self.assertIn(RESEARCH_PARTNER_ROOTS.PROJECT_VAULT_ROOT, RESEARCH_PARTNER_ROOTS.CANONICAL_ROOTS)
         self.assertNotIn(RESEARCH_PARTNER_ROOTS.RESEARCH_ROOT, RESEARCH_PARTNER_ROOTS.CANONICAL_ROOTS)
@@ -256,63 +247,6 @@ class SkillRegressionTests(unittest.TestCase):
         finding_titles = {item["title"] for item in report["findings"]}
         self.assertIn("Workspace topology remains unresolved", finding_titles)
         self.assertIn("Public/private doc contract is incomplete", finding_titles)
-
-    def test_publish_fails_before_copy_when_cloud_destination_exists(self) -> None:
-        with tempfile.TemporaryDirectory() as tmpdir:
-            tmp = Path(tmpdir)
-            repo_root = tmp / "analysis-repo"
-            runtime_root = tmp / "runtime"
-            cloud_home = tmp / "cloud-home"
-            repo_root.mkdir()
-            runtime_root.mkdir()
-            cloud_home.mkdir()
-
-            (repo_root / "README.md").write_text("# Analysis Repo\n", encoding="utf-8")
-            (repo_root / "AGENTS.md").write_text(
-                "\n".join(
-                    [
-                        "project_type: research",
-                        f"runtime_home: {runtime_root}",
-                        f"cloud_home: {cloud_home}",
-                        "publish_layout: split-data-flat-analysis-v1",
-                    ]
-                )
-                + "\n",
-                encoding="utf-8",
-            )
-
-            source_path = runtime_root / "data" / "raw" / "season_datasets" / "slate.csv"
-            source_path.parent.mkdir(parents=True)
-            source_path.write_text("season,player\n2026,test\n", encoding="utf-8")
-
-            existing_destination = cloud_home / "data" / "raw" / "season_datasets" / "slate.csv"
-            existing_destination.parent.mkdir(parents=True)
-            existing_destination.write_text("season,player\n2025,existing\n", encoding="utf-8")
-
-            args = argparse.Namespace(
-                repo=str(repo_root),
-                snapshot_id="snapshot-001",
-                output=None,
-                approve_doc_review=False,
-            )
-
-            with mock.patch.object(
-                WORKSPACE_GOVERNOR,
-                "doc_policy_report",
-                return_value={
-                    "report": {},
-                    "sanitize_preview": {"changed_files": 0, "rewrites": [], "write": False},
-                    "private_infra_findings": [],
-                    "requires_rewrite": False,
-                },
-            ):
-                payload = WORKSPACE_GOVERNOR.publish(args)
-
-        self.assertEqual(payload["status"], "failed")
-        self.assertIn("would be overwritten", payload["error"])
-        checks = payload["publish_destination_checks"]
-        self.assertEqual(checks["existing_destination_count"], 1)
-        self.assertEqual(checks["duplicate_destination_count"], 0)
 
     def test_documentation_wizard_iter_files_prunes_non_public_directories(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -638,7 +572,6 @@ class SkillRegressionTests(unittest.TestCase):
                 repo=str(repo_root),
                 classify=[],
                 kind=None,
-                roots=[str(FIXTURES_ROOT)],
                 snapshot_id="smoke-001",
                 output=None,
             )
@@ -692,22 +625,7 @@ class SkillRegressionTests(unittest.TestCase):
         self.assertFalse(dry_run["doc_contract"]["required"])
         self.assertEqual(dry_run["doc_contract"]["message"], "Dual-doc contract is advisory for general software repos.")
 
-    def test_workspace_governor_publish_candidate_split_layout_maps_manifest_with_year(self) -> None:
-        candidate = WORKSPACE_GOVERNOR.map_publish_candidate(
-            "data/raw/source_manifest.json",
-            "split-data-flat-analysis-v1",
-            2026,
-        )
-
-        self.assertEqual(
-            candidate,
-            {
-                "destination_scope": "cloud_home",
-                "destination_relative_path": "data/raw/manifests/source_manifest_2026.json",
-            },
-        )
-
-    def test_workspace_governor_general_repo_assessment_has_no_move_plan(self) -> None:
+    def test_workspace_governor_general_repo_assessment_needs_no_action(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             repo_root = Path(tmpdir) / "general-tool"
             repo_root.mkdir()
@@ -719,7 +637,6 @@ class SkillRegressionTests(unittest.TestCase):
                     repo=str(repo_root),
                     classify=[],
                     kind=None,
-                    roots=[str(repo_root.parent)],
                     snapshot_id="golden-001",
                     output=None,
                 )
@@ -727,7 +644,8 @@ class SkillRegressionTests(unittest.TestCase):
 
         self.assertEqual(payload["status"], "ok")
         self.assertEqual(payload["dry_run"]["profile_guess"], "general")
-        self.assertEqual(payload["audit"]["plan"], [])
+        self.assertEqual(payload["publish_preview"]["status"], "not-applicable")
+        self.assertEqual(payload["summary"]["assessment_outcome"], "no-issues-found")
 
     def test_documentation_wizard_extracts_click_and_typer_flags(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -820,8 +738,6 @@ class SkillRegressionTests(unittest.TestCase):
                 "assess",
                 "--repo",
                 str(FIXTURES_ROOT / "research_repo"),
-                "--roots",
-                str(FIXTURES_ROOT),
                 "--snapshot-id",
                 "installed-smoke-001",
             )
