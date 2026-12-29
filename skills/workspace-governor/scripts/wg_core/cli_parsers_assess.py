@@ -24,7 +24,7 @@ def add_assess_parsers(subparsers: argparse._SubParsersAction) -> None:
     )
     assess_parser.add_argument(
         "--output",
-        help="Full assessment JSON path (default: system temp folder); stdout gets a summary",
+        help="New file outside the project for the full JSON (default: system temp folder); stdout gets a summary",
     )
 
     dry_run_parser = subparsers.add_parser(
@@ -38,4 +38,3 @@ def add_assess_parsers(subparsers: argparse._SubParsersAction) -> None:
         action="append",
         help="Explicit classification, e.g. project=personal_project or project=research",
     )
-    dry_run_parser.add_argument("--output", help="Write dry-run JSON to this path")

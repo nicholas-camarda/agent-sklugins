@@ -596,7 +596,6 @@ class SkillRegressionTests(unittest.TestCase):
                 classify=[],
                 kind=None,
                 snapshot_id="smoke-001",
-                output=None,
             )
         )
 
@@ -661,7 +660,6 @@ class SkillRegressionTests(unittest.TestCase):
                     classify=[],
                     kind=None,
                     snapshot_id="golden-001",
-                    output=None,
                 )
             )
 

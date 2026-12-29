@@ -1,5 +1,6 @@
 import argparse
 import importlib.util
+import json
 import os
 import subprocess
 import sys
@@ -114,15 +115,12 @@ class WorkspaceGovernorLocalTests(unittest.TestCase):
                 classify=[],
                 kind=None,
                 snapshot_id="local-smoke-001",
-                output=None,
             )
         )
         self.assertEqual(payload["command"], "assess")
         self.assertEqual(payload["status"], "ok")
 
     def test_assess_cli_prints_summary_and_writes_full_report(self) -> None:
-        import json
-
         fixtures_root = WORKSPACE_ROOT / "tests" / "fixtures"
         with tempfile.TemporaryDirectory() as tmpdir:
             output = Path(tmpdir) / "assess.json"
@@ -184,6 +182,9 @@ class WorkspaceGovernorLocalTests(unittest.TestCase):
             for repo in ("Workspaces/demo", "legacy/alpha"):
                 for command in ("assess", "dry-run", "publish-preview"):
                     extra = ["--kind", "research"] if command != "publish-preview" else []
+                    target = str(root / repo / "README.md")
+                    refused = self.run_cli(command, "--repo", str(root / repo), "--output", target, env=env)
+                    self.assertNotEqual(refused.returncode, 0, command)
                     proc = self.run_cli(command, "--repo", str(root / repo), *extra, env=env)
                     if (repo, command) != ("legacy/alpha", "publish-preview"):  # no vault home: refuses
                         self.assertEqual(proc.returncode, 0, proc.stdout)
@@ -214,6 +215,59 @@ class WorkspaceGovernorLocalTests(unittest.TestCase):
         self.assertEqual(listed, ["goal1/supporting/diagnostics.xlsx", "goal1/table.xlsx"])
         self.assertEqual(skipped, ["broken", "link.csv", "linked-folder", "run.log", "venv/lib/site.py"])
         self.assertEqual((empty["candidates"], empty["skipped"]), ([], []))
+
+    def test_preview_ignores_case_and_a_linked_runtime_folder(self) -> None:
+        from wg_core.publish import GLOBAL_PUBLISH_DENYLIST, iter_publish_candidates
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            real = Path(tmpdir) / "elsewhere"
+            (real / "Logs").mkdir(parents=True)
+            for name in ("Logs/x.txt", "fit.RDS", "table.csv"):
+                (real / name).write_text("x", encoding="utf-8")
+            direct = iter_publish_candidates(real, GLOBAL_PUBLISH_DENYLIST)
+            (Path(tmpdir) / "runtime").symlink_to(real)
+            linked = iter_publish_candidates(Path(tmpdir) / "runtime", GLOBAL_PUBLISH_DENYLIST)
+        self.assertEqual([item["relative_path"] for item in direct["candidates"]], ["table.csv"])
+        self.assertEqual((linked["is_link"], linked["candidates"]), (True, []))
+
+    def test_assess_output_must_be_a_new_file_outside_the_project(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            repo = Path(tmpdir) / "repo"
+            repo.mkdir()
+            kept = Path(tmpdir) / "table.csv"
+            kept.write_text("a,b\n", encoding="utf-8")
+            for target in (kept, repo / "new.json", Path(tmpdir)):
+                self.assertEqual(self.run_cli("assess", "--repo", str(repo), "--output", str(target)).returncode, 1)
+            self.assertEqual(kept.read_text(encoding="utf-8"), "a,b\n")
+            self.assertEqual(list(repo.iterdir()), [])
+            fresh = Path(tmpdir) / "fresh.json"
+            self.assertEqual(self.run_cli("assess", "--repo", str(repo), "--output", str(fresh)).returncode, 0)
+            self.assertTrue(fresh.stat().st_size)
+
+    def test_linked_worktree_uses_the_main_checkout_runtime(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir).resolve()
+            main = root / "Workspaces" / "demo"
+            (main / "runtime").mkdir(parents=True)
+            (main / "runtime" / "table.csv").write_text("x", encoding="utf-8")
+            (main / "analysis_registry.yaml").write_text("project_type: research\n", encoding="utf-8")
+            (main / "README.md").write_text("# Demo\n", encoding="utf-8")
+            task = main / ".claude" / "worktrees" / "task"
+            identity = ["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"]
+            for args in (
+                ["init", "-q"],
+                ["add", "analysis_registry.yaml", "README.md"],
+                [*identity, "-c", f"core.hooksPath={os.devnull}", "commit", "-qm", "x"],
+                ["worktree", "add", "-q", str(task), "-b", "task"],
+            ):
+                subprocess.run(["git", "-C", str(main), *args], check=True, capture_output=True)
+            env = dict(os.environ, CODEX_WORKSPACES_ROOT=str(root / "Workspaces"), PYTHONDONTWRITEBYTECODE="1")
+            env["CODEX_PROJECT_VAULT_ROOT"] = str(root / "vault")
+            preview = json.loads(self.run_cli("publish-preview", "--repo", str(task), env=env).stdout)
+            dry_run = json.loads(self.run_cli("dry-run", "--repo", str(task), env=env).stdout)
+        self.assertEqual([i["relative_path"] for i in preview["publish_candidates"]["candidates"]], ["table.csv"])
+        self.assertFalse(preview["approved"])
+        self.assertEqual(dry_run["questions"], [])
 
     def test_kind_help_names_only_accepted_kinds(self) -> None:
         from wg_core.classify import PROJECT_KINDS, parse_repo_kind

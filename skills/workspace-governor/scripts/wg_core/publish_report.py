@@ -35,6 +35,8 @@ def build_publish_report(repo_root: Path, snapshot_id: str, project_type: str | 
         doc_policy["requires_rewrite"] = False
     publish_candidates = iter_publish_candidates(runtime_root, denylist)
     report = {
+        "approved": False,
+        "warning": "Candidates can hold patient data. A person must choose and approve the exact files.",
         "repo_root": str(repo_root),
         "project_slug": wg.normalized_project_slug(repo_root),
         "project_type": profile["profile_guess"],

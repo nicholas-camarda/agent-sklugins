@@ -26,7 +26,7 @@ The residency administrative root remains `~/Library/CloudStorage/OneDrive-Perso
 - `dry-run --repo <path>`: layout questions, documentation split and old paths only
 - `publish-preview --repo <path>`: runtime files that no rule excludes, and private paths in public docs
 
-None of them changes the project. There is no command that moves or publishes files.
+None of them changes the project. `assess --output` accepts only a new file outside the project. There is no command that moves or publishes files.
 
 ## Dual-Doc Contract
 
@@ -42,7 +42,7 @@ Managed projects should keep:
 
 - Published records go under `<Project Vault home>/outputs/<YYYY-MM-DD>/` (a project can override the folder name with `publish_root_name` in `analysis_registry.yaml`). Never overwrite a published folder.
 - A person chooses the exact files and approves them each time. The preview is a starting list, not a selection.
-- The preview skips links, logs, caches, virtual environments, test output and similar intermediates. Projects can add patterns with `publish_denylist` in `analysis_registry.yaml`.
+- The preview skips links (including a linked `runtime/`), logs, caches, virtual environments, test output and similar intermediates. Projects can add patterns with `publish_denylist` in `analysis_registry.yaml`.
 - Skipping by pattern cannot recognize patient data. Check raw data, databases and record-level files by hand.
 - `diagnostics.xlsx` is listed, because the `diagnostics-workbook` skill includes it in published outputs. Follow that skill's sharing rules for `Record_Issues`.
 
@@ -54,4 +54,4 @@ Managed projects should keep:
 
 ## Helper Validation
 
-Run `scripts/workspace_governor.py validate` to confirm the skill files and its peer skills are present.
+Run `scripts/workspace_governor.py validate` to confirm this skill's own files are present and consistent.

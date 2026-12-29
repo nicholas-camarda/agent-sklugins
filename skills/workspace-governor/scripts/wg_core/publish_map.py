@@ -14,7 +14,8 @@ def iter_publish_candidates(runtime_root: Path, denylist: list[str]) -> dict[str
     """
     candidates: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
-    for path in sorted(runtime_root.rglob("*")) if runtime_root.exists() else []:
+    linked = runtime_root.is_symlink()
+    for path in [] if linked or not runtime_root.exists() else sorted(runtime_root.rglob("*")):
         if path.is_dir() and not path.is_symlink():
             continue
         rel = relative_to_runtime(path, runtime_root)
@@ -26,6 +27,7 @@ def iter_publish_candidates(runtime_root: Path, denylist: list[str]) -> dict[str
     return {
         "runtime_root": str(runtime_root),
         "exists": runtime_root.exists(),
+        "is_link": linked,
         "candidates": candidates,
         "skipped": skipped,
     }

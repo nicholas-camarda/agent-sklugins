@@ -45,9 +45,10 @@ def relative_to_runtime(path: Path, runtime_root: Path) -> str:
 
 
 def path_denied(rel_path: str, denylist: list[str]) -> bool:
-    normalized = rel_path.replace(os.sep, "/")
+    """True when a pattern excludes the path. Case is ignored, so `Logs/` and `x.RDS` are excluded too."""
+    normalized = rel_path.replace(os.sep, "/").lower()
     path_obj = PurePosixPath(normalized)
-    for pattern in denylist:
+    for pattern in map(str.lower, denylist):
         candidate_patterns = [pattern]
         if pattern.startswith("**/"):
             candidate_patterns.append(pattern[3:])
