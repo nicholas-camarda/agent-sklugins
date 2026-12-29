@@ -1,6 +1,6 @@
 ---
 name: reconcile
-description: Use when the user asks to compare results with the plan, resolve conflicting reports, check earlier evidence or preview which merged workspaces and local branches can be removed.
+description: Use when the user asks whether finished work meets its acceptance criteria, or to compare results with the plan, resolve conflicting reports, check earlier evidence or preview which merged workspaces and local branches can be removed.
 ---
 
 # Reconcile
