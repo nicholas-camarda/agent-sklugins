@@ -32,7 +32,8 @@ def suggestion(path: re.Match[str], homes: tuple[str, ...]) -> str | None:
         if below_home.startswith(f"{home}/"):
             return below_home[len(home) + 1 :]
     names = [name for name in path.group("tail").split("/") if name and name not in WORK_FOLDERS][-TAIL_NAMES:]
-    user = Path(path.group("home")).name.lower()
-    if not names or any(user in name.lower() for name in names):
+    accounts = {Path(path.group("home")).name.lower(), Path.home().name.lower()} - {"~"}
+    parts = {part for account in accounts for part in re.split(r"[._-]", account) if len(part) > 2} | accounts
+    if not names or any(part in name.lower() for part in parts for name in names):
         return None
     return "/".join(["/path/to", *names])

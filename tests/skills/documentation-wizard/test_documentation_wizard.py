@@ -120,6 +120,28 @@ class DocumentationWizardLocalTests(unittest.TestCase):
                 with self.subTest(text=text, doc=doc), tempfile.TemporaryDirectory() as tmpdir:
                     self.assertEqual(self.suggestions(self.write_repo(tmpdir, {doc: text + "\n"})), expected)
 
+    def test_no_suggestion_shows_an_account_name(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            lines = "~/Workspaces/client/alice/x\n~/Workspaces/zz/alice-notes/x.md\n/Users/bob.smith/smith/y\n~/Workspaces/a/b\n"
+            repo = self.write_repo(tmpdir, {"README.md": lines})
+            home = Path(tmpdir).resolve() / "alice"
+            home.mkdir()
+            with mock.patch.dict(os.environ, HOME=str(home)):
+                found = self.suggestions(repo)
+        self.assertEqual(found.pop("~/Workspaces/a/b"), "/path/to/a/b")
+        self.assertEqual((len(found), set(found.values())), (3, {None}))
+
+    @unittest.skipIf(os.geteuid() == 0, "root can read every folder")
+    def test_unreadable_folder_stops_the_check(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            repo = self.write_repo(tmpdir, {"README.md": "x\n", "docs/shut/a.md": "~/Workspaces/a/b\n"})
+            (repo / "docs/shut").chmod(0)
+            try:
+                with self.assertRaises(PermissionError):
+                    DOCUMENTATION_WIZARD.find_private_paths(repo)
+            finally:
+                (repo / "docs/shut").chmod(0o755)
+
     def test_placeholders_similar_names_and_web_links_are_not_private(self) -> None:
         text = "Use /Users/you/data or /Users/you.\n~/WorkspacesOld/x ~/data\n[a](https://example.com/Users/alice/x)\n"
         with tempfile.TemporaryDirectory() as tmpdir:
