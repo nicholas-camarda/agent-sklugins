@@ -9,6 +9,8 @@ Answer **“What can we honestly check off, and what changes because of it?”**
 
 For a bare `$reconcile` or `/reconcile` in a Git project, review outcomes and include a read-only cleanup preview. For a preview-only request, go straight to the preview. For a narrower evidence question, stay on that question.
 
+For Git round reviews and restarts, [classify unfinished work](references/consolidation.md) before recommending assignments. Propose dispositions only.
+
 ## Review outcomes
 
 1. Recover the original goal, scope, completion criteria and decisions. Check Git status first where relevant. Read the current record and work products. Match checks, reviews and delivery evidence to the versions and inputs they cover.
