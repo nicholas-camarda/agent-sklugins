@@ -15,9 +15,12 @@ def run_git(root: Path, *args: str) -> list[str]:
     return [os.fsdecode(item) for item in proc.stdout.split(b"\0") if item] if proc.returncode == 0 else []
 
 
-def ignored_paths(root: Path) -> tuple[str, ...]:
-    """Return the files, and folders ending in "/", that Git ignores. Without Git, nothing is ignored."""
-    return tuple(run_git(root, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"))
+def without_ignored(root: Path, rel_paths: list[str]) -> list[str]:
+    """Drop files under the root runtime/ folder and files Git ignores. Without Git, only runtime/ is dropped."""
+    listed = run_git(root, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory")
+    files = {path for path in listed if not path.endswith("/")}
+    folders = ("runtime/", *(path for path in listed if path.endswith("/")))
+    return [rel for rel in rel_paths if rel not in files and not rel.startswith(folders)]
 
 
 def repo_homes(root: Path) -> tuple[str, ...]:

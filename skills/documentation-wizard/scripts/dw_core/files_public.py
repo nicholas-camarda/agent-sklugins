@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from .files_constants import DOC_SUFFIXES, HIDDEN_DOC_SEGMENTS, NON_PUBLIC_SEGMENTS, PRIVATE_DOC_SEGMENTS
-from .files_git import ignored_paths
+from .files_git import without_ignored
 from .files_walk import iter_files
 
 
@@ -33,11 +33,5 @@ def public_doc_surfaces(root: Path) -> list[str]:
         rel = relative(path, root)
         if rel.startswith("docs/") or path.name.upper().startswith(("README", "CHANGELOG", "CONTRIBUTING", "SECURITY")):
             doc_surfaces.append(rel)
-    ignored = ("runtime/", *ignored_paths(root))
-    files = {path for path in ignored if not path.endswith("/")}
-    folders = tuple(path for path in ignored if path.endswith("/"))
-    return [
-        rel
-        for rel in doc_surfaces
-        if is_public_doc(rel) and rel not in files and not rel.startswith(folders) and (root / rel).exists()
-    ]
+    public = [rel for rel in doc_surfaces if is_public_doc(rel) and (root / rel).exists()]
+    return without_ignored(root, public)
