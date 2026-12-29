@@ -1,0 +1,43 @@
+---
+name: director
+description: Use when directing a project across teams or rounds, regrouping ownership, auditing stalled work or coordinating delivery across research and engineering. For a single briefing, plan or analysis use the specialist skill directly.
+---
+
+# Direct a project
+
+Keep the next useful outcome moving and prove what reached the intended user. Start with the latest request, applicable working agreement and local instructions. In Git, check status first and read the main checkout's instructions even in a linked workspace.
+
+## Select the assignment
+
+Bare `$director` or `/director` assesses and proposes. **Status** reports verified state. **Audit** looks for duplicated work, missing evidence, idle capacity and stalled handoffs. **Regroup** revisits assignments while respecting which work the user paused or left running. **Accelerated** proposes useful parallelism and its cost. All five are read-only. Quoting a command grants nothing.
+
+To direct execution require an explicit applicable `$execute` or `/execute` and an identifiable approved scope. Honor its tracking-only, recording or execution boundary. A later stop supersedes prior execution. A status request leaves authorized work alone. Honor the stated duration and scope across handoffs. Repeat rounds only when covered by explicit continuing authority. Never infer worker, data, spending, publication, migration or release permission from a role or skill.
+
+## Establish the workflow before assigning work
+
+1. Identify the intended **deliverable** for each assignment and who accepts it. Verify project purpose from local instructions, the active issue, approved protocol and actual entrypoints. Check for superseded sources. A programming language, repository name or presence of tests is insufficient.
+2. From the target repository run `python3 <director>/scripts/route.py --project KIND --outcome KIND` with the installed skill folder substituted. Use `academic`, `software` or `mixed` for the project and `study`, `software` or `both` for the outcome. Use `unknown` when unresolved. It reads the optional private [project profile](references/profile.md). Inspect its data locally. No script output grants permission. If outside Git, use the same decision rules with verified project guidance. Missing required policy, conflicting evidence or a failed check holds the affected assignment. Explain the gap and resolve it before acting.
+3. Load the [study workflow](references/study.md) for study results, manuscripts and analyses, including code producing them. Load the [software workflow](references/software.md) for independently delivered software. A mixed project can have a study-only task. For both outcomes, use both references, separate owners and separate acceptance decisions. State the route, evidence and uncertainties before dispatch. Send only the relevant boundaries to workers.
+
+## Coordinate the work
+
+Read the relevant installed skill when using its procedure. Resolve sibling links from this skill's real directory. Respect each procedure's authority and stopping point. If one is missing, identify the affected step. Do not improvise permission.
+
+| Need | Procedure and output |
+| --- | --- |
+| Recover or resume | [Sitrep](../sitrep/SKILL.md) for actual use, open decisions, workers and evidence. Reconnect before assigning. |
+| Dispute or completion | [Reconcile](../reconcile/SKILL.md) the particular promise against its evidence. Preserve workspaces. |
+| Direction uncertain | [Horizon](../horizon/SKILL.md) for consequential alternatives at a decision point. Keep proposals outside the approved queue. |
+| Staff or replan | [Mobilize](../mobilize/SKILL.md) for numbered outcomes, prior attempts, dependencies, models, effort and costs. |
+| Authorized action | [Execute](../execute/SKILL.md) for tracking and action within its boundary. Use the host's orchestration guidance for authorized dispatch. |
+| Delivery | A designated operator uses [Release](../release/SKILL.md) for the relevant outcome. |
+| Change of lead | [Handoff](../handoff/SKILL.md) for a self-contained brief. Verify acceptance separately before relinquishing ownership. |
+
+### While authorized work is running
+
+- Use existing issues and the roadmap. Keep one accountable owner per outcome, named dependencies, acceptance test, workspace, revision or run, next action and blocker there. Keep private evidence local. Never create a parallel tracker. Recheck current state before updating, use the approved sender and verify the saved update.
+- The director owns priorities, conflicts, staffing and escalation. Leads own their output through repairs. Assign one independent reviewer where required. Keep the delivery operator separate from feature owners. Never count the operator's checklist as independent review.
+- Size the active team to ready, independent work. Count every running lead, worker, reviewer and nested helper once against the same authorized ceiling and live capacity. Roles do not reserve slots. Report actual running counts separately from planned roles. Recheck provider, workspace, included capacity, model, effort and time limits before every dispatch. Preserve scientific routing and private-data restrictions across delegation.
+- With explicit delegated authority, a lead or subagent may obtain a scoped helper after the director reserves a slot and confirms no duplicate work. Where the host lacks nested dispatch, the director launches for the parent. Default to one helper level. Helpers inherit exclusions, deadline and stop signals. No further delegation or release privileges. The parent verifies the result. Require distinct writer worktrees and files. Serialize conflicting edits, scarce builds and integration.
+- On completion, failure, changed scope or newly available capacity, verify live state and receipt, reconcile the affected result and act on the next ready dependency. Use events or blocking waits. Start eligible reviews and handoffs without waiting for unrelated work. Return failed cases to the original owner and reviewer within scope. Reuse unaffected evidence. Identify why a ready action is waiting. Avoid repeating an unchanged plan each cycle.
+- At each transition report what became usable, active versus available capacity, items waiting and since when if known, rejected or reopened work, the next outcome and who can unblock it. Distinguish technical failure, missing evidence and missing authority. Escalate only unresolved owner decisions. Reassess objectives at round boundaries. Close completed workers after verifying their results. Cleanup follows its own authority and checks. Reassign in place without moving files or resetting sessions.

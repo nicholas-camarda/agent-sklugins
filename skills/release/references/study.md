@@ -1,0 +1,8 @@
+# Research delivery
+
+Identify the exact product requested, such as an internal reproducibility check, a frozen analysis package, a collaborator draft or a journal submission. Confirm audience, version, permitted contents, author ownership and applicable project overrides. Load the [study workflow](../../director/references/study.md) and applicable deliverable guidance.
+
+- Match each material claim to the approved question, cohort and data snapshot, definitions, code or notebook revision, configuration, run and final table or figure. Verify completeness, exclusions, denominators, missingness, units, estimates and uncertainty. Compare the actual rendered outputs with the same run and the approved baseline. Investigate unexplained changes. Treat provisional estimates and pending adjudication as such.
+- Confirm applicable scientific review, limitations and author decisions. An old analysis, passing checks or a clean repository cannot substitute for evidence linking the current results. Keep a frozen submission intact. Verify manuscript edit permissions separately.
+- Check the intended file list, versions and checksums against the staged package. Inspect rendered figures, worksheets, metadata and attachments for unintended disclosures. Keep private records and internal diagnostics within their approved boundary. Preserve prior versions and verify the intended destination before any authorized publication.
+- Distinguish prepared, independently checked, approved, locally published, shared with named recipients, submitted and accepted. Verify actual receipt before reporting it. A request to prepare a package ends before sending it. If the requested product is only a readiness report, leave files and recipients unchanged.
