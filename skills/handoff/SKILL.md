@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Use when the user types /handoff or asks for a handoff, a summary for another agent, or a brief to continue this conversation elsewhere. Prints a self-contained brief that lets a fresh agent (Claude, Codex or another tool) either continue the work or independently cross-check it, without seeing this conversation.
+description: Use when the user types /handoff or asks for a handoff, a summary for another agent, or a brief to continue this conversation elsewhere. Prints a self-contained brief that lets a fresh agent (Claude, Codex or another tool) either continue the work or independently cross-check it, without seeing this conversation. Only prints text; it never starts, messages or assigns another agent.
 ---
 
 # Handoff
@@ -19,6 +19,7 @@ Write a brief that a capable agent with no access to this conversation can pick 
 - Record the user's stated decisions and preferences from this conversation in their own terms, with the reason they gave. Mark which are settled and which are still open.
 - Distill; do not retell the conversation chronologically. Include dead ends only when they stop the next agent repeating them.
 - No patient identifiers or patient-level values. Refer to records by the file and row filter that finds them.
+- No passwords, tokens, keys or other credentials, including inside commands, URLs and environment values. Name where the credential is stored instead.
 - Keep it as short as completeness allows: usually one to two screens.
 
 ## Template
@@ -68,4 +69,4 @@ Ordered list of what to do next, each concrete enough to start on.
 
 1. Print the brief in the reply, inside one fenced `markdown` block, so it can be copied in one piece. Write no file: handoff state lives in the brief and on the GitHub issue, not in handoff files.
 2. If the work is tracked on a GitHub issue, say which issue the next agent should read, and mention any unchecked items you added to it.
-3. Do not start another agent or session; the user decides where the brief goes.
+3. Do not start, message or assign another agent or session, including through Orca, even when the request says "hand off". The user decides where the brief goes. If they clearly asked for the work to be sent to a named agent, say this skill only writes the brief and use the tool they named for the sending.
