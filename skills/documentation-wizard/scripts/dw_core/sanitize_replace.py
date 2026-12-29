@@ -5,7 +5,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from .files_public import run_git
+from .files_git import run_git
 from .sanitize_patterns import WORK_FOLDERS
 
 PLACEHOLDER_ROOT = "/path/to"
