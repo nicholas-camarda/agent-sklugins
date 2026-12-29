@@ -19,7 +19,7 @@ class Routing(unittest.TestCase):
         subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True)
         self.profile = self.repo / ".git/info/director.json"
         self.profile.parent.mkdir(exist_ok=True)
-        self.example = dict(version=1, project="mixed", roles={"Lead": "Plan"}, constraints=[])
+        self.example = dict(version=1, project="mixed", roles={"Lead": "private_marker"}, constraints=["private_marker"])
 
     def route(self, project, outcome, expected):
         proc = subprocess.run(
@@ -33,14 +33,13 @@ class Routing(unittest.TestCase):
             return
         self.assertEqual(proc.returncode, 0, proc.stderr)
         result = json.loads(proc.stdout)
-        self.assertEqual(result["workflows"], expected)
-        self.assertEqual(result["authority"], "none")
-        return result["profile"]
+        self.assertNotIn("private_marker", proc.stdout + proc.stderr)
+        self.assertEqual(result, {"workflows": expected, "authority": "none"})
 
     def test_paper_pipeline_with_software_files(self):
         (self.repo / "app").mkdir()
         (self.repo / "analysis.py").touch()
-        self.assertIsNone(self.route("academic", "study", ["study"]))
+        self.route("academic", "study", ["study"])
         self.route("academic", "software", None)
         self.route("academic", "both", None)
 
@@ -59,7 +58,7 @@ class Routing(unittest.TestCase):
         (self.repo / ".git").write_text(f"gitdir: {self.profile.parents[1]}\n")
         for outcome, expected in (("study", ["study"]), ("software", ["software"]),
                                   ("both", ["study", "software"])):
-            self.assertEqual(self.route("mixed", outcome, expected), self.example)
+            self.route("mixed", outcome, expected)
         self.route("academic", "study", None)
         self.route("software", "software", None)
 

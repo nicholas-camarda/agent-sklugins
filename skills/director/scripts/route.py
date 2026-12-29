@@ -51,7 +51,7 @@ def select(project, outcome, profile):
     paths = ROUTES.get(project, {}).get(outcome)
     if not paths:
         raise ValueError("missing or conflicting evidence for project and outcome")
-    return {"workflows": paths, "profile": profile, "authority": "none"}
+    return {"workflows": paths, "authority": "none"}
 
 
 def main():
