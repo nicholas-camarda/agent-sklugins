@@ -1,5 +1,6 @@
 import argparse
 import importlib.util
+import io
 import json
 import os
 import re
@@ -7,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tokenize
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -832,17 +834,19 @@ class SkillRegressionTests(unittest.TestCase):
 
 
 SCRIPT_SKILLS = ["documentation-wizard", "research-partner", "workspace-governor"]
-DECISION_PATTERNS = [re.compile(rf"\b{word}\b") for word in ["if", "elif", "for", "while", "except", "and", "or"]]
+DECISION_WORDS = {"if", "elif", "for", "while", "except", "and", "or"}
 MAX_FILE_COMPLEXITY = 18
 
 
 def file_complexity(source: str) -> int:
-    return 1 + sum(len(pattern.findall(source)) for pattern in DECISION_PATTERNS)
+    """Count decision keywords in code. Comments and strings do not count."""
+    tokens = tokenize.generate_tokens(io.StringIO(source).readline)
+    return 1 + sum(token.type == tokenize.NAME and token.string in DECISION_WORDS for token in tokens)
 
 
 class ScriptQualityTests(unittest.TestCase):
     def test_complexity_counts_whole_decision_words(self) -> None:
-        self.assertEqual(file_complexity("if a and b:\n    notify(order)\n"), 3)
+        self.assertEqual(file_complexity("# this and that\nif a and b:\n    notify('x or y', order)\n"), 3)
 
     def test_skill_scripts_have_no_long_lines_and_bounded_complexity(self) -> None:
         for skill_name in SCRIPT_SKILLS:
