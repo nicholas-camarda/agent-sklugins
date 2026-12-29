@@ -41,6 +41,8 @@ Show which readers, reviewers and implementers could run together after approval
 
 When planning workers, specify a proposed model and effort for **each** agent in every round, including independent review when required. Follow the applicable working agreement. Match capabilities to the work and reserve expert judgment for the tasks that need it. Check availability when possible and flag uncertainty. Distinguish useful parallel assignments from simultaneous capacity and permitted writers. Keep legitimate solo work with the coordinator.
 
+For continuing projects separate persistent responsibility from simultaneous worker count. Show the actual ceiling, who is active, how helper and review slots rotate, and who owns each supported target through delivery. Check provider preferences, model restrictions and deadlines. Replan only affected work if capacity changes. A release assessment is an intermediate result when the requested outcome is delivery.
+
 Before sending, remove any proposed task that lacks a supported reason to do it. When revising a proposal, retain stable assignment numbers, settled decisions and valid evidence. Show changes and reasons. Never transfer approval to materially changed work.
 
 End with a concise approval example naming the scope, staffing option and worker limit. A plan or “proceed” alone grants no worker permission. Reuse explicit worker approval within its stated scope. State what remains unstarted. Planning grants no authority to publish, contact others, inspect reserved records, implement fixes or dispatch workers. Respect holds even when the user also wants urgent prerequisites fixed.
