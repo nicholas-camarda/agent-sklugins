@@ -41,9 +41,11 @@ class CheckTriggersTests(unittest.TestCase):
 
     def test_typed_commands_are_left_out_and_a_miss_fails(self) -> None:
         asked = []
+        used = []
 
-        def fake(client: str, model: str | None, prompt: str, seconds: int) -> str:
+        def fake(client: str, options: list[str], prompt: str, seconds: int) -> str:
             asked.append(prompt)
+            used.append(options)
             return "sitrep"
 
         with tempfile.TemporaryDirectory() as tmpdir, contextlib.redirect_stdout(io.StringIO()):
@@ -55,6 +57,10 @@ class CheckTriggersTests(unittest.TestCase):
                 with mock.patch.object(check_triggers, "ask", fake), mock.patch.object(sys, "argv", argv):
                     self.assertEqual(check_triggers.main(), 0)
                 self.assertEqual(asked, expected)
+            shown = [*argv, "--model", "m", "--show-descriptions"]
+            with mock.patch.object(check_triggers, "ask", fake), mock.patch.object(sys, "argv", shown):
+                check_triggers.main()
+            self.assertEqual(used[-1], ["--model", "m", "--disable", "omit_skill_descriptions"])
             table.write_text("prompt\texpected\nHello\tnone\n", encoding="utf-8")
             with mock.patch.object(check_triggers, "ask", fake), mock.patch.object(sys, "argv", argv):
                 self.assertEqual(check_triggers.main(), 1)
