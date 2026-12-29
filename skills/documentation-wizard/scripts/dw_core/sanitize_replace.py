@@ -1,57 +1,52 @@
 from __future__ import annotations
 
+import os
 import re
+import subprocess
 from pathlib import Path
 
-from .sanitize_patterns import (
-    DATE_SEGMENT_RE,
-    FILE_LIKE_SUFFIXES,
-    GENERATED_OUTPUT_ROOT_SEGMENTS,
-    InfraPattern,
-)
-from .sanitize_portable_tail import portable_tail
+from .sanitize_patterns import LINK_TARGET_RE, InfraPattern
+
+PLACEHOLDER_ROOT = "/path/to"
+TAIL_PARTS = 2
 
 
-def portable_suffix_after(path_text: str, marker: str, marker_fallback: str) -> str | None:
-    trailing_slash = path_text.endswith("/")
-    parts = [part for part in path_text.rstrip("/").split("/") if part and part != "~"]
-    if marker not in parts:
+def repo_names(root: Path) -> set[str]:
+    """Return the folder names this repo goes by: its own, and the main checkout's for a worktree."""
+    proc = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+        capture_output=True,
+        text=True,
+    )
+    names = {root.name}
+    if proc.returncode == 0:
+        names.add(Path(proc.stdout.strip()).parent.name)
+    return names
+
+
+def path_inside_repo(match: re.Match[str], pattern: InfraPattern, names: set[str]) -> str | None:
+    """Return the repo-relative part of a workspace path that points into this repo."""
+    parts = (match.group("tail") or "").strip("/").split("/")
+    if pattern.folder != "workspace" or parts[0] not in names or len(parts) < 2:
         return None
-    marker_index = parts.index(marker)
-    suffix_parts = parts[marker_index + 2 :]
-    if not suffix_parts:
-        return marker_fallback
-    if len(suffix_parts) == 1:
-        segment = suffix_parts[0]
-        segment_checks = [
-            segment.lower() in GENERATED_OUTPUT_ROOT_SEGMENTS,
-            bool(DATE_SEGMENT_RE.fullmatch(segment)),
-            Path(segment).suffix.lower() in {item.lower() for item in FILE_LIKE_SUFFIXES},
-        ]
-        if any(segment_checks):
-            tail = "/".join(suffix_parts)
-            return f"{tail}/" if trailing_slash else tail
-        return marker_fallback
-    tail = "/".join(suffix_parts[-2:])
-    return f"{tail}/" if trailing_slash else tail
+    return "/".join(parts[1:])
 
 
-def portable_public_replacement(path_text: str, fallback: str) -> str:
-    for marker, marker_fallback in [
-        ("Workspaces", "the local workspace"),
-        ("Project Vault", "the configured project record home"),
-        ("ProjectsRuntime", "the configured runtime output directory"),
-        ("Projects", "the local source checkout"),
-        ("SideProjects", "the configured synced project home"),
-        ("Research", "the configured synced project home"),
-    ]:
-        replacement = portable_suffix_after(path_text, marker, marker_fallback)
-        if replacement is not None:
-            return replacement
+def replacement_for(
+    match: re.Match[str], pattern: InfraPattern, names: set[str], root: Path, doc: Path
+) -> str | None:
+    """Return a path-shaped replacement, or None when no safe one exists.
 
-    generic_tail = portable_tail(path_text, min_parts=2)
-    return generic_tail or fallback
-
-
-def replacement_for_match(match: re.Match[str], pattern: InfraPattern) -> str:
-    return portable_public_replacement(match.group(0), pattern.fallback)
+    Links are replaced only when the target is a file in this repo, because a placeholder link is a
+    broken link. Elsewhere the replacement is always a path, so commands keep their shape.
+    """
+    inside = path_inside_repo(match, pattern, names)
+    slash = "/" if match.group(0).endswith("/") else ""
+    if LINK_TARGET_RE.search(match.string[: match.start()]):
+        if inside is None or not (root / inside).exists():
+            return None
+        return Path(os.path.relpath(root / inside, doc.parent)).as_posix() + slash
+    if inside is not None:
+        return inside + slash
+    tail = [part for part in (match.group("tail") or "").split("/") if part]
+    return "/".join([PLACEHOLDER_ROOT, *(tail[-TAIL_PARTS:] or [pattern.folder])]) + slash

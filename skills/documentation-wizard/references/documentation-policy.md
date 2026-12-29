@@ -15,7 +15,7 @@ Public docs should remain portable. Maintainer-specific infrastructure belongs i
 - `inventory --repo <path>`
 - `interfaces --repo <path>`
 - `report --repo <path> [--output <file>]` (full report to the file, summary on stdout)
-- `regression-check --repo <path> --kind <cli-flags|config-schema|referenced-paths|private-infra>`
+- `regression-check --repo <path> --kind <cli-flags|config-schema|referenced-paths|private-infra>` (prints a script that exits 1 while the full report still holds that kind of finding)
 - `sanitize-public-docs --repo <path> [--write]`
 - `validate`
 
@@ -43,4 +43,7 @@ The intended policy is:
 - CLI extraction is heuristic and currently optimized for Python `argparse`, Click, and Typer patterns
 - config extraction currently targets JSON schema files
 - path sanitization uses rule-based rewrites, so the result should still be reviewed by a human
-- sanitization should preserve meaningful repo-relative tails such as `output/<file>` or `releases/<date>/` while removing maintainer-specific absolute prefixes
+- a path into this repo becomes repo-relative; any other private path becomes `/path/to/<last two parts>`, so commands keep a valid shape
+- a link is rewritten only when its target exists in the repo; other links and bare storage names are listed under `manual_edits`
+- `/Users/you`, `/Users/me`, `/Users/user` and `/Users/username` count as placeholders and are left alone
+- the root `runtime/` folder and files Git ignores are never read as public docs; symbolic links and files that are not UTF-8 are listed under `skipped_files` and never written

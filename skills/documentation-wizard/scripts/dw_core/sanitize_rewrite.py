@@ -1,51 +1,60 @@
 from __future__ import annotations
 
-import re
 from pathlib import Path
 from typing import Any
 
-from .files import public_doc_surfaces, read_text
-from .sanitize_patterns import PRIVATE_INFRA_PATTERNS
-from .sanitize_replace import replacement_for_match
+from .files import public_doc_surfaces
+from .sanitize_matches import find_private_matches
+from .sanitize_replace import repo_names
+
+
+def rewrite_text(text: str, names: set[str], root: Path, doc: Path) -> tuple[str, list[dict[str, Any]], list[dict]]:
+    """Return the new text, the replacements made and the matches a person must edit."""
+    lines: list[str] = []
+    replacements: list[dict[str, Any]] = []
+    manual: list[dict[str, Any]] = []
+    for number, line in enumerate(text.splitlines(keepends=True), start=1):
+        for match in reversed(find_private_matches(line, names, root, doc)):
+            if match.replacement is None:
+                manual.append({"line": number, "matched": match.text})
+                continue
+            replacements.append({"line": number, "matched": match.text, "replacement": match.replacement})
+            line = line[: match.start] + match.replacement + line[match.end :]
+        lines.append(line)
+    return "".join(lines), replacements, manual
 
 
 def sanitize_public_docs(root: Path, write: bool = False) -> dict[str, Any]:
+    """Preview or apply replacements of private paths in public docs.
+
+    Files that are not UTF-8, and links to other files, are reported and never written.
+    """
+    names = repo_names(root)
     rewrites: list[dict[str, Any]] = []
-    changed_files = 0
+    manual_edits: list[dict[str, Any]] = []
+    skipped: list[dict[str, str]] = []
     for rel_path in public_doc_surfaces(root):
-        path = root / rel_path
-        original_text = read_text(path)
-        updated_text = original_text
-        replacements: list[dict[str, Any]] = []
-        for pattern in PRIVATE_INFRA_PATTERNS:
-
-            def record_replacement(match: re.Match[str]) -> str:
-                replacement = replacement_for_match(match, pattern)
-                replacements.append(
-                    {
-                        "matched": match.group(0),
-                        "replacement": replacement,
-                    }
-                )
-                return replacement
-
-            updated_text = pattern.regex.sub(record_replacement, updated_text)
-        if updated_text == original_text:
+        doc = root / rel_path
+        if doc.is_symlink():
+            skipped.append({"path": rel_path, "reason": "symbolic link"})
             continue
-        changed_files += 1
-        rewrites.append(
-            {
-                "path": rel_path,
-                "changed": True,
-                "write": bool(write),
-                "replacements": replacements,
-            }
-        )
+        try:
+            original = doc.read_bytes().decode("utf-8")
+        except UnicodeDecodeError:
+            skipped.append({"path": rel_path, "reason": "not UTF-8"})
+            continue
+        updated, replacements, manual = rewrite_text(original, names, root, doc)
+        manual_edits.extend({"path": rel_path, **item} for item in manual)
+        if not replacements:
+            continue
+        rewrites.append({"path": rel_path, "changed": True, "write": write, "replacements": replacements})
         if write:
-            path.write_text(updated_text, encoding="utf-8")
+            doc.write_bytes(updated.encode("utf-8"))
     return {
         "repo_root": str(root),
-        "write": bool(write),
-        "changed_files": changed_files,
+        "write": write,
+        "changed_files": len(rewrites),
         "rewrites": rewrites,
+        "manual_edits": manual_edits,
+        "skipped_files": skipped,
     }
