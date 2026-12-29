@@ -1,10 +1,11 @@
 ---
 name: cleanup
 description: Use when the user explicitly invokes $cleanup or /cleanup to retire eligible local workspaces and branches in the current project.
-disable-model-invocation: true
 ---
 
 # Cleanup
+
+Loading this skill grants no permission. Before acting, verify an explicit cleanup request or an applicable standing instruction. Otherwise stop here.
 
 An explicit `$cleanup` or `/cleanup` on its own authorizes removal of eligible items in the current project. Apply any narrower scope the user specifies. Proceed without a prior preview or a second confirmation. A quote, example or question about the command grants no permission. If the user asks for a dry run or says to make no changes, report eligibility and stop.
 

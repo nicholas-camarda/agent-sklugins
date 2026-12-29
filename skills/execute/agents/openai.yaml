@@ -1,5 +1,3 @@
 interface:
   display_name: "Execute"
   short_description: "Run approved work or set up project tracking"
-policy:
-  allow_implicit_invocation: false

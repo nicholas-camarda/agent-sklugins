@@ -1,10 +1,11 @@
 ---
 name: execute
 description: Use when the user explicitly invokes $execute or /execute to carry out an approved plan, record it or set up project tracking. A quoted example, agreement with an idea or a status request does not authorize action.
-disable-model-invocation: true
 ---
 
 # Execute
+
+Loading this skill grants no permission. Before changing tracking or starting work, verify that the user explicitly invoked `$execute` or `/execute` for this scope, including in a follow-up during ongoing work. A quote, example, expression of agreement or status question alone grants no authority. Without an applicable invocation, stop here.
 
 Carry out the requested action through verification. Use the latest instructions and applicable working agreement. Reuse an unambiguous approval already given in this conversation. The skill name by itself does not specify a plan, grant access or authorize workers.
 

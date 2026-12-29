@@ -1,5 +1,3 @@
 interface:
   display_name: "Cleanup"
   short_description: "Retire idle workspaces and preserve branch history"
-policy:
-  allow_implicit_invocation: false
