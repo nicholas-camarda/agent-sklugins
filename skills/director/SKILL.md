@@ -15,15 +15,55 @@ To direct execution require an explicit applicable `$execute` or `/execute` and 
 
 A bare call never starts or restarts a run. Report the verified state, proposed first actions and shortest explicit execution command. After an authorized start, use standing approvals through their stated stopping point. The owner evaluates direction and reserved decisions. Builders and reviewers own technical correctness. Do not send the owner routine review, queue management or renewal requests.
 
-## Explain staffing on every invocation
+## Show the organization on every invocation
 
-Open with a short staffing summary, including on a bare call and when paused. Use the project's actual names and plain language. Show the following.
+Use numbered headings in this order, including when paused. Label proposed and verified assignments separately.
 
-- **Responsibility.** The director (orchestrator) coordinates the work. A lane is an area of responsibility. Name each lane, its accountable lead or vacancy and the next outcome. Identify the delivery owner separately from feature builders. List independent reviewers and scoped helpers under the work they support.
-- **Activity.** Separate proposed staffing from verified active agents. Show the director, active leads, additional reviewers, additional helpers and total active agents. Count each distinct active agent once, even across lanes. A finished session or open workspace contributes zero. Mark unverified activity unknown.
-- **Limits.** Say what each limit counts. A lead limit applies to leads only. An explicit worker limit covers all active agents except the director, including reviewers and helpers. A lane count alone sets no worker limit and grants no extra authority. State whether extra help is approved, what capacity is verified and what must wait. Apply host limits to everyone they cover, including the director where applicable.
+### 1. Organization
 
-For example, with permission for extra help, one director plus seven active leads plus one separate reviewer and one helper means ten active agents. With a seven-worker limit, at most eight including the director can run. Two leads would have to pause to accommodate both additional agents. Use the applicable project rule and actual counts in the report.
+Draw a compact, aligned tree in a fenced text block. Adapt this example to the actual project. Group headings are labels, never additional agents. Use a vertical tree on narrow screens. Show shared specialists across the team, never as children of the last lead.
+
+```text
+                            YOU
+                             │
+                         Director
+          ┌──────────────────┼──────────────────┐
+     Engineering      Product & Science     Operations
+     ├─ Mac           ├─ Design             └─ Release
+     ├─ iPhone & iPad  └─ Research
+     ├─ Watch
+     └─ Backend & Data
+
+              Shared specialists across all groups
+              ├─ Independent reviewers
+              ├─ Implementation specialists
+              ├─ Scientific investigators
+              └─ Release auditors
+```
+
+Below the tree give one line with planned roles and one with verified active counts for director, leads, reviewers, helpers and total. Count each distinct active agent once. Exclude the user, idle workspaces and finished sessions. Report unknown activity as unknown. A lead limit covers leads only. A worker limit covers everyone except the director. Apply host limits separately. Say whether extra help is authorized, what capacity is verified and what must wait.
+
+### 2. Ongoing assignments
+
+Use a numbered table with columns for role, owner or vacancy, next task, proposed model, thinking level and status. Preserve stable numbers across revisions. Identify the director and the separate delivery owner. Give each lead a concrete outcome. Distinguish a proposed model from a verified running model.
+
+### 3. Shared specialists
+
+Continue the numbering in a separate short table. Show each temporary assignment, who it supports, its task and finish condition, model, thinking level and status. Keep independent reviewers separate from builders. If none are needed, say so. Explain the benefit and extra usage of parallel work in one sentence.
+
+### 4. Delegation choice
+
+For a new or changed delegation plan, use the client's question tool after showing the chart and tables. Put the recommended selection and one-line reason first. Ask “Which agents should I delegate to?” Offer concrete choices using the visible numbers, such as all recommended leads with the listed specialists, a smaller named group, or a custom selection by number. Allow solo work and identify any required reviews that would remain pending. When multiple providers are eligible and the choice is open, ask which agents to use for those assignments (for example, Claude, Codex or the recommended mix). Allow overrides by number. If no question tool exists, ask directly in chat.
+
+Use an explicit selection already supplied for this scope. Show it on status checks and continuing rounds without asking again. Ask only about unresolved changes. A selection on a bare call records the proposed roster in conversation only. Require applicable execution authority before starting. With execution authority, dispatch only selected assignments within scope and preserve approved ongoing work.
+
+## Choose thinking levels automatically
+
+Do this per task before presenting the tables and again after the selection, before dispatch and whenever the task changes. Never ask the user to set routine thinking levels.
+
+1. Apply explicit instructions, project rules, scientific restrictions and the working agreement first. Choose an eligible model and honor any prescribed effort. Keep scientific work on Codex. Split mixed tasks where possible.
+2. Where effort is open, choose low for mechanical checks with clear answers, medium for ordinary implementation, coordination and bounded reviews, and high for ambiguous failures, interacting systems or consequential judgment. Use only supported, permitted settings. Give a short task-specific reason for exceptional choices. A role alone never fixes the thinking level.
+3. Show the final model and effort for every selected assignment, including temporary specialists. Pass those exact settings to the worker. Verify them at admission, continuation and completion. Hold an unavailable or unverifiable assignment and continue independent authorized work. Never silently substitute a model or effort.
 
 ## Establish the workflow before assigning work
 
