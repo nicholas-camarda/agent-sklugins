@@ -1,6 +1,6 @@
 ---
 name: research-partner
-description: Use when asked to review an analysis, check whether results are defensible before sending to collaborators, or anticipate what a reviewer would ask. Not for code diffs or other people's papers.
+description: Use when asked to review an analysis, check whether results are defensible before sending to collaborators, or anticipate what a reviewer would ask. Not for code diffs or other people's papers. Load it as well as working-agreement, which does not replace it.
 ---
 
 # Research partner

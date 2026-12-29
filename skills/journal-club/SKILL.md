@@ -1,6 +1,6 @@
 ---
 name: journal-club
-description: Use when the user shares, names or links research papers (PMIDs, DOIs, PMC links, PDFs, a reading list) and wants them understood or evaluated. Default is a short triage answer in chat; a full journal-club dossier (every figure and table, method chain, caveats, HTML page) only when asked for "journal club", a "dossier", a "deep read", or a reading list. Not for quick factual questions or literature searches.
+description: Use when the user shares, names or links research papers (PMIDs, DOIs, PMC links, PDFs, a reading list) and wants them understood or evaluated. Default is a short triage answer in chat; a full journal-club dossier (every figure and table, method chain, caveats, HTML page) only when asked for "journal club", a "dossier", a "deep read", or a reading list. A question about what one named paper found counts. Not for finding papers or for general factual questions.
 ---
 
 # Journal-club dossier
@@ -27,7 +27,8 @@ Retrieval order (stop at the first that works):
 1. PubMed MCP `convert_article_ids` (PMID -> PMCID, DOI), then `get_full_text_article`.
 2. PMC OAI (open-access and author manuscripts, JATS XML with figure filenames):
    `https://pmc.ncbi.nlm.nih.gov/api/oai/v1/mh/?verb=GetRecord&identifier=oai:pubmedcentral.nih.gov:<numeric PMCID>&metadataPrefix=pmc`
-3. Europe PMC: `https://www.ebi.ac.uk/europepmc/webservices/rest/<PMCID>/fullTextXML`
+3. Europe PMC: `https://www.ebi.ac.uk/europepmc/webservices/rest/<PMCID>/fullTextXML`. This service often hangs:
+   allow 20 seconds, try once more, then go to the next option.
 4. Browser pane: open `https://pmc.ncbi.nlm.nih.gov/articles/<PMCID>/`, use `get_page_text`, and list figure
    image URLs with `[...document.querySelectorAll('figure img')].map(i=>i.src)`.
 5. A PDF the user supplies (use the pdf skill).
