@@ -12,14 +12,14 @@ def profile_questions(profile: dict[str, Any]) -> list[str]:
             "contract before relying on it?"
         )
     if profile["profile_guess"] == "general":
-        questions.append("Should this repo stay in place, or be moved into the managed workspace layout?")
+        questions.append("Is this repo meant to stay outside the managed workspace layout?")
     elif profile["profile_guess"] == "unknown":
         questions.append(
             "Should this repo be classified under Research, Clinical and Residency, Personal Projects, "
             "Product and Hardware, Life Admin, Archive, or as unmanaged?"
         )
     if profile["has_legacy_paths"]:
-        questions.append("Are legacy Desktop/coding paths safe to rewrite after migration?")
+        questions.append("Which current paths should replace the old Desktop/coding paths?")
     return questions
 
 

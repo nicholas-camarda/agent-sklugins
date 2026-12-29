@@ -5,102 +5,71 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from .classify import parse_classifications, parse_repo_kind
-from .commands_assess_summary import assessment_outcome, related_audit_records
-from .commands_audit import audit
-from .git_io import write_json
-from .metadata_profile import infer_project_profile
-from .paths import now_stamp, normalized_project_slug
-from .planning import build_dry_run_plan
+from .commands_dry_run import dry_run
+from .git_io import refuse_overwrite, write_json
+from .paths import normalized_project_slug, now_stamp
+from .paths_topology import main_checkout
 from .publish_report import build_publish_report
-from .roots import DEFAULT_SCAN_ROOTS
+from .roots import PROJECT_VAULT_ROOT, WORKSPACES_ROOT
+
+SUMMARY_ITEMS = 10
 
 
-def assess(args: argparse.Namespace) -> dict[str, Any]:
-    repo_root = Path(args.repo).expanduser().resolve()
-    if not repo_root.exists():
-        raise FileNotFoundError(f"Repo path does not exist: {repo_root}")
+def assessment_outcome(
+    rewrite_count: int,
+    publish_requires_doc_review: bool,
+    doc_contract_passed: bool,
+) -> tuple[str, str]:
+    """Return the most important finding and the next step for it."""
+    if rewrite_count > 0:
+        return "rewrite-review-needed", "review the old paths found in project files"
+    if publish_requires_doc_review:
+        return "publish-doc-review-needed", "review private paths found in public docs"
+    if not doc_contract_passed:
+        return "doc-contract-missing", "add the missing README or AGENTS.md"
+    return "no-issues-found", "no action is needed"
 
-    classifications = parse_classifications(args.classify or [])
-    profile = infer_project_profile(repo_root, repo_root.name)
-    if args.kind:
-        profile["profile_guess"] = parse_repo_kind(args.kind)
 
-    dry_run_report = build_dry_run_plan(repo_root, profile, classifications)
-
-    default_roots = [str(root) for root in DEFAULT_SCAN_ROOTS]
-    audit_roots = [Path(root).expanduser().resolve() for root in (args.roots or default_roots)]
-    audit_report = audit(
-        argparse.Namespace(
-            roots=[str(root) for root in audit_roots],
-            classify=args.classify or [],
-            output=None,
-        )
-    )
-
+def publish_preview_report(repo_root: Path, snapshot_id: str, dry_run_report: dict[str, Any]) -> dict[str, Any]:
     if dry_run_report["proposed_cloud_home"] is None:
-        publish_preview_report = {
+        return {
             "command": "publish-preview",
             "status": "not-applicable",
             "requires_doc_review": False,
-            "publish_candidates": {"publishable": [], "skipped": []},
+            "publish_candidates": {"candidates": [], "skipped": []},
             "message": "An unmanaged repository needs an explicit cloud_home before publish preview is available.",
         }
-    else:
-        publish_report = build_publish_report(repo_root, args.snapshot_id)
-        publish_preview_report = {
-            "command": "publish-preview",
-            "status": "ok",
-            **publish_report,
-        }
+    report = build_publish_report(repo_root, snapshot_id, dry_run_report["profile_guess"])
+    return {"command": "publish-preview", "status": "ok", **report}
 
-    repo_slug = normalized_project_slug(repo_root)
-    related_records = related_audit_records(audit_report, repo_slug, str(repo_root), dry_run_report)
-    workspace_plan = audit_report.get("plan", [])
-    workspace_move_count = len(workspace_plan) if isinstance(workspace_plan, list) else 0
-    dry_run_rewrite_count = len(dry_run_report.get("rewrite_candidates", []))
-    doc_contract_passed = dry_run_report.get("doc_contract", {}).get("passed")
-    publish_requires_doc_review = publish_preview_report.get("requires_doc_review")
-    assessment_outcome_value, next_step = assessment_outcome(
-        workspace_move_count,
-        dry_run_rewrite_count,
-        publish_requires_doc_review,
-        doc_contract_passed,
-    )
 
-    payload = {
+def assess(args: argparse.Namespace) -> dict[str, Any]:
+    """Run every read-only check on one repo. Other projects are never scanned."""
+    dry_run_report = dry_run(argparse.Namespace(repo=args.repo, kind=args.kind, classify=args.classify))
+    repo_root = Path(dry_run_report["repo_root"])
+    preview = publish_preview_report(repo_root, args.snapshot_id, dry_run_report)
+    rewrite_count = len(dry_run_report["rewrite_candidates"])
+    doc_contract_passed = dry_run_report["doc_contract"]["passed"]
+    outcome, next_step = assessment_outcome(rewrite_count, preview["requires_doc_review"], doc_contract_passed)
+    return {
         "command": "assess",
         "status": "ok",
         "generated_at": now_stamp(),
         "repo_root": str(repo_root),
-        "repo_slug": repo_slug,
+        "repo_slug": normalized_project_slug(repo_root),
         "dry_run": dry_run_report,
-        "audit": audit_report,
-        "related_audit_records": related_records,
-        "publish_preview": publish_preview_report,
+        "publish_preview": preview,
         "summary": {
-            "dry_run_question_count": len(dry_run_report.get("questions", [])),
-            "dry_run_rewrite_candidate_count": dry_run_rewrite_count,
+            "dry_run_question_count": len(dry_run_report["questions"]),
+            "dry_run_rewrite_candidate_count": rewrite_count,
             "doc_contract_passed": doc_contract_passed,
-            "publish_requires_doc_review": publish_requires_doc_review,
-            "publishable_candidate_count": len(
-                publish_preview_report.get("publish_candidates", {}).get("publishable", [])
-            ),
-            "skipped_publish_candidate_count": len(
-                publish_preview_report.get("publish_candidates", {}).get("skipped", [])
-            ),
-            "related_workspace_record_count": len(related_records),
-            "workspace_move_count": workspace_move_count,
-            "apply_recommended": workspace_move_count > 0,
-            "assessment_outcome": assessment_outcome_value,
+            "publish_requires_doc_review": preview["requires_doc_review"],
+            "publish_candidate_count": len(preview["publish_candidates"]["candidates"]),
+            "skipped_publish_candidate_count": len(preview["publish_candidates"]["skipped"]),
+            "assessment_outcome": outcome,
             "next_step": next_step,
         },
     }
-    if args.output:
-        write_json(Path(args.output), payload)
-    return payload
-
-SUMMARY_ITEMS = 10
 
 
 def default_assess_path(repo_root: Path) -> Path:
@@ -112,8 +81,13 @@ def assess_command(args: argparse.Namespace) -> dict[str, Any]:
     """Run assess, write the full payload to a file and return a summary that points to it."""
     repo_root = Path(args.repo).expanduser().resolve()
     output = Path(args.output).expanduser().resolve() if args.output else default_assess_path(repo_root)
-    args.output = str(output)
+    if args.output:
+        refuse_overwrite(output)
+        protected = (repo_root, main_checkout(repo_root), WORKSPACES_ROOT, PROJECT_VAULT_ROOT)
+        if any(output.is_relative_to(folder.resolve()) for folder in protected):
+            raise ValueError(f"Output must be outside every project and the Project Vault: {output}")
     payload = assess(args)
+    write_json(output, payload)
     dry_run_report = payload["dry_run"]
     return {
         "command": "assess",
@@ -121,8 +95,7 @@ def assess_command(args: argparse.Namespace) -> dict[str, Any]:
         "repo_root": payload["repo_root"],
         "full_report": str(output),
         "summary": payload["summary"],
-        "questions": dry_run_report.get("questions", []),
-        "first_rewrite_candidates": dry_run_report.get("rewrite_candidates", [])[:SUMMARY_ITEMS],
-        "workspace_moves": payload["audit"].get("plan", []),
-        "publish_preview_status": payload["publish_preview"].get("status"),
+        "questions": dry_run_report["questions"],
+        "first_rewrite_candidates": dry_run_report["rewrite_candidates"][:SUMMARY_ITEMS],
+        "publish_preview_status": payload["publish_preview"]["status"],
     }

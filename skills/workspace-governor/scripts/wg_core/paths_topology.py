@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+import subprocess
 from pathlib import Path
 
 from .metadata_fields import metadata_value
@@ -15,11 +17,25 @@ def canonical_project_name(text: str) -> str:
     return slugify(candidate)
 
 
+def main_checkout(repo_root: Path) -> Path:
+    """Return the main checkout when `repo_root` is a linked worktree, else `repo_root`."""
+    if not (repo_root / ".git").is_file():
+        return repo_root
+    proc = subprocess.run(
+        ["git", "-C", str(repo_root), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+        capture_output=True,
+        text=True,
+        env={key: value for key, value in os.environ.items() if not key.startswith("GIT_")},
+    )
+    common = Path(proc.stdout.strip())
+    return common.parent if proc.returncode == 0 and common.name == ".git" else repo_root
+
+
 def normalized_project_slug(repo_root: Path) -> str:
     explicit, _ = metadata_value(repo_root, "project_slug")
     if explicit:
         return canonical_project_name(explicit)
-    return canonical_project_name(repo_root.name)
+    return canonical_project_name(main_checkout(repo_root).name)
 
 
 def normalized_repository_slug(repo_root: Path) -> str:

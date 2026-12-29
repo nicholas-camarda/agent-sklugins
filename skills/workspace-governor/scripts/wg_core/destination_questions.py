@@ -18,5 +18,4 @@ def build_dry_run_questions(
             questions.append("If this repo needs a managed destination, what root should it use?")
         else:
             questions.append("What canonical destination should this project use?")
-    questions.append("Which test or smoke command should define migration success?")
     return questions
