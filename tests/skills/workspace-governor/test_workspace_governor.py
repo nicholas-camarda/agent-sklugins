@@ -274,6 +274,35 @@ class WorkspaceGovernorLocalTests(unittest.TestCase):
         self.assertFalse(preview["approved"])
         self.assertEqual(dry_run["questions"], [])
 
+    def test_private_paths_in_every_doc_format_and_unread_docs_need_review(self) -> None:
+        private = "See ~/Workspaces/other/a/b\n".encode()
+        cases = {"docs/a.rst": private, "docs/a.adoc": private, "docs/a.mdx": private, "docs/a:b.md": private}
+        cases["docs/wide.md"] = "plain".encode("utf-16")
+        for name, content in {**cases, "docs/clean.md": b"# Fine\n"}.items():
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmpdir:
+                repo = Path(tmpdir) / "repo"
+                (repo / "docs").mkdir(parents=True)
+                (repo / name).write_bytes(content)
+                report = WORKSPACE_GOVERNOR.doc_policy_report(repo.resolve())
+                self.assertEqual(report["requires_rewrite"], name in cases)
+                self.assertEqual(len(report["unread_docs"]), int(name == "docs/wide.md"))
+
+    def test_preview_status_says_when_no_runtime_folder_was_read(self) -> None:
+        from wg_core.commands_publish import preview_status
+        from wg_core.publish import iter_publish_candidates
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            (root / "real").mkdir()
+            (root / "linked").symlink_to(root / "real")
+            found = {
+                name: preview_status({"publish_candidates": iter_publish_candidates(root / name, [])})
+                for name in ("real", "linked", "absent")
+            }
+        self.assertEqual(
+            found, {"real": "ok", "linked": "runtime-is-a-link", "absent": "runtime-not-found"}
+        )
+
     def test_kind_help_names_only_accepted_kinds(self) -> None:
         from wg_core.classify import PROJECT_KINDS, parse_repo_kind
 

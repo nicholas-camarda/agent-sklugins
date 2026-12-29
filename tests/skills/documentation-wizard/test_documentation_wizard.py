@@ -142,6 +142,29 @@ class DocumentationWizardLocalTests(unittest.TestCase):
             finally:
                 (repo / "docs/shut").chmod(0o755)
 
+    def test_docs_that_cannot_be_checked_are_reported_and_fail_the_regression_check(self) -> None:
+        script_path = ROOT / "scripts" / "documentation_wizard.py"
+        env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+
+        def run(repo: Path, command: str, *extra: str) -> dict:
+            argv = [sys.executable, str(script_path), command, "--repo", str(repo), *extra]
+            return json.loads(subprocess.run(argv, check=True, capture_output=True, text=True, env=env).stdout)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            repo = self.write_repo(tmpdir, {"docs/ok.md": "# Fine\n", ".gitignore": "/docs/local\n"})
+            outside = Path(tmpdir) / "shared"
+            outside.mkdir()
+            script = run(repo, "regression-check", "--kind", "private-infra")["script"]
+            self.assertEqual(subprocess.run(["bash", "-c", script], capture_output=True, env=env).returncode, 0)
+            for name in ("docs/linked", "docs/local", "data"):  # only the first is a public doc folder
+                (repo / name).symlink_to(outside)
+            (repo / "docs/wide.md").write_bytes("~/Workspaces/a/b".encode("utf-16"))
+            unread = run(repo, "private-paths")["unread"]
+            failed = subprocess.run(["bash", "-c", script], capture_output=True, text=True, env=env)
+        self.assertEqual([message.split("`")[1] for message in unread], ["docs/linked", "docs/wide.md"])
+        self.assertEqual(failed.returncode, 1)
+        self.assertIn("docs/wide.md", failed.stdout)
+
     def test_placeholders_similar_names_and_web_links_are_not_private(self) -> None:
         text = "Use /Users/you/data or /Users/you.\n~/WorkspacesOld/x ~/data\n[a](https://example.com/Users/alice/x)\n"
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -191,8 +214,15 @@ class DocumentationWizardLocalTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmpdir:
             repo = self.write_repo(tmpdir, {"README.md": "Run `python runtime/cli.py --fast`.\n", "runtime/cli.py": source})
             report = DOCUMENTATION_WIZARD.build_report(repo)
+            for inside in ("README.md", "docs/new.json", "runtime/new.json"):
+                with self.assertRaises(ValueError):
+                    SUMMARY.write_report(report, repo / inside)
+            kept = Path(tmpdir) / "table.csv"
+            kept.write_text("a,b\n", encoding="utf-8")
             with self.assertRaises(FileExistsError):
-                SUMMARY.write_report(report, repo / "README.md")
+                SUMMARY.write_report(report, kept)
+            self.assertEqual(kept.read_text(encoding="utf-8"), "a,b\n")
+            self.assertFalse((repo / "docs").exists() or (repo / "runtime/new.json").exists())
             self.assertIn("--fast", (repo / "README.md").read_text(encoding="utf-8"))
         self.assertNotIn("stale-cli-flag", [item["kind"] for item in report["findings"]])
 

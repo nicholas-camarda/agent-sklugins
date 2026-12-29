@@ -36,13 +36,14 @@ Managed projects should keep:
 - private path truth in `AGENTS.md`
 - project-specific publish overrides in `analysis_registry.yaml` when present, with `AGENTS.md` as fallback
 
-`publish-preview` uses `documentation-wizard` to show which public docs mention private paths. Rewriting them is a separate, approved step in that skill.
+`publish-preview` uses `documentation-wizard` to show which public docs mention private paths. It also lists docs that could not be read. Editing them is a separate, approved step in that skill.
 
 ## Publish Policy
 
 - Published records go under `<Project Vault home>/outputs/<YYYY-MM-DD>/` (a project can override the folder name with `publish_root_name` in `analysis_registry.yaml`). Never overwrite a published folder.
 - A person chooses the exact files and approves them each time. The preview is a starting list, not a selection.
 - The preview skips links (including a linked `runtime/`), logs, caches, virtual environments, test output and similar intermediates. Projects can add patterns with `publish_denylist` in `analysis_registry.yaml`.
+- A `status` of `runtime-not-found` or `runtime-is-a-link` means no files were read, not that there is nothing to publish.
 - Skipping by pattern cannot recognize patient data. Check raw data, databases and record-level files by hand.
 - `diagnostics.xlsx` is listed, because the `diagnostics-workbook` skill includes it in published outputs. Follow that skill's sharing rules for `Record_Issues`.
 

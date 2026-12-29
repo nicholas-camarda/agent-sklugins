@@ -2,8 +2,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .paths_constants import IGNORED_PUBLIC_DOC_PARTS, TEXT_SUFFIXES
+from .paths_constants import IGNORED_PUBLIC_DOC_PARTS
 from .paths_scan import iter_repo_files
+
+# The formats documentation-wizard reads.
+DOC_SUFFIXES = {".md", ".mdx", ".rst", ".txt", ".adoc"}
 
 
 def is_public_doc_path(repo_root: Path, path: Path) -> bool:
@@ -14,7 +17,7 @@ def is_public_doc_path(repo_root: Path, path: Path) -> bool:
     if rel_parts & IGNORED_PUBLIC_DOC_PARTS:
         return False
     name = path.name.lower()
-    if path.suffix.lower() not in TEXT_SUFFIXES:
+    if path.suffix.lower() not in DOC_SUFFIXES:
         return False
     rel = rel_path.as_posix()
     if rel == "AGENTS.md":
@@ -29,4 +32,4 @@ def is_public_doc_path(repo_root: Path, path: Path) -> bool:
 
 
 def public_doc_paths(repo_root: Path) -> list[Path]:
-    return [path for path in iter_repo_files(repo_root, TEXT_SUFFIXES) if is_public_doc_path(repo_root, path)]
+    return [path for path in iter_repo_files(repo_root, DOC_SUFFIXES) if is_public_doc_path(repo_root, path)]

@@ -45,5 +45,8 @@ The intended policy is:
 - a suggested path is relative to the repo root, or `/path/to/<last two names>` for a location elsewhere; there is none when the path is unusual or would still show the account name
 - text after a space in a folder name may be missing from a finding, so always read the whole line
 - `/Users/you`, `/Users/me`, `/Users/user` and `/Users/username` count as placeholders; web addresses are skipped
-- `/home/<name>`, `$HOME`, Windows paths and other folders under `~` are not detected
+- `/home/<name>`, `$HOME`, `~name`, Windows paths, lowercase or encoded forms such as `%2FUsers`, and other folders under `~` are not detected
+- docs read are `.md`, `.mdx`, `.rst`, `.txt` and `.adoc` files under `docs/`, and README, CHANGELOG, CONTRIBUTING and SECURITY files anywhere; a file without one of these extensions, or an `.html` page, is not read
+- folders named `archive`, `build`, `dist`, `node_modules`, `venv`, `internal` or `private`, hidden folders and `.local.` files are treated as not public
+- a linked folder under `docs/` and a file that is not UTF-8 text such as UTF-16 give an `unread-doc` finding, which also fails every `regression-check`
 - `regression-check` covers stale flags and keys, not undocumented ones

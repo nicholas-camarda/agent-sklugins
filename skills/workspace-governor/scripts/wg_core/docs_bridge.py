@@ -45,12 +45,9 @@ def doc_policy_report(repo_root: Path) -> dict[str, Any]:
         output = Path(tmpdir) / "report.json"
         run_doc_wizard(repo_root, "report", "--output", str(output))
         report = json.loads(output.read_text(encoding="utf-8"))
-    public_docs = {path.relative_to(repo_root).as_posix() for path in public_doc_paths(repo_root)}
+    public_docs = set(report["artifact_map"]["public_doc_surfaces"])
     findings = filter_doc_findings(repo_root, report.get("findings", []), public_docs)
     report = dict(report)
-    report["artifact_map"] = dict(report.get("artifact_map", {}))
-    report["artifact_map"]["doc_surfaces"] = sorted(public_docs)
-    report["artifact_map"]["public_doc_surfaces"] = sorted(public_docs)
     report["findings"] = findings
     report["recommended_actions"] = list(
         dict.fromkeys(
@@ -59,9 +56,11 @@ def doc_policy_report(repo_root: Path) -> dict[str, Any]:
             if isinstance(finding, dict) and finding.get("patch_direction")
         )
     )
-    private_leaks = [item for item in findings if isinstance(item, dict) and item.get("kind") == "private-infra-leak"]
+    private_leaks = [item for item in findings if item.get("kind") == "private-infra-leak"]
+    unread_docs = [item for item in findings if item.get("kind") == "unread-doc"]
     return {
         "report": report,
         "private_infra_findings": private_leaks,
-        "requires_rewrite": bool(private_leaks),
+        "unread_docs": unread_docs,
+        "requires_rewrite": bool(private_leaks or unread_docs),
     }
