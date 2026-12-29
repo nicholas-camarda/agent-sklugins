@@ -86,7 +86,7 @@ python scripts/generate_skill_coverage.py   # writes runtime/skill-coverage/<ski
 
 Use the [planning exercise](tests/fixtures/mobilize.md) to check whether `mobilize` reuses earlier results and handles missing evidence.
 
-Tests use synthetic examples in `tests/fixtures/`. The suite checks that `tests/skill_triggers.tsv` lists prompts for every skill. Testing how a client responds to those prompts is a separate step.
+GitHub runs all of these on every pull request, on Python 3.10 and 3.14. Tests use synthetic examples in `tests/fixtures/`. The suite checks that `tests/skill_triggers.tsv` lists prompts for every skill. Testing how a client responds to those prompts is a separate step.
 
 ## Guidance check
 
