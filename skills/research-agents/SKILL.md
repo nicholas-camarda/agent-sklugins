@@ -40,7 +40,7 @@ Unknowns and conflicts become explicit review items. The skill does not guess, i
 4. Keep commands and paths executable as written. Check script names, output names, working-directory assumptions, dependency declarations and `.gitignore` behavior against the repository.
 5. Preserve existing user-managed or generated blocks unless the user explicitly asks to change them.
 6. Produce a reviewable diff plus a short fact ledger containing sources, conflicts and unresolved items. Never silently replace `AGENTS.md`.
-7. After explicit user confirmation, apply the accepted changes and promote repeated confirmed corrections into the shared template only when they generalize beyond one project.
+7. After explicit user confirmation, apply the accepted changes to this project only. Never edit the shared template while working on a project: its installed copy is live for every project. When a confirmed correction would help other projects, describe the proposed template change in the report. It goes through its own approval and pull request in the skills repository.
 
 ## What belongs in a project AGENTS.md
 

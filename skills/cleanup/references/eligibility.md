@@ -5,8 +5,8 @@ Inspect only the requested project and scope. List its local branches (including
 ## Required for either action
 
 - Confirm the work is finished or eligible for authorized idle archival below. Verify the intended target from an authoritative current source. Match the task, local tip and merged pull request where applicable. A closed request or an upstream branch alone proves nothing.
-- Protect the primary and current checkouts, default, protected or shared branches, other owners' work, dependent workspaces, pending jobs, locks, active clients, agents and terminals other than the verified unused shell below. Keep uncertain items.
-- Check staged and unstaged changes, submodules, untracked and ignored files, nested repositories, relevant stashes and pending evidence. Keep both items if anything unique, needed or uncertain remains in the checkout. Preserve every stash. Only disregard verified reproducible build products or caches permitted to discard.
+- Protect the primary and current checkouts, default, protected or shared branches, other owners' work, dependent workspaces, manuscript revision branches and worktrees (kept permanently under the `manuscript-revision` skill, even after submission or merge), pending jobs, locks, active clients, agents and terminals other than the verified unused shell below. Keep uncertain items.
+- Check staged and unstaged changes, submodules, untracked and ignored files, nested repositories, relevant stashes and pending evidence. Keep both items if anything unique, needed or uncertain remains in the checkout. Preserve every stash. Only disregard verified reproducible build products or caches permitted to discard. Git does not protect ignored files when it removes a checkout.
 
 ```sh
 git worktree list --porcelain
