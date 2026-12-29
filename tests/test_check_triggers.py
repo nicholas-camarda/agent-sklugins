@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import sys
 import tempfile
 import unittest
@@ -44,7 +46,7 @@ class CheckTriggersTests(unittest.TestCase):
             asked.append(prompt)
             return "sitrep"
 
-        with tempfile.TemporaryDirectory() as tmpdir:
+        with tempfile.TemporaryDirectory() as tmpdir, contextlib.redirect_stdout(io.StringIO()):
             table = Path(tmpdir) / "table.tsv"
             table.write_text("prompt\texpected\n/sitrep\tsitrep\nWhere are we?\tsitrep\nUse $sitrep\tsitrep\n", encoding="utf-8")
             for client, expected in (("claude", ["Where are we?", "Use $sitrep"]), ("codex", ["Where are we?"])):
