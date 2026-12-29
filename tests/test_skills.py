@@ -432,6 +432,29 @@ class SkillRegressionTests(unittest.TestCase):
                 INSTALL_SKILLS.install_skills(source_root=source_root, home_root=home_root, run_validate=False)
             self.assertFalse((home_root / ".agents" / "skills").exists())
 
+    def test_install_skills_refuses_a_linked_worktree_in_any_folder(self) -> None:
+        """A checkout such as ~/orca/workspaces/<task> is temporary too; its main checkout still installs."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            home_root = Path(tmpdir) / "home"
+            home_root.mkdir()
+            main = self.stage_source_root(Path(tmpdir))
+            linked = Path(tmpdir) / "orca" / "workspaces" / "task"
+            identity = ["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"]
+            for args in (
+                ["init", "-q"],
+                ["add", "skills"],
+                [*identity, "-c", f"core.hooksPath={os.devnull}", "commit", "-qm", "skills"],
+                ["worktree", "add", "-q", str(linked), "-b", "task"],
+            ):
+                subprocess.run(["git", "-C", str(main), *args], check=True, capture_output=True)
+            with self.assertRaisesRegex(ValueError, "temporary worktree"):
+                INSTALL_SKILLS.install_skills(source_root=linked, home_root=home_root, run_validate=False)
+            self.assertEqual(list(home_root.iterdir()), [])
+            INSTALL_SKILLS.install_skills(source_root=main, home_root=home_root, run_validate=False)
+            self.assertEqual(
+                (home_root / ".claude" / "skills" / "cleanup").resolve(), (main / "skills" / "cleanup").resolve()
+            )
+
     def test_install_skills_removes_links_to_deleted_repo_skills_only(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             home_root = Path(tmpdir) / "home"

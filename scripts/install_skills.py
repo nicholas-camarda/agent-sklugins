@@ -152,7 +152,8 @@ def install_skills(
 ) -> dict[str, Any]:
     """Validate the selected skills, plan every link, then apply them only if the whole plan is allowed."""
     source_root = source_root.expanduser().resolve()
-    if ".claude" in source_root.parts and "worktrees" in source_root.parts:
+    # In a linked worktree .git is a file, wherever the folder is (.claude/worktrees/, ~/orca/workspaces/, ...).
+    if (source_root / ".git").is_file() or (".claude" in source_root.parts and "worktrees" in source_root.parts):
         raise ValueError(f"{source_root} is a temporary worktree; install from the main checkout")
     home_root = home_root.expanduser().resolve()
     skills = select_skills(discover_skills(source_root), skill_names)

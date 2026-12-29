@@ -37,7 +37,7 @@ python scripts/install_skills.py install
 
 This validates every skill, then symlinks each `skills/<name>/` into `~/.agents/skills/` (read by Codex) and `~/.claude/skills/` (read by Claude Code). Edits in the repository take effect immediately. Restart the agent to pick up new skills.
 
-An existing real directory is replaced only if it is identical to the repository copy; otherwise the installer stops before changing anything. It refuses to run from a `.claude/worktrees/` checkout, so links never point at a temporary folder. Use `--skill <name>` to link a subset and `--dry-run` to preview.
+An existing real directory is replaced only if it is identical to the repository copy; otherwise the installer stops before changing anything. It refuses to run from any linked Git worktree, so links never point at a temporary folder. Use `--skill <name>` to link a subset and `--dry-run` to preview.
 
 ## Run a project
 
@@ -86,7 +86,7 @@ python scripts/generate_skill_coverage.py   # writes runtime/skill-coverage/<ski
 
 Use the [planning exercise](tests/fixtures/mobilize.md) to check whether `mobilize` reuses earlier results and handles missing evidence.
 
-Tests use synthetic examples in `tests/fixtures/`. The suite checks that `tests/skill_triggers.tsv` lists prompts for every skill. Testing how a client responds to those prompts is a separate step.
+GitHub runs all of these on every pull request, on Python 3.10 and 3.14. Tests use synthetic examples in `tests/fixtures/`. The suite checks that `tests/skill_triggers.tsv` lists prompts for every skill. Testing how a client responds to those prompts is a separate step.
 
 ## Guidance check
 
