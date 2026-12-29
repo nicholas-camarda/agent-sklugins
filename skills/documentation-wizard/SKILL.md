@@ -14,7 +14,7 @@ For detailed source-of-truth ordering and helper commands, read `references/docu
 1. Run `scripts/documentation_wizard.py report --repo <path>`. It writes the full report to a JSON file (`--output <file>`, default in the system temp folder) and prints only counts by kind, the first 10 findings and the file path. Read the file only for the findings you need.
 2. Use `interfaces` when the user asks specifically about CLI flags, config keys, or referenced paths.
 3. For requests to fix, clean up, or explain machine paths, follow **Machine-path triage** before editing.
-4. Use `private-paths --repo <path>` to list every private path in public docs with its location and a suggested replacement. No command in this skill edits documentation.
+4. Use `private-paths --repo <path>` to list every private path in public docs with its location and a suggested replacement. If `unread` is not empty, tell the user which docs were not checked. No command in this skill edits documentation.
 5. Make each edit yourself, only after the user approves the concrete edits. A suggestion is a starting point: read the whole line and keep its command, link or sentence working. Links are relative to their document; commands may depend on an earlier `cd`. Rerun `private-paths` and check the diff afterwards.
 
 ## Machine-path triage

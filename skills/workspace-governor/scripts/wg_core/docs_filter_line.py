@@ -7,9 +7,11 @@ REFERENCED_PATH_RE = re.compile(r"Referenced path `([^`]+)`")
 
 
 def parse_doc_ref_path(doc_ref: str | None) -> str | None:
+    """Return the path of a `path:line` reference. The path itself may hold a colon."""
     if not doc_ref:
         return None
-    return doc_ref.split(":", 1)[0]
+    path, _, line = doc_ref.rpartition(":")
+    return path if path and line.isdigit() else doc_ref
 
 
 def load_doc_ref_line(repo_root: Path, doc_ref: str | None) -> str:

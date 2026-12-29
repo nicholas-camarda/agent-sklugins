@@ -18,6 +18,7 @@ from dw_core.private_paths import find_private_paths
 from dw_core.skill_validate import validate_skill
 from dw_core.reporting import build_regression_check, build_report, inventory_docs
 from dw_core.report_summary import default_report_path, summarize_report, write_report
+from dw_core.unread_docs import find_unread_docs
 
 # Compatibility exports for tests and downstream imports.
 __all__ = [
@@ -51,7 +52,7 @@ def main() -> None:
         help="Write the full drift report to a file and print a summary",
     )
     report_parser.add_argument("--repo", required=True)
-    report_parser.add_argument("--output", help="Full report path (default: system temp folder)")
+    report_parser.add_argument("--output", help="New file outside the repo (default: system temp folder)")
 
     regression_parser = subparsers.add_parser("regression-check", help="Generate a lightweight regression check")
     regression_parser.add_argument("--repo", required=True)
@@ -86,7 +87,8 @@ def main() -> None:
         elif args.command == "private-paths":
             keys = ("doc_ref", "message", "suggested_replacement")
             paths = [{key: item[key] for key in keys} for item in find_private_paths(root)]
-            payload = {"repo_root": str(root), "count": len(paths), "private_paths": paths}
+            unread = [item["message"] for item in find_unread_docs(root)]
+            payload = {"repo_root": str(root), "count": len(paths), "private_paths": paths, "unread": unread}
         else:
             kind_map = {
                 "cli-flags": "cli-flags",

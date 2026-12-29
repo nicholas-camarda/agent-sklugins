@@ -36,7 +36,10 @@ def find_private_paths(root: Path) -> list[dict[str, Any]]:
     homes = repo_homes(root)
     unique: dict[tuple[str, str], dict[str, Any]] = {}
     for rel_path in public_doc_surfaces(root):
-        text = (root / rel_path).read_bytes().decode("utf-8", errors="replace")
+        content = (root / rel_path).read_bytes()
+        if b"\0" in content:
+            continue  # reported by find_unread_docs
+        text = content.decode("utf-8", errors="replace")
         for number, line in enumerate(text.splitlines(), start=1):
             for matched, suggested in private_paths_in(line, homes):
                 hint = f" Suggested: `{suggested}`." if suggested else ""

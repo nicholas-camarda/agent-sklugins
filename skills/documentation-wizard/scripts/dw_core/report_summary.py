@@ -15,8 +15,11 @@ def default_report_path(root: Path) -> Path:
 
 
 def write_report(report: dict[str, Any], output: Path) -> None:
-    """Write the full report as JSON, creating parent folders."""
-    if output != default_report_path(Path(report["repo_root"])) and output.exists():
+    """Write the full report as JSON to a new file outside the repo, creating parent folders."""
+    root = Path(report["repo_root"])
+    if output.resolve().is_relative_to(root.resolve()):
+        raise ValueError(f"Output must be outside the repo: {output}")
+    if output != default_report_path(root) and output.exists():
         if not output.is_file() or output.stat().st_size > 0:
             raise FileExistsError(f"Output already exists; choose a new file: {output}")
     output.parent.mkdir(parents=True, exist_ok=True)

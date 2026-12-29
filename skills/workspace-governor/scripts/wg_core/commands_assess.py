@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from .commands_dry_run import dry_run
+from .commands_publish import preview_status
 from .git_io import refuse_overwrite, write_json
 from .paths import normalized_project_slug, now_stamp
 from .paths_topology import main_checkout
@@ -24,7 +25,7 @@ def assessment_outcome(
     if rewrite_count > 0:
         return "rewrite-review-needed", "review the old paths found in project files"
     if publish_requires_doc_review:
-        return "publish-doc-review-needed", "review private paths found in public docs"
+        return "publish-doc-review-needed", "review private paths and unread files in public docs"
     if not doc_contract_passed:
         return "doc-contract-missing", "add the missing README or AGENTS.md"
     return "no-issues-found", "no action is needed"
@@ -40,7 +41,7 @@ def publish_preview_report(repo_root: Path, snapshot_id: str, dry_run_report: di
             "message": "An unmanaged repository needs an explicit cloud_home before publish preview is available.",
         }
     report = build_publish_report(repo_root, snapshot_id, dry_run_report["profile_guess"])
-    return {"command": "publish-preview", "status": "ok", **report}
+    return {"command": "publish-preview", "status": preview_status(report), **report}
 
 
 def assess(args: argparse.Namespace) -> dict[str, Any]:

@@ -17,7 +17,7 @@ def filter_doc_findings(repo_root: Path, findings: list[dict[str, Any]], public_
         doc_path = parse_doc_ref_path(doc_ref)
         if doc_path is None:
             continue
-        if doc_path not in public_docs:
+        if doc_path not in public_docs and finding.get("kind") != "unread-doc":
             continue
         if finding.get("kind") == "broken-referenced-path":
             if should_skip_broken_path_finding(repo_root, finding):

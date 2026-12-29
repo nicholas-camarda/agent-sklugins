@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .files import DOC_SUFFIXES, is_public_doc, iter_files, read_text, relative
+from .files import DOC_SUFFIXES, iter_files, public_doc_surfaces, read_text, relative
 
 
 def inventory_docs(root: Path) -> dict[str, Any]:
@@ -32,7 +32,7 @@ def inventory_docs(root: Path) -> dict[str, Any]:
     return {
         "repo_root": str(root),
         "doc_surfaces": doc_surfaces,
-        "public_doc_surfaces": [rel for rel in doc_surfaces if is_public_doc(rel)],
+        "public_doc_surfaces": public_doc_surfaces(root),
         "source_truth_candidates": source_truth,
         "analysis_registry_review": registry_review,
     }

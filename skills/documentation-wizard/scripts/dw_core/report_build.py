@@ -9,6 +9,7 @@ from .report_findings import broken_path_findings, registry_findings
 from .report_findings_cli import cli_flag_findings
 from .report_findings_config import config_key_findings
 from .report_inventory import documented_tokens, inventory_docs
+from .unread_docs import find_unread_docs
 
 
 def build_report(root: Path) -> dict[str, Any]:
@@ -20,7 +21,7 @@ def build_report(root: Path) -> dict[str, Any]:
     config_keys = {item["key"]: item for item in interfaces["config_keys"]}
     registry_review = inventory.get("analysis_registry_review") or {}
 
-    findings: list[dict[str, Any]] = []
+    findings: list[dict[str, Any]] = find_unread_docs(root)
     findings.extend(registry_findings(registry_review))
     findings.extend(cli_flag_findings(docs, cli_flags))
     findings.extend(config_key_findings(docs, config_keys))
