@@ -28,7 +28,7 @@ def read_text(path: Path) -> str:
 
 # A path starts a word, so "and/or" and URLs do not count. An absolute path needs two parts, so a slash
 # command such as /research-partner does not count. It may hold spaces and ends at , ; ` or a quote.
-DECLARED_PATH_RE = re.compile(r"(?<![\w.~/:-])(?:~/|/[^\s/,;`\"']+/)[^,;`\"']*")
+DECLARED_PATH_RE = re.compile(r"(?<![\w.~/-])(?:~/|/[^\s/,;`\"']+/)[^,;`\"']*")
 
 
 def parse_declared_path(line: str) -> Path | None:

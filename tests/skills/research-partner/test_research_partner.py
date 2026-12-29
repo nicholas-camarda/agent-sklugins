@@ -55,12 +55,14 @@ class ResearchPartnerLocalTests(unittest.TestCase):
                 f"- See {vault} for the records.\n"
                 f"- Gone: {tmpdir}/Project Vault/Research/gone and more words\n"
                 "- Use train and/or test data; run /research-partner first.\n"
-                "- Docs: https://example.org/a/b\n",
+                "- Docs: https://example.org/a/b\n"
+                "runtime_home:/srv/absent/runtime\n",
                 encoding="utf-8",
             )
             report = RESEARCH_PARTNER.inventory_repo(repo)
         missing = [f["title"] for f in report["findings"] if f["title"].startswith("Declared path missing")]
-        self.assertEqual(missing, [f"Declared path missing: {tmpdir}/Project Vault/Research/gone"])
+        expected = [f"{tmpdir}/Project Vault/Research/gone", "/srv/absent/runtime"]
+        self.assertCountEqual(missing, [f"Declared path missing: {path}" for path in expected])
 
 
 if __name__ == "__main__":
