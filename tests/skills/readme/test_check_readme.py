@@ -74,7 +74,7 @@ def kinds(text: str, max_lines: int = 120) -> list[str]:
         repo = Path(tmpdir)
         (repo / "docs").mkdir()
         (repo / "docs" / "screen.png").write_bytes(b"")
-        (repo / "docs" / "methods.md").write_text("# Methods\n", encoding="utf-8")
+        (repo / "docs" / "methods.md").write_text("# Methods\n\n## Totals\n\n```sh\n# Not a heading\n```\n", encoding="utf-8")
         readme = repo / "README.md"
         readme.write_text(text, encoding="utf-8")
         return [finding.kind for finding in check_readme.check_readme(readme, max_lines)]
@@ -97,6 +97,13 @@ class CheckReadmeTests(unittest.TestCase):
             "duplicate-command": 1,  # pip install -e .
         }
         self.assertEqual({kind: found.count(kind) for kind in set(found)}, expected)
+
+    def test_anchors_for_repeated_headings_html_ids_and_linked_files(self) -> None:
+        page = "# Widget\n\nIt counts.\n\n<a id=\"Top\"></a>\n\n## Setup\n\n## Setup\n\n"
+        for target in ("#setup", "#setup-1", "#top", "docs/methods.md#totals", "docs/screen.png#x", "docs/methods.md"):
+            self.assertEqual(kinds(f"{page}[a]({target})\n"), [], target)
+        for target in ("#setup-2", "docs/methods.md#nope", "docs/methods.md#not-a-heading"):
+            self.assertEqual(kinds(f"{page}[a]({target})\n"), ["broken-anchor"], target)
 
     def test_length_budget_and_missing_opening_are_reported(self) -> None:
         self.assertIn("length", kinds(CLEAN, max_lines=10))
