@@ -832,7 +832,7 @@ class SkillRegressionTests(unittest.TestCase):
 
 
 SCRIPT_SKILLS = ["documentation-wizard", "research-partner", "workspace-governor"]
-DECISION_PATTERNS = [re.compile(rf"\\b{word}\\b") for word in ["if", "elif", "for", "while", "except", "and", "or"]]
+DECISION_PATTERNS = [re.compile(rf"\b{word}\b") for word in ["if", "elif", "for", "while", "except", "and", "or"]]
 MAX_FILE_COMPLEXITY = 18
 
 
@@ -841,6 +841,9 @@ def file_complexity(source: str) -> int:
 
 
 class ScriptQualityTests(unittest.TestCase):
+    def test_complexity_counts_whole_decision_words(self) -> None:
+        self.assertEqual(file_complexity("if a and b:\n    notify(order)\n"), 3)
+
     def test_skill_scripts_have_no_long_lines_and_bounded_complexity(self) -> None:
         for skill_name in SCRIPT_SKILLS:
             for path in sorted((SKILLS_ROOT / skill_name / "scripts").rglob("*.py")):

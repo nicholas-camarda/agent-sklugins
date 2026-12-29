@@ -43,5 +43,25 @@ class ResearchPartnerLocalTests(unittest.TestCase):
         self.assertTrue(any("does-not-exist" in title for title in titles))
         self.assertFalse(any("<skill-name>" in title for title in titles))
 
+    def test_declared_paths_with_spaces_and_prose_slashes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            vault = Path(tmpdir) / "Project Vault" / "Life Admin" / "x"
+            vault.mkdir(parents=True)
+            repo = Path(tmpdir) / "repo"
+            repo.mkdir()
+            (repo / "AGENTS.md").write_text(
+                f"- Vault: {vault}\n"
+                f"- Records live in `{vault}`, and outputs stay local.\n"
+                f"- See {vault} for the records.\n"
+                f"- Gone: {tmpdir}/Project Vault/Research/gone and more words\n"
+                "- Use train and/or test data; run /research-partner first.\n"
+                "- Docs: https://example.org/a/b\n",
+                encoding="utf-8",
+            )
+            report = RESEARCH_PARTNER.inventory_repo(repo)
+        missing = [f["title"] for f in report["findings"] if f["title"].startswith("Declared path missing")]
+        self.assertEqual(missing, [f"Declared path missing: {tmpdir}/Project Vault/Research/gone"])
+
+
 if __name__ == "__main__":
     unittest.main()
