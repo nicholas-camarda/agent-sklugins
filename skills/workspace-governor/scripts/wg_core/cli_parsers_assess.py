@@ -24,7 +24,7 @@ def add_assess_parsers(subparsers: argparse._SubParsersAction) -> None:
     )
     assess_parser.add_argument(
         "--output",
-        help="New file outside the project for the full JSON (default: system temp folder); stdout gets a summary",
+        help="New file for the full JSON, outside projects and the Vault (default: temp folder); stdout gets a summary",
     )
 
     dry_run_parser = subparsers.add_parser(

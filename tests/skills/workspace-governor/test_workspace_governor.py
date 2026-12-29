@@ -230,14 +230,19 @@ class WorkspaceGovernorLocalTests(unittest.TestCase):
         self.assertEqual([item["relative_path"] for item in direct["candidates"]], ["table.csv"])
         self.assertEqual((linked["is_link"], linked["candidates"]), (True, []))
 
-    def test_assess_output_must_be_a_new_file_outside_the_project(self) -> None:
+    def test_assess_output_must_be_a_new_file_outside_projects_and_vault(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             repo = Path(tmpdir) / "repo"
             repo.mkdir()
             kept = Path(tmpdir) / "table.csv"
             kept.write_text("a,b\n", encoding="utf-8")
-            for target in (kept, repo / "new.json", Path(tmpdir)):
-                self.assertEqual(self.run_cli("assess", "--repo", str(repo), "--output", str(target)).returncode, 1)
+            other = Path(tmpdir) / "Workspaces" / "other" / "new.json"
+            vault = Path(tmpdir) / "vault" / "new.json"
+            env = dict(os.environ, CODEX_WORKSPACES_ROOT=str(other.parents[1]), CODEX_PROJECT_VAULT_ROOT=str(vault.parent))
+            for target in (kept, repo / "new.json", Path(tmpdir), other, vault):
+                refused = self.run_cli("assess", "--repo", str(repo), "--output", str(target), env=env)
+                self.assertEqual(refused.returncode, 1, target)
+            self.assertFalse(other.exists() or vault.exists())
             self.assertEqual(kept.read_text(encoding="utf-8"), "a,b\n")
             self.assertEqual(list(repo.iterdir()), [])
             fresh = Path(tmpdir) / "fresh.json"

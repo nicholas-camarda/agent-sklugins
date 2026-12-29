@@ -26,7 +26,7 @@ The residency administrative root remains `~/Library/CloudStorage/OneDrive-Perso
 - `dry-run --repo <path>`: layout questions, documentation split and old paths only
 - `publish-preview --repo <path>`: runtime files that no rule excludes, and private paths in public docs
 
-None of them changes the project. `assess --output` accepts only a new file outside the project. There is no command that moves or publishes files.
+None of them changes the project. `assess --output` accepts only a new file outside every project and the Project Vault. There is no command that moves or publishes files.
 
 ## Dual-Doc Contract
 

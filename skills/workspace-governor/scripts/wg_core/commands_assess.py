@@ -8,7 +8,9 @@ from typing import Any
 from .commands_dry_run import dry_run
 from .git_io import refuse_overwrite, write_json
 from .paths import normalized_project_slug, now_stamp
+from .paths_topology import main_checkout
 from .publish_report import build_publish_report
+from .roots import PROJECT_VAULT_ROOT, WORKSPACES_ROOT
 
 SUMMARY_ITEMS = 10
 
@@ -81,8 +83,9 @@ def assess_command(args: argparse.Namespace) -> dict[str, Any]:
     output = Path(args.output).expanduser().resolve() if args.output else default_assess_path(repo_root)
     if args.output:
         refuse_overwrite(output)
-        if output.is_relative_to(repo_root):
-            raise ValueError(f"Output must be outside the project: {output}")
+        protected = (repo_root, main_checkout(repo_root), WORKSPACES_ROOT, PROJECT_VAULT_ROOT)
+        if any(output.is_relative_to(folder.resolve()) for folder in protected):
+            raise ValueError(f"Output must be outside every project and the Project Vault: {output}")
     payload = assess(args)
     write_json(output, payload)
     dry_run_report = payload["dry_run"]
