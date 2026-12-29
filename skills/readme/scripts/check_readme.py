@@ -34,6 +34,7 @@ WORKING_NOTES = re.compile(
     r"\b(?:HANDOFF|TASKS|TODO|NOTES|AGENTS|CLAUDE)\.md\b|docs/superpowers|openspec", re.IGNORECASE
 )
 MD_LINK = re.compile(r"\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
+HTML_ANCHOR = re.compile(r"<[a-z][^>]*?\s(?:id|name)=[\"']([^\"']+)[\"']", re.IGNORECASE)
 HTML_SRC = re.compile(r"<(?:img|a)\b[^>]*?(?:src|href)=[\"']([^\"']+)[\"']", re.IGNORECASE)
 FENCE = re.compile(r"^\s*(```+|~~~+)\s*([A-Za-z0-9_+-]*)")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
@@ -73,6 +74,25 @@ def heading_slug(title: str) -> str:
     return re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-")
 
 
+def anchors(rows: list[tuple[int, str, str | None]]) -> set[str]:
+    """Return the anchors a Markdown file offers: headings, numbered when repeated, and HTML ids."""
+    found: set[str] = set()
+    for _, line, language in rows:
+        if language is not None:
+            continue
+        found.update(name.lower() for name in HTML_ANCHOR.findall(line))
+        match = HEADING.match(line)
+        if not match:
+            continue
+        slug = base = heading_slug(match.group(2))
+        repeat = 0
+        while slug in found:
+            repeat += 1
+            slug = f"{base}-{repeat}"
+        found.add(slug)
+    return found
+
+
 def is_title_case(title: str) -> bool:
     """True when every word of four or more letters after the first is capitalized."""
     words = [w for w in re.findall(r"[A-Za-z][A-Za-z'-]*", INLINE_CODE.sub("", title))[1:] if len(w) >= 4]
@@ -99,16 +119,14 @@ def check_wording(rows: list[tuple[int, str, str | None]]) -> list[Finding]:
     return findings
 
 
-def check_headings(rows: list[tuple[int, str, str | None]]) -> tuple[list[Finding], set[str]]:
-    """Flag title-case headings and a missing opening paragraph; return anchor slugs."""
+def check_headings(rows: list[tuple[int, str, str | None]]) -> list[Finding]:
+    """Flag title-case headings and a missing opening paragraph."""
     findings = []
-    slugs: set[str] = set()
     headings = []
     for number, line, language in rows:
         match = HEADING.match(line) if language is None else None
         if match:
             headings.append((number, len(match.group(1)), match.group(2)))
-            slugs.add(heading_slug(match.group(2)))
     for number, level, title in headings:
         if level > 1 and is_title_case(title):
             findings.append(Finding(number, "heading-case", f'use sentence case: "{title}"'))
@@ -118,12 +136,13 @@ def check_headings(rows: list[tuple[int, str, str | None]]) -> tuple[list[Findin
         between = [text for n, text, lang in rows if headings[0][0] < n < headings[1][0] and lang is None]
         if not any(t.strip() and not t.lstrip().startswith(("[!", "!", "<")) for t in between):
             findings.append(Finding(headings[0][0], "structure", "no opening paragraph under the title"))
-    return findings, slugs
+    return findings
 
 
-def check_links(rows: list[tuple[int, str, str | None]], readme: Path, slugs: set[str]) -> list[Finding]:
-    """Flag relative links and in-page anchors that do not resolve."""
+def check_links(rows: list[tuple[int, str, str | None]], readme: Path) -> list[Finding]:
+    """Flag relative links, and anchors in this or a linked Markdown file, that do not resolve."""
     findings = []
+    slugs = anchors(rows)
     for number, line, language in rows:
         if language is not None:
             continue
@@ -135,8 +154,13 @@ def check_links(rows: list[tuple[int, str, str | None]], readme: Path, slugs: se
             if not path_part:
                 if anchor and anchor.lower() not in slugs:
                     findings.append(Finding(number, "broken-anchor", f"no heading for #{anchor}"))
-            elif not (readme.parent / path_part).exists():
+                continue
+            linked = readme.parent / path_part
+            if not linked.exists():
                 findings.append(Finding(number, "broken-link", f"missing file: {path_part}"))
+            elif anchor and linked.is_file() and linked.suffix.lower() == ".md":
+                if anchor.lower() not in anchors(split_lines(linked.read_text(encoding="utf-8", errors="replace"))):
+                    findings.append(Finding(number, "broken-anchor", f"no heading for #{anchor} in {path_part}"))
     return findings
 
 
@@ -164,8 +188,7 @@ def check_readme(readme: Path, max_lines: int = MAX_LINES) -> list[Finding]:
     if total > max_lines:
         message = f"{total} lines; budget is {max_lines}. Move reference material to docs/"
         findings.append(Finding(total, "length", message))
-    heading_findings, slugs = check_headings(rows)
-    findings += heading_findings + check_wording(rows) + check_links(rows, readme, slugs) + check_commands(rows)
+    findings += check_headings(rows) + check_wording(rows) + check_links(rows, readme) + check_commands(rows)
     return sorted(findings, key=lambda f: (f.line, f.kind))
 
 
