@@ -13,11 +13,11 @@ Require explicit applicable `$execute` or `/execute` and approved scope for acti
 
 ## Every invocation, including paused
 
-First relay any unanswered owner question from a worker, reviewer or lead. It is not asked until the user sees it here. Follow [operations](references/operations.md).
+First relay any unanswered owner question from a worker, reviewer or lead, as [operations](references/operations.md) describes. It is not asked until the user sees it here.
 
 Keep four numbered sections compact. Separate proposed from verified.
 
-1. **Organization.** Draw a fenced text tree from user to director to grouped leads, with shared specialists separately. See [layout example](references/chart.md) if needed. Show planned and active counts by role and total. Count each active agent once. Exclude users, group labels, idle workspaces and completed sessions. Mark unknowns.
+1. **Organization.** Draw a fenced text tree from user to director to grouped leads, with shared specialists separately. See [layout example](references/chart.md) if needed. Show planned and active counts by role and total. Count each active agent once. Exclude users, group labels, idle workspaces and completed sessions. Show each temporary job under its lead with what ends it. Mark unknowns.
 2. **Ongoing assignments.** Number table rows consistently. Show role, owner or vacancy, next outcome, model, thinking level and status. Include director and separate delivery owner. Preserve one conversation and workspace per ongoing lead plus the director's own where supported.
 3. **Shared specialists.** Continue numbering in a separate table with beneficiary, task, finish condition, model, effort and status, or state none. Explain benefit and extra usage briefly.
 4. **Provider split.** Show requested, feasible and actual counts, capacity, limits and waits. Lead caps cover leads only. Worker caps exclude the director. Apply host caps separately.

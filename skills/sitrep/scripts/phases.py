@@ -8,11 +8,14 @@ One milestone is one phase or release. Its description carries two parts:
     1. <a condition someone can check>
 
 A work issue sits in one milestone or carries the `unscheduled` label. A line such as
-`Needed for: 2, because ...` in its body names the finish condition it serves.
+`Needed for: 2, because ...` in its body names the finish condition it serves. Steps are the checkboxes in the issues of
+a phase. In a project with phases, merges from the last two weeks are listed when the issue they name never mentions
+them. Only the 50 most recently updated merged pull requests are looked at.
 
 Exit status: 0 everything read and no problems, 1 problems or unread parts listed, 2 the tracker was not read.
 """
 import argparse
+from datetime import datetime, timedelta, timezone
 import json
 import re
 import subprocess
@@ -20,6 +23,7 @@ import sys
 
 WORD_LIMIT = 250
 UNSCHEDULED = "unscheduled"
+MERGE_DAYS = 14
 FINISHED_COLUMNS = {"done", "closed", "complete", "completed"}
 TASK = re.compile(r"(?m)^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]")
 FENCE = re.compile(r"(?ms)^[ \t]*(```|~~~)[^`\n]*\n.*?^[ \t]*\1[^\n]*$")
@@ -32,6 +36,11 @@ issues(first:100,after:$after,states:[OPEN,CLOSED]){pageInfo{hasNextPage endCurs
 nodes{number title state stateReason isPinned body milestone{number} labels(first:50){totalCount nodes{name}}
 blockedBy(first:50){totalCount nodes{number state repository{nameWithOwner}}} %s}}}}"""
 BOARDS = "projectsV2(first:20){totalCount nodes{number title closed}}"
+MERGES = """query($owner:String!,$name:String!){repository(owner:$owner,name:$name){
+pullRequests(first:50,states:MERGED,orderBy:{field:UPDATED_AT,direction:DESC}){nodes{number title body mergedAt
+closingIssuesReferences(first:1){totalCount}
+timelineItems(itemTypes:[CROSS_REFERENCED_EVENT],first:100){totalCount:filteredCount nodes{...on CrossReferencedEvent{
+source{...on Issue{number repository{nameWithOwner}}}}}}}}}}"""
 COLUMNS = """projectItems(first:20,includeArchived:false){totalCount nodes{project{number}
 fieldValueByName(name:"Status"){...on ProjectV2ItemFieldSingleSelectValue{name}}}}"""
 
@@ -157,6 +166,12 @@ def serves(issue):
     return sorted(found)
 
 
+def steps(issues):
+    """(finished, all) checkboxes in these issues, leaving out decisions for the owner."""
+    boxes = [box for issue in issues for box in TASK.findall(outside_decisions(plain(issue["body"])))]
+    return sum("[ ]" not in box for box in boxes), len(boxes)
+
+
 def summarize(phase, issues, by_number):
     mine = [i for i in issues if i["phase"] == phase["number"]]
     dropped = [i for i in mine if i["state"] == "CLOSED" and i["stateReason"] in ("NOT_PLANNED", "DUPLICATE")]
@@ -170,6 +185,7 @@ def summarize(phase, issues, by_number):
     return dict(
         phase, issues=mine, open=still_open, dropped=len(dropped), total=len(mine) - len(dropped),
         completed=len(mine) - len(dropped) - len(still_open), status=status, waits_on=waits_on,
+        steps=steps(i for i in mine if i not in dropped),
         blocked=[i for i in still_open if any(b["state"] == "OPEN" for b in i["blockers"])],
     )
 
@@ -251,6 +267,18 @@ def board_problems(issues, boards):
     return [f"{label}: {numbers(found)}" for label, found in groups.items() if found]
 
 
+def merge_problems(merges, issues, roadmap):
+    """Recent merges missing from the work issues they name, or from every work issue if they name none."""
+    since = datetime.now(timezone.utc) - timedelta(days=MERGE_DAYS)
+    work, lost = {i["number"] for i in issues} - {roadmap and roadmap["number"]}, []
+    for merge in merges:
+        named = merge["named"] & work
+        if merge["merged"] >= since and not merge["closes"] and not merge["recorded"] & (named or work):
+            home = f" (belongs on {', '.join(f'#{n}' for n in sorted(named))})" if named else ""
+            lost.append(f"#{merge['number']}{home}")
+    return [f"Merged but not recorded on its work issue: {', '.join(lost)}"] if lost else []
+
+
 def roadmap_check(issues, has_phases):
     """(roadmap issue or None, problems). One pinned work issue may serve a project without phases."""
     live = [i for i in issues if i["state"] == "OPEN"]
@@ -293,6 +321,7 @@ def assess(data):
     for phase in phases:
         problems += phase_problems(phase)
     problems += order_problems(phases, issues, by_number) + board_problems(issues, data["boards"])
+    problems += merge_problems(data["merges"], issues, roadmap)
     parked = [i for i in issues if i["state"] == "OPEN" and i["phase"] is None and UNSCHEDULED in i["labels"]]
     return dict(repo=data["repo"], phases=phases, roadmap=roadmap, problems=problems, notes=data["notes"],
                 unscheduled=parked, loose=loose)
@@ -339,6 +368,20 @@ def shape(node, repo):
     )
 
 
+def fetch_merges(repo):
+    owner, _, name = repo.partition("/")
+    found = []
+    for node in ask(MERGES, owner=owner, name=name)["pullRequests"]["nodes"]:
+        sources = [e.get("source") or {} for e in whole(node["timelineItems"], f"links to #{node['number']}")]
+        found.append(dict(
+            number=node["number"], closes=node["closingIssuesReferences"]["totalCount"],
+            merged=datetime.fromisoformat(node["mergedAt"].replace("Z", "+00:00")),
+            named={int(n) for n in re.findall(r"(?<![\w/])#(\d+)\b", f"{node['title']} {plain(node['body'])}")},
+            recorded={s["number"] for s in sources if s and s["repository"]["nameWithOwner"].lower() == repo.lower()},
+        ))
+    return found
+
+
 def fetch(repo):
     owner, _, name = repo.partition("/")
     query, notes, cursor, issues = QUERY % (BOARDS, COLUMNS), [], {}, []
@@ -357,7 +400,8 @@ def fetch(repo):
         cursor = {"after": page["issues"]["pageInfo"]["endCursor"]}
     boards = [b for b in whole(page["projectsV2"], "boards") if not b["closed"]] if "projectsV2" in page else []
     milestones = whole(page["milestones"], "milestones")
-    return dict(repo=repo, milestones=milestones, issues=issues, boards=boards, notes=notes)
+    merges = fetch_merges(repo) if any(m["state"] == "OPEN" for m in milestones) else []
+    return dict(repo=repo, milestones=milestones, issues=issues, boards=boards, notes=notes, merges=merges)
 
 
 # --- Output -------------------------------------------------------------------------------------
@@ -372,6 +416,8 @@ def render(result):
         extra += [f"{len(p['blocked'])} blocked"] if p["blocked"] else []
         extra += [f"starts after {', '.join(p['waits_on'])}"] if p["status"] == "waiting" else []
         count = f"{p['completed']}/{p['total']} closed"
+        if p["state"] == "OPEN" and p["steps"][1]:
+            extra.insert(0, "{}/{} steps".format(*p["steps"]))
         extra += ["order not stated"] if p["status"] == "unordered" else []
         lines.append(f"{marks[p['status']]} {position} {p['title']:<{width}}  {'  '.join([count, *extra])}")
     if not phases:

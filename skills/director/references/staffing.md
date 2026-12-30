@@ -1,6 +1,6 @@
 # Assign agents
 
-Reconnect to verified owners first. Respect approved scope, duration, deadlines, provider access and included capacity. Keep lead and worker limits distinct through planning and handoff. Staff ready independent work only.
+Reconnect to verified owners first. Respect approved scope, duration, deadlines, provider access and included capacity. Keep lead and worker limits distinct through planning and handoff. Staff ready independent work only. Give a short job to the lead who owns that area. If that lead is busy and the job is ready, propose a helper under them, never another lead.
 
 ## Provider choice
 
