@@ -9,7 +9,7 @@ For new delegation with multiple eligible providers and no known split, show the
 ## Automatic allocation
 
 - Target concurrent delegated headcount across leads, reviewers and helpers. Exclude the director. Preserve active owners and review independence. Count fixed agents once toward their provider minimum. Never create work to meet a target.
-- Reserve Codex for science, research implementation, scientific review and project restrictions. Split mixed work or keep it on Codex. Either eligible provider can handle ordinary work.
+- Check provider eligibility for the entire assignment, including reviews. Count a required provider as fixed before applying the split. If no provider can cover a mixed task, separate the parts or hold it. Preserve access limits and independent review.
 - At staffing changes run `python3 <director>/scripts/split.py --claude-share 3/4 --total 7 --codex-only 2 --claude-only 0` with actual values. This gives five Claude and two Codex. Rounding ties favor Codex. Explain deviations. Rebalance at natural boundaries.
 - Choose supported model and thinking level by task before presenting, after selection, on task changes and before dispatch. Honor prescribed settings. Otherwise use low for mechanical checks, medium for routine work and bounded reviews, high for ambiguous or consequential work. Explain exceptions briefly.
 
