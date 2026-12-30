@@ -24,9 +24,16 @@ if pages.get("scope_error") and "projectsV2" in query:
     sys.exit("gh: Your token has not been granted the required scopes: read:project")
 if pages.get("error"):
     sys.exit(pages["error"])
+if pages.get("raw"):
+    print(pages["raw"]); sys.exit()
 after = next((a[6:] for a in sys.argv if a.startswith("after=")), "0")
 print(json.dumps({{"data": {{"repository": pages["pages"][int(after)]}}}}))
 """
+
+
+def listed(items):
+    nodes = list(items)
+    return dict(totalCount=len(nodes), nodes=nodes)
 
 
 def milestone(number, title, after="none", state="OPEN", description=None):
@@ -41,9 +48,9 @@ def issue(number, phase=None, state="OPEN", reason=None, title="Work", body="Nee
     items = [{"project": {"number": 1}, "fieldValueByName": {"name": column}}] if column else []
     return dict(
         number=number, title=title, state=state, stateReason=reason, isPinned=pinned, body=body,
-        milestone=phase and {"number": phase}, labels={"nodes": [{"name": n} for n in labels]},
-        blockedBy={"nodes": [dict(number=n, state=s, repository={"nameWithOwner": r}) for n, s, r in blockers]},
-        projectItems={"nodes": items},
+        milestone=phase and {"number": phase}, labels=listed({"name": n} for n in labels),
+        blockedBy=listed(dict(number=n, state=s, repository={"nameWithOwner": r}) for n, s, r in blockers),
+        projectItems=listed(items),
     )
 
 
@@ -62,7 +69,7 @@ class Tracker(unittest.TestCase):
         served = [
             dict(
                 milestones=dict(totalCount=len(milestones), nodes=list(milestones)),
-                projectsV2={"nodes": list(boards)},
+                projectsV2=listed(boards),
                 issues=dict(nodes=list(issues)[n * size:(n + 1) * size],
                             pageInfo=dict(hasNextPage=n + 1 < pages, endCursor=str(n + 1))),
             ) for n in range(pages)
@@ -133,6 +140,9 @@ class Tracker(unittest.TestCase):
             return self.problems([milestone(1, "Beta")], [ROADMAP] + [issue(n, 1, body=b) for n, b in enumerate(bodies, 2)])
         self.assertEqual(found("**Needed for:** 1, because 2 screens crash", "Needed for: condition 2"), [])
         self.assertEqual(found("Needed for: 1"), ["Beta: no issue covers finish condition 2"])
+        closed = [ROADMAP, issue(2, 1, body="Needed for: 1"), issue(3, 1, "CLOSED", body="Old work")]
+        self.assertEqual(self.problems([milestone(1, "Beta")], closed),
+                         ["Beta: no issue covers finish condition 2, unless closed work does without saying so: #3"])
         self.assertIn("does not exist: #2", found("Needed for: 1, 2 and 9")[0])
         self.assertIn("cannot be checked: #3", found("Needed for: 1", "Needed for 2 people")[0])
 
@@ -143,6 +153,9 @@ class Tracker(unittest.TestCase):
     def test_order_errors_are_reported_without_hanging(self):
         loop = self.problems([milestone(1, "A", "B"), milestone(2, "B", "A")], [ROADMAP, issue(2, 1), issue(3, 2)])
         self.assertIn("These phases wait on each other: A, B", loop)
+        after = self.problems([milestone(1, "A", "B"), milestone(2, "B", "A"), milestone(3, "C", "A")],
+                              [ROADMAP, issue(2, 1), issue(3, 2), issue(4, 3)])
+        self.assertIn("These phases wait on each other: A, B", after)
         missing = self.problems([milestone(1, "A", "Z")], [ROADMAP, issue(2, 1)])
         self.assertEqual(missing, ["A comes after a milestone that does not exist: Z"])
         comma = [milestone(1, "Fix, then ship", state="CLOSED"), milestone(2, "B", "Fix, then ship")]
@@ -163,6 +176,7 @@ class Tracker(unittest.TestCase):
     def test_small_or_finished_projects_need_no_phases(self):
         self.assertEqual(self.problems([], [issue(1), issue(2, state="CLOSED")]), [])
         self.assertEqual(self.problems(), [])
+        self.assertIn("No pinned roadmap issue", self.problems([milestone(1, "Beta")], [issue(2, 1, pinned=True), issue(3, 1)]))
         self.assertEqual(self.problems([], [ROADMAP, issue(2), issue(3)]), ["No phases recorded for 2 open issues"])
 
     def test_unread_is_never_reported_as_clean(self):
@@ -170,8 +184,29 @@ class Tracker(unittest.TestCase):
         self.assertEqual((proc.returncode, proc.stdout), (2, ""))
         self.assertIn("Tracker not read", proc.stderr)
         proc = self.run_script([milestone(1, "Beta")], [ROADMAP, issue(2, 1)], scope_error=True)
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertIn("Note: Project boards were not checked", proc.stdout)
+        self.assertEqual(proc.returncode, 1, "a partial read must not look clean")
+        self.assertIn("Not checked: project boards", proc.stdout)
+
+    def test_cut_short_or_odd_answers_are_not_read(self):
+        def cut(field):
+            entry = issue(2, 1)
+            entry[field] = dict(totalCount=51, nodes=entry[field]["nodes"])
+            return dict(milestones=[milestone(1, "Beta")], issues=[ROADMAP, entry])
+        partial = json.dumps(dict(data=dict(repository=None), errors=[dict(message="timeout")]))
+        cases = [cut("labels"), cut("blockedBy"), cut("projectItems"), dict(issues=[ROADMAP, None]),
+                 dict(raw="<html>"), dict(raw=partial), dict(raw="{}")]
+        for case in cases:
+            proc = self.run_script(**case)
+            self.assertEqual((proc.returncode, proc.stdout), (2, ""), case)
+            self.assertIn("Tracker not read", proc.stderr)
+            self.assertNotIn("Traceback", proc.stderr)
+
+    def test_windows_line_endings_read_the_same(self):
+        windows = GOOD.format("none").replace("\n", "\r\n")
+        work = issue(2, 1, body="Why.\r\n\r\nNeeded for: 1, 2, and 3\r\n")
+        found = self.problems([milestone(1, "Beta", description=windows)], [ROADMAP, work])
+        self.assertEqual(found, ["Beta: `Needed for` names a condition that does not exist: #2"])
+        self.assertEqual(phases.serves(dict(body="Needed for: 1-3")), [1, 2, 3])
 
 
 class RoadmapText(unittest.TestCase):
@@ -181,11 +216,14 @@ class RoadmapText(unittest.TestCase):
         self.assertIn("251 words", phases.roadmap_problems(links + "more")[0])
         self.assertIn("1 task", phases.roadmap_problems("## Now\n- [ ] Fix it")[0])
         self.assertIn("(Status log)", phases.roadmap_problems("## Status log\nMerged.")[0])
-        self.assertEqual(phases.roadmap_problems("## Login screen\nLogs in."), [])
+        self.assertIn("(Log)", phases.roadmap_problems("**Log**\nMerged.")[0])
+        self.assertEqual(phases.roadmap_problems("## Login screen\n## Log in flow\n```\n# log\n- [ ] x\n```"), [])
 
     def test_decision_checkboxes_are_allowed_only_in_their_section(self):
         body = "## Decisions needed\n- [ ] Name\n### Later\n- [ ] Colour\n"
         self.assertEqual(phases.roadmap_problems(body), [])
+        self.assertEqual(phases.roadmap_problems("**Decisions needed**\r\n- [ ] Name"), [])
+        self.assertIn("1 task", phases.roadmap_problems("**Decisions needed**\n- [ ] Name\n**Now**\n- [ ] Fix"[:-1])[0])
         self.assertIn("1 task", phases.roadmap_problems(body + "## Now\n- [ ] Fix it")[0])
 
     def test_an_oversized_roadmap_can_shrink_but_not_grow(self):

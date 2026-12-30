@@ -10,7 +10,7 @@ One milestone is one phase or release. Its description carries two parts:
 A work issue sits in one milestone or carries the `unscheduled` label. A line such as
 `Needed for: 2, because ...` in its body names the finish condition it serves.
 
-Exit status: 0 no problems, 1 problems listed, 2 the tracker could not be read.
+Exit status: 0 everything read and no problems, 1 problems or unread parts listed, 2 the tracker was not read.
 """
 import argparse
 import json
@@ -22,17 +22,17 @@ WORD_LIMIT = 250
 UNSCHEDULED = "unscheduled"
 FINISHED_COLUMNS = {"done", "closed", "complete", "completed"}
 TASK = re.compile(r"(?m)^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]")
-HEADING = re.compile(r"(?m)^#{1,6}\s+(.+?)\s*#*$")
+FENCE = re.compile(r"(?ms)^\s*(```|~~~).*?^\s*\1[^\n]*$")
 MARKS = r"[ \t>#*_-]*"  # Markdown that may surround a field name
-HISTORY = re.compile(r"(?i)^(?:\w+\s+)?(?:log|history|changelog)\b")
+HISTORY = re.compile(r"(?i)^(?:\w+\s+)?(?:log|history|changelog)(?:\s*[^\w\s].*)?$")
 QUERY = """query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){
 milestones(first:100){totalCount nodes{number title state description closedAt}}
 %s
 issues(first:100,after:$after,states:[OPEN,CLOSED]){pageInfo{hasNextPage endCursor}
-nodes{number title state stateReason isPinned body milestone{number} labels(first:50){nodes{name}}
-blockedBy(first:50){nodes{number state repository{nameWithOwner}}} %s}}}}"""
-BOARDS = "projectsV2(first:20){nodes{number title closed}}"
-COLUMNS = """projectItems(first:20,includeArchived:false){nodes{project{number}
+nodes{number title state stateReason isPinned body milestone{number} labels(first:50){totalCount nodes{name}}
+blockedBy(first:50){totalCount nodes{number state repository{nameWithOwner}}} %s}}}}"""
+BOARDS = "projectsV2(first:20){totalCount nodes{number title closed}}"
+COLUMNS = """projectItems(first:20,includeArchived:false){totalCount nodes{project{number}
 fieldValueByName(name:"Status"){...on ProjectV2ItemFieldSingleSelectValue{name}}}}"""
 
 
@@ -42,15 +42,30 @@ class Unreadable(Exception):
 
 # --- Roadmap text -------------------------------------------------------------------------------
 
-def outside_decisions(body):
-    """The body without its `Decisions needed` section, where checkboxes are allowed."""
+def plain(text):
+    """Unix line endings, without comments or code blocks. GitHub's editor saves Windows line endings."""
+    text = (text or "").replace("\r\n", "\n")
+    return FENCE.sub("", re.sub(r"<!--.*?-->", "", text, flags=re.S))
+
+
+def heading(line):
+    """(level, title) of a Markdown heading or a line that is only bold text, else None."""
+    match = re.match(r"(#{1,6})\s+(.+?)\s*#*$", line)
+    if match:
+        return len(match[1]), match[2].strip("* ")
+    match = re.fullmatch(r"\s*\*\*([^*]+)\*\*:?\s*", line)
+    return (7, match[1].strip(": ")) if match else None
+
+
+def outside_decisions(text):
+    """The text without its `Decisions needed` section, where checkboxes are allowed."""
     keep, level = [], 0
-    for line in body.splitlines():
-        match = re.match(r"(#{1,6})\s+(.*)", line)
-        if match and level and len(match[1]) <= level:
+    for line in text.splitlines():
+        found = heading(line)
+        if found and level and found[0] <= level:
             level = 0
-        if match and match[2].lower().startswith("decisions needed"):
-            level = len(match[1])
+        if found and found[1].lower().startswith("decisions needed"):
+            level = found[0]
         if not level:
             keep.append(line)
     return "\n".join(keep)
@@ -58,10 +73,11 @@ def outside_decisions(body):
 
 def measure(body):
     """Words, task checkboxes and history headings. Link targets are not words."""
-    text = re.sub(r"<!--.*?-->", "", body, flags=re.S)
+    text = plain(body)
     prose = re.sub(r"\]\([^)]*\)", "]", text)
     words = sum(any(c.isalnum() for c in word) for word in TASK.sub("", prose).split())
-    history = [h for h in HEADING.findall(text) if HISTORY.match(h)]
+    titles = [found[1] for found in map(heading, text.splitlines()) if found]
+    history = [title for title in titles if HISTORY.match(title)]
     return words, len(TASK.findall(outside_decisions(text))), history
 
 
@@ -83,7 +99,7 @@ def roadmap_problems(body, previous=""):
 
 def read_phase(milestone):
     """Add the stated predecessors and finish conditions. `after` is None when unstated."""
-    text = milestone.get("description") or ""
+    text = plain(milestone["description"])
     after = re.search(rf"(?im)^{MARKS}after{MARKS}:{MARKS}(\S.*?)\s*$", text)
     finish = re.split(rf"(?im)^{MARKS}finish when{MARKS}:?{MARKS}$", text, maxsplit=1)
     conditions = []
@@ -114,7 +130,8 @@ def in_order(phases):
         done = {p["number"] for p in placed}
         ready = next((p for p in waiting if set(p["parents"]) <= done), None)
         if ready is None:
-            return placed + waiting, waiting
+            by_number = {p["number"]: p for p in phases}
+            return placed + waiting, [p for p in waiting if p["number"] in ancestors(p["number"], by_number)]
         waiting.remove(ready)
         placed.append(ready)
     return placed, []
@@ -132,9 +149,12 @@ def ancestors(number, by_number):
 
 def serves(issue):
     """Finish-condition numbers named by the issue's `Needed for:` line."""
-    pattern = rf"(?im)^{MARKS}needed for{MARKS}:{MARKS}(?:conditions? )?(\d+(?:\s*(?:,|and)\s*\d+)*)"
-    line = re.search(pattern, issue["body"] or "")
-    return [int(n) for n in re.findall(r"\d+", line[1])] if line else []
+    pattern = rf"(?im)^{MARKS}needed for{MARKS}:{MARKS}(?:conditions? )?(\d+(?:\s*(?:,\s*and|,|and|&|[-–])\s*\d+)*)"
+    line = re.search(pattern, plain(issue["body"]))
+    found = set()
+    for first, last in re.findall(r"(\d+)(?:\s*[-–]\s*(\d+))?", line[1]) if line else []:
+        found.update(range(int(first), min(int(last or first), int(first) + 50) + 1))
+    return sorted(found)
 
 
 def summarize(phase, issues, by_number):
@@ -187,8 +207,10 @@ def fit_problems(phase):
         found.append(f"{title}: `Needed for` names a condition that does not exist: {numbers(wrong)}")
     kept = [i for i in phase["issues"] if i["state"] == "OPEN" or i["stateReason"] not in ("NOT_PLANNED", "DUPLICATE")]
     bare = sorted(known - {n for i in kept for n in serves(i)})
-    if phase["total"] and all(serves(i) for i in kept) and bare:
-        found.append(f"{title}: no issue covers finish condition {', '.join(map(str, bare))}")
+    silent = [i for i in kept if not serves(i)]
+    if kept and bare and not unstated:
+        gap = f"{title}: no issue covers finish condition {', '.join(map(str, bare))}"
+        found.append(gap + (f", unless closed work does without saying so: {numbers(silent)}" if silent else ""))
     return found
 
 
@@ -229,8 +251,8 @@ def board_problems(issues, boards):
     return [f"{label}: {numbers(found)}" for label, found in groups.items() if found]
 
 
-def roadmap_check(issues):
-    """(roadmap issue or None, problems). One pinned work issue may serve a small project."""
+def roadmap_check(issues, has_phases):
+    """(roadmap issue or None, problems). One pinned work issue may serve a project without phases."""
     live = [i for i in issues if i["state"] == "OPEN"]
     pinned = [i for i in live if i["isPinned"]]
     named = [i for i in pinned if "roadmap" in i["title"].lower()]
@@ -238,7 +260,7 @@ def roadmap_check(issues):
         return None, [f"More than one pinned roadmap: {numbers(named)}"]
     if named:
         return named[0], [f"Roadmap #{named[0]['number']}: {p}" for p in roadmap_problems(named[0]["body"] or "")]
-    return None, ["No pinned roadmap issue"] if len(live) > 1 and not pinned else []
+    return None, ["No pinned roadmap issue"] if len(live) > 1 and (has_phases or not pinned) else []
 
 
 def assess(data):
@@ -251,7 +273,7 @@ def assess(data):
     phases, loop = in_order(phases)
     by_number = {p["number"]: p for p in phases}
     phases = [summarize(p, issues, by_number) for p in phases]
-    roadmap, problems = roadmap_check(issues)
+    roadmap, problems = roadmap_check(issues, bool(phases))
     if loop:
         problems.append("These phases wait on each other: " + ", ".join(p["title"] for p in loop))
     loose = [
@@ -288,22 +310,30 @@ def ask(query, **variables):
         raise Unreadable(f"GitHub could not be reached: {type(error).__name__}") from None
     if proc.returncode:
         raise Unreadable(proc.stderr.strip() or "GitHub returned an error")
-    repo = json.loads(proc.stdout)["data"]["repository"]
-    if repo is None:
-        raise Unreadable("repository not found")
-    return repo
+    reply = json.loads(proc.stdout)
+    if reply.get("errors") or not reply["data"]["repository"]:
+        raise Unreadable("GitHub returned an incomplete answer")
+    return reply["data"]["repository"]
+
+
+def whole(connection, what):
+    """The items of a GitHub list. A list cut short must never look complete."""
+    nodes = connection["nodes"]
+    if connection["totalCount"] > len(nodes) or None in nodes:
+        raise Unreadable(f"GitHub returned only part of the {what}")
+    return nodes
 
 
 def shape(node, repo):
-    items = [n for n in node.get("projectItems", {}).get("nodes", []) if n]
+    items = whole(node["projectItems"], f"boards of #{node['number']}") if "projectItems" in node else []
     blockers = [
         dict(number=b["number"], state=b["state"], local=b["repository"]["nameWithOwner"].lower() == repo.lower())
-        for b in node["blockedBy"]["nodes"] if b
+        for b in whole(node["blockedBy"], f"blockers of #{node['number']}")
     ]
     return dict(
         {k: node[k] for k in ("number", "title", "state", "stateReason", "isPinned", "body")},
         phase=node["milestone"] and node["milestone"]["number"], blockers=blockers,
-        labels=[n["name"].lower() for n in node["labels"]["nodes"]],
+        labels=[n["name"].lower() for n in whole(node["labels"], f"labels of #{node['number']}")],
         boards=[n["project"]["number"] for n in items],
         columns=[n["fieldValueByName"]["name"] for n in items if n.get("fieldValueByName")],
     )
@@ -318,17 +348,16 @@ def fetch(repo):
         except Unreadable as error:
             if notes or "scope" not in str(error).lower():
                 raise
-            notes.append("Project boards were not checked: this GitHub login lacks permission to read them")
+            notes.append("project boards, because this GitHub login lacks permission to read them")
             query = QUERY % ("", "")
             continue
         issues += [shape(node, repo) for node in page["issues"]["nodes"]]
         if not page["issues"]["pageInfo"]["hasNextPage"]:
             break
         cursor = {"after": page["issues"]["pageInfo"]["endCursor"]}
-    if page["milestones"]["totalCount"] > 100:
-        raise Unreadable("more than 100 milestones")
-    boards = [b for b in page.get("projectsV2", {}).get("nodes", []) if b and not b["closed"]]
-    return dict(repo=repo, milestones=page["milestones"]["nodes"], issues=issues, boards=boards, notes=notes)
+    boards = [b for b in whole(page["projectsV2"], "boards") if not b["closed"]] if "projectsV2" in page else []
+        kind = type(error).__name__
+        print(f"Tracker not read: GitHub's answer had an unexpected form ({kind})", file=sys.stderr)
 
 
 # --- Output -------------------------------------------------------------------------------------
@@ -350,7 +379,7 @@ def render(result):
     if result["unscheduled"]:
         lines.append(f"  Unscheduled: {numbers(result['unscheduled'])}")
     lines += ["", f"Problems: {len(result['problems'])}"] + [f"- {p}" for p in result["problems"]]
-    return "\n".join(lines + [f"Note: {n}" for n in result["notes"]])
+    return "\n".join(lines + [f"Not checked: {n}" for n in result["notes"]])
 
 
 def main():
@@ -365,8 +394,11 @@ def main():
     except Unreadable as error:
         print(f"Tracker not read: {error}", file=sys.stderr)
         return 2
+    except (AttributeError, KeyError, TypeError, ValueError) as error:
+        print(f"Tracker not read: GitHub's answer had an unexpected form ({type(error).__name__})", file=sys.stderr)
+        return 2
     print(json.dumps(result, indent=1) if args.json else render(result))
-    return 1 if result["problems"] else 0
+    return 1 if result["problems"] or result["notes"] else 0
 
 
 if __name__ == "__main__":

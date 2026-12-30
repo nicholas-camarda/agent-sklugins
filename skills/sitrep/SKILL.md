@@ -15,7 +15,7 @@ For a GitHub project, run `python3 <sitrep>/scripts/phases.py --repo OWNER/REPO`
 - A closed issue is not proof. Check the finish conditions of the current phase and any phase you call done against evidence. Keep merged, tested and in use separate.
 - Report counts. Never turn them into an overall percentage or a date.
 - Summarize the listed problems in plain words and say how they limit the picture, for example “5 issues have no phase, so these counts are incomplete”. Offer the fix. Do not make it.
-- If no phases are recorded, say so and use the roadmap's own headings. Never invent phases. If the script reports that the tracker was not read, say progress is unknown.
+- If no phases are recorded, say so and use the roadmap's own headings. Never invent phases. If the script reports that the tracker was not read, say progress is unknown. If it lists something as not checked, say the picture is partial.
 
 For another tracker, give the same view from its own phases.
 
