@@ -1,4 +1,5 @@
 """Run the phase checker on invented trackers served by a stand-in for `gh`."""
+from datetime import datetime, timedelta, timezone
 import importlib.util
 import json
 import os
@@ -20,6 +21,8 @@ import json, os, sys
 log = open(os.environ["GH_LOG"], "a"); log.write(json.dumps(sys.argv[1:]) + "\\n")
 pages = json.load(open(os.environ["GH_PAGES"]))
 query = next(a for a in sys.argv if a.startswith("query="))
+if "pullRequests" in query:
+    print(json.dumps({{"data": {{"repository": {{"pullRequests": {{"nodes": pages["merges"]}}}}}}}})); sys.exit()
 if pages.get("scope_error") and "projectsV2" in query:
     sys.exit("gh: Your token has not been granted the required scopes: read:project")
 if pages.get("error"):
@@ -34,6 +37,14 @@ print(json.dumps({{"data": {{"repository": pages["pages"][int(after)]}}}}))
 def listed(items):
     nodes = list(items)
     return dict(totalCount=len(nodes), nodes=nodes)
+
+
+def merge(number, text="", recorded=(), closes=0, days=1, cut=False):
+    links = listed({"source": {"number": n, "repository": {"nameWithOwner": r}}} if n else {"source": {}} for n, r in recorded)
+    links["totalCount"] += cut
+    when = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return dict(number=number, title="Change", body=text, mergedAt=when, closingIssuesReferences={"totalCount": closes},
+                timelineItems=links)
 
 
 def milestone(number, title, after="none", state="OPEN", description=None):
@@ -58,7 +69,7 @@ ROADMAP = issue(1, title="Orchard roadmap", body="Purpose and order.", pinned=Tr
 
 
 class Tracker(unittest.TestCase):
-    def run_script(self, milestones=(), issues=(), boards=(), pages=1, args=(), **extra):
+    def run_script(self, milestones=(), issues=(), boards=(), pages=1, args=(), merges=(), **extra):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         folder = Path(temporary.name)
@@ -74,7 +85,7 @@ class Tracker(unittest.TestCase):
                             pageInfo=dict(hasNextPage=n + 1 < pages, endCursor=str(n + 1))),
             ) for n in range(pages)
         ]
-        (folder / "pages.json").write_text(json.dumps(dict(pages=served, **extra)))
+        (folder / "pages.json").write_text(json.dumps(dict(pages=served, merges=list(merges), **extra)))
         env = dict(os.environ, PATH=f"{folder}{os.pathsep}{os.environ['PATH']}",
                    GH_LOG=str(folder / "log"), GH_PAGES=str(folder / "pages.json"))
         proc = subprocess.run([sys.executable, str(SCRIPT), "--repo", REPO, *args],
@@ -149,6 +160,34 @@ class Tracker(unittest.TestCase):
     def test_only_the_finish_list_counts_as_conditions(self):
         text = GOOD.format("none") + "\nNotes:\n1. a\n2. b\n3. An aside\n"
         self.assertEqual(phases.read_phase(milestone(1, "Beta", description=text))["conditions"], [1, 2])
+
+    def test_steps_show_progress_inside_open_phases(self):
+        body = "Needed for: 1, 2\n- [x] a\n1. [X] b\n- [ ] c\n## Decisions needed\n- [ ] colour\n## Log\n```\n- [ ] sample\n```"
+        issues = [ROADMAP, issue(2, 1, body=body), issue(3, 1, "CLOSED", body="Needed for: 1\n- [x] d"),
+                  issue(4, 1, "CLOSED", "NOT_PLANNED", body="- [ ] dropped"), issue(5, 2, "CLOSED", body="- [x] e"),
+                  issue(6, 3)]
+        phases_ = [milestone(1, "Beta"), milestone(2, "Old", state="CLOSED"), milestone(3, "Plain")]
+        rows = {line.split()[2]: line for line in self.run_script(phases_, issues).stdout.splitlines() if "closed" in line}
+        self.assertIn("1/2 closed  3/4 steps  1 dropped", rows["Beta"])
+        self.assertNotIn("steps", rows["Old"])
+        self.assertNotIn("steps", rows["Plain"])
+
+    def test_merges_missing_from_their_issue(self):
+        plan, work = [milestone(1, "Beta")], [ROADMAP, issue(2, 1), issue(3, 1)]
+        def lost(*merges, milestones=plan):
+            return self.problems(milestones, work, merges=merges)
+        # Recorded where it belongs, closed by the merge, old, or named nowhere but recorded somewhere.
+        self.assertEqual(lost(merge(10, "Part of #2", [(2, REPO)]), merge(11, "Closes #3", closes=1),
+                              merge(12, "Part of #2", days=20), merge(13, "Tidy", [(3, REPO)]),
+                              merge(14, "Part of #2 and #3", [(0, ""), (3, REPO)])), [])
+        found = lost(merge(20, "Part of #2"), merge(21, "Part of #2", [(3, REPO)]), merge(22, "Tidy"),
+                     merge(23, "Tidy", [(1, REPO)]), merge(24, "Part of #2", [(2, "example/other")]),
+                     merge(25, "See #1 and example/other#3", [(1, REPO)]))
+        self.assertEqual(found, ["Merged but not recorded on its work issue: #20 (belongs on #2), #21 (belongs on #2), "
+                                 "#22, #23, #24 (belongs on #2), #25"])
+        self.assertEqual(self.problems([], [issue(2)], merges=[merge(30, "Part of #2")]), [], "no phases, no demand")
+        proc = self.run_script(plan, work, merges=[merge(31, "Part of #2", [(2, REPO)], cut=True)])
+        self.assertEqual((proc.returncode, proc.stdout), (2, ""))
 
     def test_order_errors_are_reported_without_hanging(self):
         loop = self.problems([milestone(1, "A", "B"), milestone(2, "B", "A")], [ROADMAP, issue(2, 1), issue(3, 2)])

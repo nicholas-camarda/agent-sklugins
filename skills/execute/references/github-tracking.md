@@ -26,10 +26,10 @@ These list limits are starting points. Increase them or paginate. Inspect reposi
 | Fact | Only home |
 | --- | --- |
 | Phases, their order and progress | Milestones, one per phase or release |
-| Work and when it is done | Issues, each in one milestone or labeled `unscheduled` |
+| Work and when it is done | Small issues, each in one milestone or labeled `unscheduled` |
 | What is underway now | Project board, only where work runs in parallel. Otherwise open or closed |
 | Purpose, phase links in order and owner decisions | Pinned roadmap, at most 250 words, with no task checklists or history |
-| What happened | Issue comments |
+| What happened, including each merge | Comments on the work issue |
 
 Write each open milestone's description in this form. Finished milestones need no change.
 
@@ -47,14 +47,24 @@ Use `After: none` for a phase that waits for nothing. Separate several titles wi
 
 **Put work in the right phase.** Ask whether the phase could finish without the issue. If it could, move the issue later or mark it `unscheduled`. Otherwise add a line to its body naming the finish condition it serves, such as `Needed for: 2, because the totals differ today.` Record real dependencies with GitHub's “blocked by” link so that work placed before its prerequisite is detected. The approved plan settles the first placement. Ask the owner before moving work between phases when that changes what a release contains.
 
+**Keep issues small.** Give each new deliverable its own issue that one or two pull requests can finish. Link it from any larger issue instead of adding it there as another checkbox. Checkboxes are for the steps inside one deliverable, so a step that belongs to an open issue stays in that issue. Leave existing large issues alone until part of one is about to start. Then propose moving that part, word for word, into its own issue.
+
+**Record each merge.** Do this once, right after merging, on the work issue rather than the roadmap. If a comment already records it, add nothing. Do not post round summaries on work issues.
+
+1. Comment with the pull request number, what changed and how it was checked.
+2. Tick only the steps that evidence proves. A merge does not prove an installed or real-world check.
+3. Close the issue when every step is done or moved with a link. The board follows automatically where that is set up. Otherwise update it.
+
+In a pull request write `Closes #N` only if it finishes the issue. Otherwise write `Part of #N`.
+
 Close a milestone only after its finish conditions are verified. An empty list of open issues is not enough.
 
-Check the result with `python3 <sitrep>/scripts/phases.py --repo OWNER/REPO`. It is read-only and lists missing phases, missing conditions, likely misplaced work and records that disagree. It cannot judge whether a stated reason is true.
+Check the result with `python3 <sitrep>/scripts/phases.py --repo OWNER/REPO`. It is read-only and lists missing phases, missing conditions, likely misplaced work, recent merges missing from their work issue and records that disagree. It cannot judge whether a stated reason or a ticked step is true.
 
 ## Repair only missing parts
 
 - **Issues.** Maintain one short pinned roadmap per active project. Reuse the existing roadmap or let a small project's single work issue serve both roles. Record purpose, current priority, phase links in order and decisions needed. For a roadmap over its limit follow [roadmap cleanup](roadmap-cleanup.md). Pin it if needed. If pins are full, report the missing pin and leave other pins intact.
-- **Work records.** Reuse matching issues. Create separate work issues for independently deliverable work when needed. Include ownership, dependencies and checkable completion criteria under **Done when**. Keep unfinished items in the issue body. Use **Decisions needed** only for decisions reserved to the owner, with a recommendation and the project's decision label. Create missing milestones for the agreed phases only. Keep dated progress, failures, pull requests and merges in the issue log. Do not turn unapproved ideas into commitments.
+- **Work records.** Reuse matching issues before creating new ones. Include ownership, dependencies and checkable completion criteria under **Done when**. Keep unfinished items in the issue body. Use **Decisions needed** only for decisions reserved to the owner, with a recommendation and the project's decision label. Create missing milestones for the agreed phases only. Keep dated progress and failures in comments. Do not turn unapproved ideas into commitments.
 - **Publishing.** Read every complete draft for sensitive details, including titles, links and attachments. Follow the applicable publication rules for issues and pull requests. Where the checked sender is required, use `gh private-post issue create --repo OWNER/REPO --title "TITLE" --body-file FILE` and the corresponding edit or comment command. Add `--milestone "TITLE"`, `--unscheduled` or `--roadmap` when creating an issue. The sender does not cover milestones, so check their titles and descriptions for private details yourself. If a required check is unavailable, stop that write. Re-read before editing to preserve concurrent changes. Use returned URLs and IDs for subsequent steps.
 - **Project.** Reuse the correct board. If absent and work runs in parallel, create one private Project for the verified owner and verify its visibility before populating it. For both new and reused Projects, link the repository if that link is missing. Preserve existing visibility, custom fields, views and workflows. Add only missing roadmap and in-scope work issues by URL. Use the same live issues and existing status conventions. Never duplicate work as draft cards or create a parallel backlog. Respect existing automatic additions.
 

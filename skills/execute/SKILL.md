@@ -26,15 +26,37 @@ A request limited to checking tracking is read-only. If recording is required be
 
 ## Carry out an approved round
 
-- For a GitHub project, run the [phase check](../sitrep/scripts/phases.py) with `--repo OWNER/REPO` before new assignments and again at closeout. Within scope, fix problems that affect this round. Report the rest. Exit status 2 means the tracker was not read, so its state is unknown.
-- Before new assignments in a Git round, apply the [consolidation plan](../reconcile/references/consolidation.md) within scope. Reuse verified decisions. Handle eligible cleanup under its own authority.
-- Reuse current evidence. Resolve in-scope foundations before dependent work. Continue independent authorized work through blockers. Confirm ownership before touching shared resources. Only contact other people or coordinators when authorized. Give them the specific overlap, reusable evidence and action needed.
+**Before new assignments**
+
+- For a GitHub project, run the [phase check](../sitrep/scripts/phases.py) with `--repo OWNER/REPO`. Within scope, fix problems that affect this round. Report the rest. Exit status 2 means the tracker was not read, so its state is unknown.
+- In a Git round, apply the [consolidation plan](../reconcile/references/consolidation.md) within scope. Reuse current evidence and verified decisions. Resolve in-scope foundations before dependent work.
+
+**Assign the work**
+
 - Work solo unless delegation is authorized. For workers, follow the available orchestration procedure and routing rules. Verify workspace, permitted provider, included capacity, model and effort before dispatch or retry. Give each worker a distinct assignment, output, exclusions and acceptance test. Respect writer limits and independent review rules.
-- Match each launch to a live worker or verified completion, actual settings and assignment. Investigate uncertain starts before retrying to avoid duplicates. Supervise through the agreed stopping point. On a scope correction, preserve valid results and reassess the affected work. Never carry approval over to materially changed work.
-- Label each temporary workspace when creating it with its job and what ends it, for example `Temporary · test repair for #12 · remove once merged`. In Orca use `--comment`. Otherwise record it on the work issue.
-- When a worker needs a decision from the user, ask it in this chat the same turn. Do not leave it in the worker's chat or record it only as a hold.
-- A progress question does not expand scope. Respect time limits. On an explicit stop, stop the work, workers under your control and monitoring. Wait for authorization before resuming.
+- Match each launch to a live worker or verified completion, actual settings and assignment. Investigate uncertain starts before retrying to avoid duplicates.
+- Confirm ownership before touching shared resources. Only contact other people or coordinators when authorized. Give them the specific overlap, reusable evidence and action needed.
+
+**While it runs**
+
+- Supervise through the agreed stopping point. Continue independent authorized work through blockers. Respect time limits.
+- When a worker needs a decision from the user, ask it in this chat the same turn. A hold or a note is not asking.
+- On a scope correction, preserve valid results and reassess the affected work. Never carry approval over to materially changed work. A progress question does not expand scope.
+- On an explicit stop, stop the work, workers under your control and monitoring. Wait for authorization before resuming.
+
+## Place temporary work
+
+These rules cover any short job outside a permanent workspace's current task.
+
+1. **Owner.** Give the job to whoever owns that area. Without leads, the coordinator owns it. Do not add a lead or a permanent workspace to manage temporary jobs.
+2. **Place.** Use the owner's workspace if it is free and clean. Otherwise create one temporary workspace under it. In Orca use `--parent-worktree`.
+3. **Label.** When creating it, record the job, its issue and what ends it, for example `Temporary · test repair · #12 · remove once merged`. In Orca use `--comment`. Otherwise use the work issue.
+4. **End.** Once the result is merged or saved and recorded, remove the workspace as described below.
 
 ## Close the round
 
-Compare each result with its acceptance criteria and the version actually checked. Fix authorized gaps. Keep unresolved obligations open even when a worker finished. Verify saved updates, retain permitted evidence and close finished worker sessions. After each merge, verify dependents and issue updates before applying [cleanup](../cleanup/SKILL.md) where standing instructions authorize it. Repeat the eligibility check at closeout under the same authority. Otherwise report candidates without removal. Execution alone never grants deletion permission. Account for every temporary workspace by name. Say whether it was removed, or why it stays, what happens next and who does it. If one waits on the user, ask now. Report outcomes, evidence links, remaining limits and the next decision. Do not infer permission for another round, a release or a change in scientific scope.
+1. Compare each result with its acceptance criteria and the version actually checked. Fix authorized gaps. Keep unresolved obligations open even when a worker finished.
+2. Confirm that each merge is on the target branch, dependents are updated and the merge is recorded as [GitHub tracking](references/github-tracking.md) describes. Read saved updates back. Run the phase check again and fix what this round caused.
+3. Apply [cleanup](../cleanup/SKILL.md) after each merge and at closeout where standing instructions authorize it. Otherwise report candidates without removal. Execution alone never grants deletion permission. Retain permitted evidence and close finished worker sessions.
+4. Account for every temporary workspace by name. Say that it was removed, or why it stays, what happens next and who does it.
+5. Report outcomes, evidence links, remaining limits and the next decision. Do not infer permission for another round, a release or a change in scientific scope.
