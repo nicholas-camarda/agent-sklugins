@@ -28,6 +28,7 @@ A request limited to checking tracking is read-only. If recording is required be
 
 **Before new assignments**
 
+- Put the work and each step in **Close the round** in the client's task list if it has one.
 - For a GitHub project, run the [phase check](../sitrep/scripts/phases.py) with `--repo OWNER/REPO`. Within scope, fix problems that affect this round. Report the rest. Exit status 2 means the tracker was not read, so its state is unknown.
 - In a Git round, apply the [consolidation plan](../reconcile/references/consolidation.md) within scope. Reuse current evidence and verified decisions. Resolve in-scope foundations before dependent work.
 
@@ -41,8 +42,17 @@ A request limited to checking tracking is read-only. If recording is required be
 
 - Supervise through the agreed stopping point. Continue independent authorized work through blockers. Respect time limits.
 - When a worker needs a decision from the user, ask it in this chat the same turn. A hold or a note is not asking.
-- On a scope correction, preserve valid results and reassess the affected work. Never carry approval over to materially changed work. A progress question does not expand scope.
-- On an explicit stop, stop the work, workers under your control and monitoring. Wait for authorization before resuming.
+- On a scope correction, preserve valid results and reassess the affected work. Never carry approval over to materially changed work.
+
+## Messages during a round
+
+A round stays open until every step in **Close the round** is done. A new message does not end it, even one that interrupted a command. If the conversation was compacted, reread this file.
+
+- **A question, comment, small change or other skill.** Answer it or do it, then return to the round in the same turn. Do not end the turn on the answer or ask whether to continue. After an interrupted command, check what it finished before repeating it. A question does not expand scope.
+- **Dropping an item** removes only that item. Finish and close the rest.
+- **A stop, pause or hold.** Stop the work, workers under your control and monitoring. List what is unfinished, including closing steps and temporary workspaces. Resume only when the user says so, then finish that list.
+
+If a turn must end with the round open, such as while waiting for a worker or an answer, say so and name what remains.
 
 ## Place temporary work
 
