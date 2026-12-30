@@ -161,6 +161,15 @@ class Team(unittest.TestCase):
         self.change(self.space("job", "Phone", "Temporary · a", "working", ["working"]), "one.py")
         self.assertIn("Watch and job both change one.py", self.check(1))
 
+    def test_job_built_on_an_idle_leads_branch_is_not_a_collision(self):
+        lead = self.root / "w1"
+        self.change(lead, "one.py")
+        job = self.space("job", "Watch", "Temporary · a", "working", ["working"], base=lead.name)
+        self.change(lead, "one.py", commit=False)
+        self.assertIn("nothing", self.check(0))
+        self.change(job, "one.py")
+        self.assertIn("Watch and job both change one.py", self.check(1))
+
     def test_jobs_that_belong_under_the_director(self):
         self.space("ci", "Director", "Temporary · CI cleanup · no lead · #20", agents=())
         self.space("check", "Director", "Temporary · required review · #15", agents=())

@@ -124,8 +124,9 @@ def report(leads, rows, work):
             problems.append(f"{name}: its agent ended and it holds no unmerged work. Check that its result is recorded,"
                             " then clean up.")
     # An idle lead's old commits are not a collision, but its unsaved edits are still in the way.
-    current = {key: ({}, held[1]) if rows[key] not in jobs and rows[key]["state"] == "idle" else held
-               for key, held in work.items()}
+    # Keep the commit names, so a job built on that lead's branch is not blamed for them.
+    current = {key: ({commit: set() for commit in held[0]}, held[1])
+               if rows[key] not in jobs and rows[key]["state"] == "idle" else held for key, held in work.items()}
     for a, b, files in overlaps(rows.values(), current):
         more = f" and {len(files) - 3} more" if len(files) > 3 else ""
         problems.append(f"{a} and {b} both change {', '.join(files[:3])}{more}. Agree on the order before either merges.")
