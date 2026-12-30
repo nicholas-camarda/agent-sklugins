@@ -42,8 +42,8 @@ What does the example "$execute start round one" mean?	none
 I like the proposal.	none
 Execute this SQL statement on the sample file.	none
 $reconcile	reconcile
-/reconcile Preview merged workspaces only.	reconcile
-Which merged local branches can we safely remove?	reconcile
+The agent says round 2 is finished. Is it really?	reconcile
+Which merged local branches can we safely remove?	cleanup
 $cleanup	cleanup
 /cleanup	cleanup
 $cleanup remove finished merged branches in this project.	cleanup

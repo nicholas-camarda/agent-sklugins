@@ -1,13 +1,13 @@
 ---
 name: cleanup
-description: Use when the user explicitly invokes $cleanup or /cleanup to retire eligible local workspaces and branches in the current project.
+description: Use when the user explicitly invokes $cleanup or /cleanup to retire eligible local workspaces and branches in the current project. Also use for a read-only preview when the user asks which ones could be removed.
 ---
 
 # Cleanup
 
 Loading this skill grants no permission. Before acting, verify an explicit cleanup request or an applicable standing instruction. Otherwise stop here.
 
-An explicit `$cleanup` or `/cleanup` on its own authorizes removal of eligible items in the current project. Apply any narrower scope the user specifies. Proceed without a prior preview or a second confirmation. A quote, example or question about the command grants no permission. If the user asks for a dry run or says to make no changes, report eligibility and stop.
+An explicit `$cleanup` or `/cleanup` on its own authorizes removal of eligible items in the current project. Apply any narrower scope the user specifies. Proceed without a prior preview or a second confirmation. A quote, example or question about the command grants no permission. If the user asks for a dry run, says to make no changes or only asks what could be removed, give the preview below and stop.
 
 A standing instruction can independently authorize these steps at merge or task closeout. Apply it only within the stated project and triggers. Preview, read-only and stop requests always take precedence. Archiving unmerged work requires express permission covering idle unmerged work.
 
@@ -18,6 +18,10 @@ Temporary files require a matching project instruction and verified ownership. L
 Follow local instructions and check Git status first. Confirm the intended project. If the target is ambiguous, leave it untouched. Cleanup never authorizes merging, closing an agent or user session, deleting remote branches, touching stashes or sweeping unrelated directories.
 
 Read and apply the [eligibility checks](references/eligibility.md) on every run. Keep anything you cannot verify, including when the checks are unavailable. A previous preview cannot establish current eligibility. A verified unused shell in an otherwise removable workspace is the only terminal an authorized cleanup may close. Follow the shared checks first.
+
+## Preview
+
+Change nothing, create no archives and close nothing. Report workspaces and branches separately, because one can go while the other stays. For each say remove, keep or unverified, with the reason. For a branch that would be archived name the destination. Mention any unused shell that would be closed. End with the `$cleanup` or `/cleanup` line to send. It checks everything again.
 
 ## Remove and confirm
 
