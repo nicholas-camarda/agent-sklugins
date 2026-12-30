@@ -10,7 +10,7 @@ Answer all four questions. Say “none found” where that is the answer.
    - a condition nobody owns, or whose finish line is undefined, such as “resolve all blockers”
    - a wait for every unfinished item instead of the ones that matter
    - a question to the owner recorded somewhere they were not asked
-3. **Which holds are out of date?** For each hold find who set it, when, why and what would clear it. Check whether the reason still applies to the version in use now. Say “unknown” when the record does not show who set it. Never present an agent's hold as the owner's decision. Do not propose lifting a hold whose reason you could not find. Leave the held item out so other work can move, and ask what the hold protects.
+3. **Which holds are out of date?** Run `python3 <project-rules>/scripts/rule_ends.py --project FOLDER --repo OWNER/REPO` for lines whose labeled end has passed. Then look for temporary lines without a label: one-time permissions, finished issues and pull requests, past dates and closed phases. For each hold find who set it, when, why and what would clear it. Check whether the reason still applies to the version in use now. Say “unknown” when the record does not show who set it. Never present an agent's hold as the owner's decision. Do not propose lifting a hold whose reason you could not find. Leave the held item out so other work can move, and ask what the hold protects.
 4. **Which rules can be shorter or go?** Find repeats of the global instructions, rules replaced by later ones, one-time instructions left standing and passages that say the same thing twice.
 
 ## Report

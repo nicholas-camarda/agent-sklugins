@@ -7,7 +7,7 @@ description: Use when the user asks for a project status briefing, a sitrep, or 
 
 Answer **“Where do we stand?”** For a bare `$sitrep` or `/sitrep`, or a question about the whole project, start with what is waiting on the user, then the plan. For a narrow question such as “is the build done?”, answer it briefly and skip both, but mention a waiting question that affects the answer.
 
-Two read-only scripts do the counting. Run each as its own command, because chaining it with others can get the whole line refused. Use this skill's installed path. If one cannot run, say what is unknown. Do not rebuild its counts by hand.
+Read-only scripts do the counting. Run each as its own command, because chaining it with others can get the whole line refused. Use this skill's installed path. If one cannot run, say what is unknown. Do not rebuild its counts by hand.
 
 ## Waiting on you
 
@@ -30,6 +30,10 @@ For a GitHub project, run `python3 <sitrep>/scripts/phases.py --repo OWNER/REPO`
 - If no phases are recorded, say so and use the roadmap's own headings. Never invent phases. If the script reports that the tracker was not read, say progress is unknown. If it lists something as not checked, say the picture is partial.
 
 For another tracker, give the same view from its own phases.
+
+## Name rules that have ended
+
+Run `python3 <project-rules>/scripts/rule_ends.py --project FOLDER --repo OWNER/REPO`, from the `project-rules` skill beside this one. Leave out `--repo` when the project is not on GitHub. Give each ended line in plain words and offer to remove it. Do not remove it here, or rely on a permission that has ended. Say nothing when none has ended.
 
 ## Check the current state
 
