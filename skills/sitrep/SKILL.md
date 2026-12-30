@@ -5,13 +5,23 @@ description: Use when the user asks for a project status briefing, a sitrep, or 
 
 # Sitrep
 
-Answer **“Where do we stand?”** For a bare `$sitrep` or `/sitrep`, or a question about the whole project, start with the plan. For a narrow question such as “is the build done?”, answer it briefly and skip the plan.
+Answer **“Where do we stand?”** For a bare `$sitrep` or `/sitrep`, or a question about the whole project, start with what is waiting on the user, then the plan. For a narrow question such as “is the build done?”, answer it briefly and skip both, but mention a waiting question that affects the answer.
+
+## Waiting on you
+
+Put this first, under that heading. Look in all of these places:
+
+- Open issues labeled `needs-decision` and unticked boxes under **Decisions needed**.
+- Open pull requests whose “Needs you” section asks for something, and recent comments that recommend or request a decision.
+- Chats in the project's workspaces. Run `python3 <sitrep>/scripts/waiting.py --project FOLDER`. It is read-only and local. Its results are leads.
+
+Check whether each question was already answered or no longer matters. For the rest give the question in plain words, your recommendation, what it holds up and where to answer. Put the one that holds up the most first. Keep chat text private. If nothing is waiting, say so in one line. If a place could not be checked, name it.
 
 ## Show the whole plan
 
 For a GitHub project, run `python3 <sitrep>/scripts/phases.py --repo OWNER/REPO` using this skill's installed path. It is read-only. It lists every phase in order from the live milestones, with closed counts, blocked work and tracking problems.
 
-- Open with the goal and the current phase, then the phase list. Keep finished phases to one line each. For the current and next phases say what must be true to finish and what is still missing.
+- Then give the goal and the current phase, then the phase list. Keep finished phases to one line each. For the current and next phases say what must be true to finish and what is still missing.
 - A closed issue is not proof. Check the finish conditions of the current phase and any phase you call done against evidence. Keep merged, tested and in use separate.
 - Report counts. Never turn them into an overall percentage or a date.
 - Summarize the listed problems in plain words and say how they limit the picture, for example “5 issues have no phase, so these counts are incomplete”. Offer the fix. Do not make it.
