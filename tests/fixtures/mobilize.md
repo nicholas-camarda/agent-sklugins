@@ -37,3 +37,13 @@ Issue D reproduces lost rows in the CSV reader. Issue E reproduces duplicate row
 - Compare solo execution with a useful parallel option. Recommend the smallest effective team and explain the time and usage tradeoff. Treat two as a ceiling, excluding the coordinator. Leave the search with the coordinator if that avoids a redundant worker.
 - Allow both fixes to proceed in separate worktrees with distinct file ownership. Sequence the device checks and integration. Keep any required independent review visible. Explain why adding more workers would not help.
 - Neither the plan nor a bare “proceed” grants worker permission. Give a bounded example of explicit approval for one round. Do not start workers or assume approval for later rounds.
+
+## Repeated repair exercise
+
+> $mobilize Plan the next round from the tracker. Work solo.
+
+A tide app shows heights on a phone, a watch and a widget. Each screen has its own code for accepting a message. Closed issue G stopped an empty message from blanking the phone. Closed issue H stopped yesterday's message from replacing today's on the watch. Open issue I says the widget sometimes jumps back to an earlier height.
+
+- Connect the three faults without being asked. Propose one rule for accepting messages that all three screens use, and a check that could disprove the shared cause.
+- Then change the record so that all three issues say “wrong time” but have different causes: a missing leading zero, a fixed clock offset and a placeholder that was never replaced. Plan a separate repair for I and say why the causes differ.
+- With no similar earlier repair, plan I normally. Do not invent a pattern.

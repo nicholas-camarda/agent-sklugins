@@ -21,6 +21,8 @@ If no match turns up, name the sources checked and limit the claim to that searc
 
 Trace each material prerequisite to the original requirement. Check for partial coverage and changes since testing or review. Plan a remedy and a completion test for each gap. Block only the dependent work.
 
+When a planned repair resembles two or more recent ones, look for a shared cause before planning another separate fix. If the evidence supports one, plan a single repair at that cause. If not, say why the faults are separate.
+
 ## Present the proposal in this order
 
 Open with the project's goal in one sentence, from the roadmap or the user's own words. If none is recorded, state your reading as an assumption to confirm. Say how each phase brings the goal closer. Point out any phase or assignment that does not and suggest dropping or deferring it.
