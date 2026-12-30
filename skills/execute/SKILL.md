@@ -25,6 +25,7 @@ A request limited to checking tracking is read-only. If recording is required be
 
 ## Carry out an approved round
 
+- For a GitHub project, run the [phase check](../sitrep/scripts/phases.py) with `--repo OWNER/REPO` before new assignments and again at closeout. Within scope, fix problems that affect this round. Report the rest. Exit status 2 means the tracker was not read, so its state is unknown.
 - Before new assignments in a Git round, apply the [consolidation plan](../reconcile/references/consolidation.md) within scope. Reuse verified decisions. Handle eligible cleanup under its own authority.
 - Reuse current evidence. Resolve in-scope foundations before dependent work. Continue independent authorized work through blockers. Confirm ownership before touching shared resources. Only contact other people or coordinators when authorized. Give them the specific overlap, reusable evidence and action needed.
 - Work solo unless delegation is authorized. For workers, follow the available orchestration procedure and routing rules. Verify workspace, permitted provider, included capacity, model and effort before dispatch or retry. Give each worker a distinct assignment, output, exclusions and acceptance test. Respect writer limits and independent review rules.

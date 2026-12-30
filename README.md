@@ -15,7 +15,7 @@ Use a single skill for a focused task. Use [director](skills/director/SKILL.md) 
 | Skill | Use it to |
 | --- | --- |
 | [`director`](skills/director/SKILL.md) | Coordinate teams across rounds. Choose study, software or combined work by the requested outcome. |
-| [`sitrep`](skills/sitrep/SKILL.md) | Find out what changed, what is usable and who owns each blocker. |
+| [`sitrep`](skills/sitrep/SKILL.md) | See progress through every phase of the plan, what is usable and who owns each blocker (`scripts/phases.py`). |
 | [`horizon`](skills/horizon/SKILL.md) | Rank unanswered questions and check which ones the project already covers. |
 | [`mobilize`](skills/mobilize/SKILL.md) | Check prior attempts and plan assignments with evidence, staffing and dependencies. |
 | [`execute`](skills/execute/SKILL.md) | Explicitly request tracking setup, recording or an approved round of work. |
@@ -77,7 +77,7 @@ Director and release default to read-only assessments. Neither grants permission
 | `$sitrep since the last release` | A briefing based on current evidence. |
 | `$horizon Which assumptions would most change our conclusion?` | Ranked questions and the smallest useful checks. |
 | `$mobilize Revise the plan. What have we tried?` | Each task shows the earlier outcome, its source and what changes this time. |
-| `$execute Set up GitHub tracking only.` | Verify or establish Issues and a linked Project, then stop. |
+| `$execute Set up GitHub tracking only.` | Verify or establish phases, issues and the roadmap, plus a linked Project for parallel work, then stop. |
 | `$execute Start the approved first-round workers. No merge.` | Track the work, verify the results and stop after that round. |
 | `$reconcile Which figures still match the dataset?` | A comparison of the actual versions and evidence. |
 | `$reconcile` | Review outcomes and preview which workspaces and branches are safe to remove. |
