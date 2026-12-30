@@ -14,7 +14,7 @@ Use a single skill for a focused task. Use [director](skills/director/SKILL.md) 
 
 | Skill | Use it to |
 | --- | --- |
-| [`director`](skills/director/SKILL.md) | Coordinate teams across rounds. Choose study, software or combined work by the requested outcome. |
+| [`director`](skills/director/SKILL.md) | Coordinate a saved team across rounds. Its chart is drawn from the saved team and Orca, with misplaced or unlabeled jobs listed (`scripts/team.py`). |
 | [`sitrep`](skills/sitrep/SKILL.md) | See what is waiting on you, progress through every phase, what is usable and who owns each blocker (`scripts/phases.py`, `scripts/waiting.py`). |
 | [`horizon`](skills/horizon/SKILL.md) | Rank unanswered questions and check which ones the project already covers. |
 | [`mobilize`](skills/mobilize/SKILL.md) | Check prior attempts and plan assignments with evidence, staffing and dependencies. |
