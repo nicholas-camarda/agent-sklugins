@@ -1,13 +1,13 @@
 ---
 name: reconcile
-description: Use when the user asks whether finished work meets its acceptance criteria, or to compare results with the plan, resolve conflicting reports, check earlier evidence or preview which merged workspaces and local branches can be removed.
+description: Use when the user asks whether finished work is really done or meets its acceptance criteria, or to compare results with the plan, resolve conflicting reports or check earlier evidence. Not for deciding which workspaces or branches to remove.
 ---
 
 # Reconcile
 
 Answer **“What can we honestly check off, and what changes because of it?”** Lead with the most consequential discrepancy or the verified outcome. For a single disputed claim, focus on that claim.
 
-For a bare `$reconcile` or `/reconcile` in a Git project, review outcomes and include a read-only cleanup preview. For a preview-only request, go straight to the preview. For a narrower evidence question, stay on that question.
+Judge the work, not the report. If this chat did the work, say so, then check each result as if someone else had done it: open the files and rerun the smallest check that could fail. When a mistake would be costly, recommend repeating the review in a fresh chat.
 
 For Git round reviews and restarts, [classify unfinished work](references/consolidation.md) before recommending assignments. Propose dispositions only.
 
@@ -19,10 +19,4 @@ For Git round reviews and restarts, [classify unfinished work](references/consol
 4. Explain what stays closed, should reopen, is ready or should be reconsidered. Give a reason, owner and smallest useful next check for open work. Make clear what is recommended versus actually changed.
 5. For a standalone review, present proposed corrections without writing. When authorized to update the record, re-read it first, preserve concurrent edits and use the required privacy checks and approved sender. Keep unresolved obligations visible in the active work record, link transfers and date significant corrections. Verify the saved state. If no tracker exists, report that gap and point to explicit tracking setup.
 
-State any outstanding independent review requirement and which changed evidence needs that review. Reconciliation never launches another round, engages additional reviewers, releases a result or deletes work.
-
-## Preview cleanup
-
-Check Git status first. Read the shared [eligibility checks](../cleanup/references/eligibility.md) relative to this skill's resolved directory. Keep the preview read-only. Report workspace removal and branch deletion separately. Distinguish completed work from unique commit history. For verified squashes and separately authorized idle work, report the workspace decision and either the recoverable local archive destination or the reason to retain the branch. Never create archives in a preview. Flag any unused shell that cleanup would close. List protected and unverified items with reasons. If the checklist or required evidence is unavailable, report the gap and leave affected items unverified.
-
-Stop after reporting. Never invoke cleanup, close sessions, remove files or delete branches, even when the same message asks for removal. That request does not authorize it here. Give the exact `$cleanup` or `/cleanup` line to send, which rechecks each item before removing it.
+State any outstanding independent review requirement and which changed evidence needs that review. Reconciliation never launches another round, engages additional reviewers, releases a result or deletes work, even when the same message asks. Give the `$execute` or `/execute` line to send instead. For leftover workspaces and branches point to `$cleanup dry run` or `/cleanup dry run` in one line and do not assess them here.

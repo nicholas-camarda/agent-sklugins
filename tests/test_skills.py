@@ -327,7 +327,7 @@ class SkillRegressionTests(unittest.TestCase):
                     "release": "references/software.md",
                     "execute": "references/github-tracking.md",
                     "cleanup": "references/eligibility.md",
-                    "reconcile": "../cleanup/references/eligibility.md",
+                    "reconcile": "references/consolidation.md",
                 }.items():
                     root = (folder / name).resolve()
                     instructions = (root / "SKILL.md").read_text(encoding="utf-8")

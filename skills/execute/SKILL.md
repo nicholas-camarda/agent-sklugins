@@ -55,7 +55,7 @@ These rules cover any short job outside a permanent workspace's current task.
 
 ## Close the round
 
-1. Compare each result with its acceptance criteria and the version actually checked. Fix authorized gaps. Keep unresolved obligations open even when a worker finished.
+1. Compare each result with its acceptance criteria in the version now on the target. Open the files and rerun the smallest check that could fail. Do not rely on a worker's report or on memory of writing it. This is the round's normal check, so a separate `reconcile` is optional. Suggest one in a fresh chat when a mistake would be costly or reports conflict. Fix authorized gaps. Keep unresolved obligations open even when a worker finished.
 2. Confirm that each merge is on the target branch, dependents are updated and the merge is recorded as [GitHub tracking](references/github-tracking.md) describes. Read saved updates back. Run the phase check again and fix what this round caused.
 3. Apply [cleanup](../cleanup/SKILL.md) after each merge and at closeout where standing instructions authorize it. Otherwise report candidates without removal. Execution alone never grants deletion permission. Retain permitted evidence and close finished worker sessions.
 4. Account for every temporary workspace by name. Say that it was removed, or why it stays, what happens next and who does it.

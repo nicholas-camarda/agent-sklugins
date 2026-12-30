@@ -19,7 +19,7 @@ Use a single skill for a focused task. Use [director](skills/director/SKILL.md) 
 | [`horizon`](skills/horizon/SKILL.md) | Rank unanswered questions and check which ones the project already covers. |
 | [`mobilize`](skills/mobilize/SKILL.md) | Check prior attempts and plan assignments with evidence, staffing and dependencies. |
 | [`execute`](skills/execute/SKILL.md) | Explicitly request tracking setup, a project record cleanup, recording or an approved round of work. |
-| [`reconcile`](skills/reconcile/SKILL.md) | Check results against the plan and preview which local work can be removed. |
+| [`reconcile`](skills/reconcile/SKILL.md) | Check whether finished work is really done, against the plan and the evidence. |
 | [`handoff`](skills/handoff/SKILL.md) | Write a self-contained brief for another agent or session. |
 
 ### Deliver and close out work
@@ -27,7 +27,7 @@ Use a single skill for a focused task. Use [director](skills/director/SKILL.md) 
 | Skill | Use it to |
 | --- | --- |
 | [`release`](skills/release/SKILL.md) | Check a merge, build, rollout or study package against its evidence and delivery permissions. |
-| [`cleanup`](skills/cleanup/SKILL.md) | Retire clean, idle workspaces and eligible local branches. |
+| [`cleanup`](skills/cleanup/SKILL.md) | Preview or retire clean, idle workspaces and eligible local branches. |
 
 ### Conduct research and prepare a paper
 
@@ -81,10 +81,11 @@ Director and release default to read-only assessments. Neither grants permission
 | `$execute Clean up the roadmap.` | Show where every item would go, wait for approval, move it and check that nothing was lost. |
 | `$execute Start the approved first-round workers. No merge.` | Track the work, verify the results and stop after that round. |
 | `$reconcile Which figures still match the dataset?` | A comparison of the actual versions and evidence. |
-| `$reconcile` | Review outcomes and preview which workspaces and branches are safe to remove. |
+| `$reconcile` | Check each finished result against its evidence. Say what is done, what should reopen and why. |
+| `$cleanup dry run` | List which workspaces and branches could go, and why the rest stay. Change nothing. |
 | `$cleanup` | Recheck and remove eligible workspaces and local branches in this project in one step. |
 
-Sitrep, horizon and mobilize are read-only, even when the same message asks them to act. They reply with the `execute` line to send. Reconciliation writes only with authorization and leaves removals to `cleanup`. A cleanup preview is optional. Cleanup preserves active work, unmerged commits, unique files, stashes and remote branches. It may close an unused shell once it verifies an empty prompt, no jobs and no unsaved work. After a verified squash merge it can remove a finished idle checkout and move an eligible branch into a recoverable local archive. With separate permission for idle unmerged work, it can also archive committed drafts after verifying their recorded findings and how to resume. The [archive checks](skills/cleanup/references/eligibility.md) protect the original commits and any branch still in use. The [GitHub setup](skills/execute/references/github-tracking.md) runs before approved execution rounds on GitHub projects. It needs access to the intended repository and Project. Existing issues remain the work records. A missing permission is reported separately from a missing tracker.
+Sitrep, horizon and mobilize are read-only, even when the same message asks them to act. They reply with the `execute` line to send. Reconciliation writes only with authorization and leaves removals to `cleanup`. Cleanup preserves active work, unmerged commits, unique files, stashes and remote branches. It may close an unused shell once it verifies an empty prompt, no jobs and no unsaved work. After a verified squash merge it can remove a finished idle checkout and move an eligible branch into a recoverable local archive. With separate permission for idle unmerged work, it can also archive committed drafts after verifying their recorded findings and how to resume. The [archive checks](skills/cleanup/references/eligibility.md) protect the original commits and any branch still in use. The [GitHub setup](skills/execute/references/github-tracking.md) runs before approved execution rounds on GitHub projects. It needs access to the intended repository and Project. Existing issues remain the work records. A missing permission is reported separately from a missing tracker.
 
 ## Adding a skill
 
