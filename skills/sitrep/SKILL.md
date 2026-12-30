@@ -17,7 +17,7 @@ Put this first, under that heading. Look in all of these places:
 - Open pull requests whose “Needs you” section asks for something, and recent comments that recommend or request a decision.
 - Chats in the project's workspaces. Run `python3 <sitrep>/scripts/waiting.py --project FOLDER`. It stays on this computer. Its results are leads.
 
-Check whether each question was already answered or no longer matters. For the rest give the question in plain words, your recommendation, what it holds up and where to answer. Put the one that holds up the most first. Keep chat text private. If nothing is waiting, say so in one line. If a place could not be checked, name it.
+Check whether each question was already answered or no longer matters. For the rest give the question in plain words, what it holds up, where to answer and, last, your recommendation. Put the one that holds up the most first. Keep chat text private. If nothing is waiting, say so in one line. If a place could not be checked, name it.
 
 ## Show the whole plan
 

@@ -4,7 +4,7 @@ Reconnect to verified owners first. Respect approved scope, duration, deadlines,
 
 ## Provider choice
 
-For new delegation with multiple eligible providers and no known split, show the chart and proposed tables first. Use the question tool or ask in chat if unavailable. Ask “What share of delegated agents should use Claude versus Codex?” Recommend one split first with a reason. Include 50/50, 75/25 and custom without duplicates. Accept fractions or percentages in named order. Examples set no preference. Skip for solo work. Reuse the answer across rounds and handoffs until changed.
+For new delegation with multiple eligible providers and no known split, show the chart and proposed tables first. Use the question tool or ask in chat if unavailable. Ask “What share of delegated agents should use Claude versus Codex?” Recommend one split with a reason, last. Include 50/50, 75/25 and custom without duplicates. Accept fractions or percentages in named order. Examples set no preference. Skip for solo work. Reuse the answer across rounds and handoffs until changed.
 
 ## Automatic allocation
 
