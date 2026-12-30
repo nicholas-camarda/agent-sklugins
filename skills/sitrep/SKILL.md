@@ -30,4 +30,4 @@ Then report what the user can actually use or rely on today.
 
 Link the material claims. End with the most useful next step and any decision only the user can make. If tracking is missing or inaccessible, say which and identify the gap. Keep private evidence in its approved location.
 
-This briefing is read-only. Do not change the tracker, start a new analysis, contact others or dispatch workers for it. A status question during authorized work neither cancels that work nor expands its scope.
+This briefing is read-only. Do not change the tracker, start a new analysis, contact others or dispatch workers for it. If the same message also asks you to fix or start something, that does not authorize it here. Finish the briefing, change nothing, and give the exact `$execute` or `/execute` line to send, with its scope. A status question during authorized work neither cancels that work nor expands its scope.

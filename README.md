@@ -22,6 +22,13 @@ Use a single skill for a focused task. Use [director](skills/director/SKILL.md) 
 | [`reconcile`](skills/reconcile/SKILL.md) | Check results against the plan and preview which local work can be removed. |
 | [`handoff`](skills/handoff/SKILL.md) | Write a self-contained brief for another agent or session. |
 
+### Deliver and close out work
+
+| Skill | Use it to |
+| --- | --- |
+| [`release`](skills/release/SKILL.md) | Check a merge, build, rollout or study package against its evidence and delivery permissions. |
+| [`cleanup`](skills/cleanup/SKILL.md) | Retire clean, idle workspaces and eligible local branches. |
+
 ### Conduct research and prepare a paper
 
 | Skill | Use it to |
@@ -39,13 +46,6 @@ Use a single skill for a focused task. Use [director](skills/director/SKILL.md) 
 | [`readme`](skills/readme/SKILL.md) | Write or audit a repository README against a fixed section order and wording rules; check links, private paths and length (`scripts/check_readme.py`). |
 | [`documentation-wizard`](skills/documentation-wizard/SKILL.md) | Check README and `docs/` claims against live CLI flags, schemas and paths (`scripts/documentation_wizard.py`). |
 | [`workspace-governor`](skills/workspace-governor/SKILL.md) | Check one project's layout, private paths in public docs and publish candidates, without changing files (`scripts/workspace_governor.py`). |
-
-### Deliver and close out work
-
-| Skill | Use it to |
-| --- | --- |
-| [`release`](skills/release/SKILL.md) | Check a merge, build, rollout or study package against its evidence and delivery permissions. |
-| [`cleanup`](skills/cleanup/SKILL.md) | Retire clean, idle workspaces and eligible local branches. |
 
 ## Requirements
 
@@ -77,13 +77,13 @@ Director and release default to read-only assessments. Neither grants permission
 | `$sitrep since the last release` | A briefing based on current evidence. |
 | `$horizon Which assumptions would most change our conclusion?` | Ranked questions and the smallest useful checks. |
 | `$mobilize Revise the plan. What have we tried?` | Each task shows the earlier outcome, its source and what changes this time. |
-| `$execute Set up GitHub tracking only.` | Verify or establish phases, issues and the roadmap, plus a linked Project for parallel work, then stop. |
+| `$execute Set up GitHub tracking only.` | Verify or establish phases, issues and the pinned overview, plus a linked Project for parallel work, then stop. |
 | `$execute Start the approved first-round workers. No merge.` | Track the work, verify the results and stop after that round. |
 | `$reconcile Which figures still match the dataset?` | A comparison of the actual versions and evidence. |
 | `$reconcile` | Review outcomes and preview which workspaces and branches are safe to remove. |
 | `$cleanup` | Recheck and remove eligible workspaces and local branches in this project in one step. |
 
-Sitrep, horizon and mobilize are read-only. Reconciliation writes only with authorization. A cleanup preview is optional. Cleanup preserves active work, unmerged commits, unique files, stashes and remote branches. It may close an unused shell once it verifies an empty prompt, no jobs and no unsaved work. After a verified squash merge it can remove a finished idle checkout and move an eligible branch into a recoverable local archive. With separate permission for idle unmerged work, it can also archive committed drafts after verifying their recorded findings and how to resume. The [archive checks](skills/cleanup/references/eligibility.md) protect the original commits and any branch still in use. The [GitHub setup](skills/execute/references/github-tracking.md) runs before approved execution rounds on GitHub projects. It needs access to the intended repository and Project. Existing issues remain the work records. A missing permission is reported separately from a missing tracker.
+Sitrep, horizon and mobilize are read-only, even when the same message asks them to act. They reply with the `execute` line to send. Reconciliation writes only with authorization and leaves removals to `cleanup`. A cleanup preview is optional. Cleanup preserves active work, unmerged commits, unique files, stashes and remote branches. It may close an unused shell once it verifies an empty prompt, no jobs and no unsaved work. After a verified squash merge it can remove a finished idle checkout and move an eligible branch into a recoverable local archive. With separate permission for idle unmerged work, it can also archive committed drafts after verifying their recorded findings and how to resume. The [archive checks](skills/cleanup/references/eligibility.md) protect the original commits and any branch still in use. The [GitHub setup](skills/execute/references/github-tracking.md) runs before approved execution rounds on GitHub projects. It needs access to the intended repository and Project. Existing issues remain the work records. A missing permission is reported separately from a missing tracker.
 
 ## Adding a skill
 
