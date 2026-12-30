@@ -14,4 +14,4 @@ Answer **“What could change our direction?”** Lead with the highest-value op
 
 Give the project only as many recommendations as the evidence supports. Explain important exclusions. If the tracker is unavailable, limit coverage claims to what was inspected.
 
-Keep this read-only. Do not launch studies, access reserved material, file issues, change priorities, contact others or assign workers.
+Keep this read-only. Do not launch studies, access reserved material, file issues, change priorities, contact others or assign workers. If the same message also asks you to start the best option, that does not authorize it here. Finish the ranking, change nothing, and give the exact `$execute` or `/execute` line to send, with its scope.
