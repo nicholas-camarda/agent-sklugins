@@ -22,9 +22,9 @@ WORD_LIMIT = 250
 UNSCHEDULED = "unscheduled"
 FINISHED_COLUMNS = {"done", "closed", "complete", "completed"}
 TASK = re.compile(r"(?m)^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]")
-FENCE = re.compile(r"(?ms)^\s*(```|~~~).*?^\s*\1[^\n]*$")
+FENCE = re.compile(r"(?ms)^[ \t]*(```|~~~)[^`\n]*\n.*?^[ \t]*\1[^\n]*$")
 MARKS = r"[ \t>#*_-]*"  # Markdown that may surround a field name
-HISTORY = re.compile(r"(?i)^(?:\w+\s+)?(?:log|history|changelog)(?:\s*[^\w\s].*)?$")
+HISTORY = re.compile(r"(?i)^(?:\w+\s+)?(?:log|history|changelog)(?:\s*(?:[^\w\s]|\d|since\b).*)?$")
 QUERY = """query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){
 milestones(first:100){totalCount nodes{number title state description closedAt}}
 %s

@@ -452,6 +452,8 @@ class SkillRegressionTests(unittest.TestCase):
             main = self.stage_source_root(Path(tmpdir))
             linked = Path(tmpdir) / "orca" / "workspaces" / "task"
             identity = ["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"]
+            # Git's background upkeep after a commit can still be writing when the temporary folder is removed.
+            identity += ["-c", "maintenance.auto=false"]
             for args in (
                 ["init", "-q"],
                 ["add", "skills"],

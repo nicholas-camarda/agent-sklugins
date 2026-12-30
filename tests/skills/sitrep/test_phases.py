@@ -216,6 +216,9 @@ class RoadmapText(unittest.TestCase):
         self.assertIn("251 words", phases.roadmap_problems(links + "more")[0])
         self.assertIn("1 task", phases.roadmap_problems("## Now\n- [ ] Fix it")[0])
         self.assertIn("(Status log)", phases.roadmap_problems("## Status log\nMerged.")[0])
+        for title in ("Log 2026-12-29", "History since May", "Change log 12/29", "Log · December"):
+            self.assertIn("history section", phases.roadmap_problems(f"## {title}\nMerged.")[0], title)
+        self.assertIn("1 task", phases.roadmap_problems("```a``` note\n- [ ] Fix\n```\ncode\n```")[0])
         self.assertIn("(Log)", phases.roadmap_problems("**Log**\nMerged.")[0])
         self.assertEqual(phases.roadmap_problems("## Login screen\n## Log in flow\n```\n# log\n- [ ] x\n```"), [])
 
