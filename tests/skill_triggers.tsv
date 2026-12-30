@@ -6,8 +6,10 @@ Is the README still accurate after the CLI changes?	documentation-wizard
 Some docs links point to my machine; can you fix the paths?	documentation-wizard
 Rewrite the README for this project	readme
 This README is not what I want, make it shorter	readme
-Update the AGENTS.md for this analysis repo	research-agents
-Audit this repo's AGENTS.md against the code	research-agents
+Update the AGENTS.md for this analysis repo	project-rules
+Audit this repo's AGENTS.md against the code	project-rules
+Why are my agents stuck? Check whether the project rules are holding them back.	project-rules
+Do any of our standing instructions contradict each other?	project-rules
 Build the diagnostics workbook for goal 2	diagnostics-workbook
 Which checks should go in the Record_Issues sheet?	diagnostics-workbook
 Reviewer 2 asked us to add baseline VA; start the revision	manuscript-revision

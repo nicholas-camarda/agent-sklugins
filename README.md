@@ -42,7 +42,7 @@ Use a single skill for a focused task. Use [director](skills/director/SKILL.md) 
 
 | Skill | Use it to |
 | --- | --- |
-| [`research-agents`](skills/research-agents/SKILL.md) | Create or audit local project instructions for research repositories. |
+| [`project-rules`](skills/project-rules/SKILL.md) | Write or audit a project's standing agent instructions, and find rules that conflict, wait on each other or are out of date. |
 | [`readme`](skills/readme/SKILL.md) | Write or audit a repository README against a fixed section order and wording rules; check links, private paths and length (`scripts/check_readme.py`). |
 | [`documentation-wizard`](skills/documentation-wizard/SKILL.md) | Check README and `docs/` claims against live CLI flags, schemas and paths (`scripts/documentation_wizard.py`). |
 | [`workspace-governor`](skills/workspace-governor/SKILL.md) | Check one project's layout, private paths in public docs and publish candidates, without changing files (`scripts/workspace_governor.py`). |
