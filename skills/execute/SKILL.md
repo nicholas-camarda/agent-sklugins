@@ -52,7 +52,7 @@ A round stays open until every step in **Close the round** is done. A new messag
 - **Dropping an item** removes only that item. Finish and close the rest.
 - **A stop, pause or hold.** Stop the work, workers under your control and monitoring. List what is unfinished, including closing steps and temporary workspaces. Resume only when the user says so, then finish that list.
 
-If a turn must end with the round open, such as while waiting for a worker or an answer, say so and name what remains.
+While the round waits for a worker or the user, end every reply, even a one-line answer to something else, with what it is waiting for and what remains. Repeat an unanswered question.
 
 ## Place temporary work
 
