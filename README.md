@@ -15,7 +15,7 @@ Use a single skill for a focused task. Use [director](skills/director/SKILL.md) 
 | Skill | Use it to |
 | --- | --- |
 | [`director`](skills/director/SKILL.md) | Coordinate teams across rounds. Choose study, software or combined work by the requested outcome. |
-| [`sitrep`](skills/sitrep/SKILL.md) | See progress through every phase of the plan, what is usable and who owns each blocker (`scripts/phases.py`). |
+| [`sitrep`](skills/sitrep/SKILL.md) | See what is waiting on you, progress through every phase, what is usable and who owns each blocker (`scripts/phases.py`, `scripts/waiting.py`). |
 | [`horizon`](skills/horizon/SKILL.md) | Rank unanswered questions and check which ones the project already covers. |
 | [`mobilize`](skills/mobilize/SKILL.md) | Check prior attempts and plan assignments with evidence, staffing and dependencies. |
 | [`execute`](skills/execute/SKILL.md) | Explicitly request tracking setup, a project record cleanup, recording or an approved round of work. |

@@ -13,6 +13,8 @@ Require explicit applicable `$execute` or `/execute` and approved scope for acti
 
 ## Every invocation, including paused
 
+First relay any unanswered owner question from a worker, reviewer or lead. It is not asked until the user sees it here. Follow [operations](references/operations.md).
+
 Keep four numbered sections compact. Separate proposed from verified.
 
 1. **Organization.** Draw a fenced text tree from user to director to grouped leads, with shared specialists separately. See [layout example](references/chart.md) if needed. Show planned and active counts by role and total. Count each active agent once. Exclude users, group labels, idle workspaces and completed sessions. Mark unknowns.
