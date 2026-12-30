@@ -11,11 +11,11 @@ Example for an academic project, with illustrative responsibilities only:
   "version": 1,
   "project": "academic",
   "roles": {
+    "Director": "Keep the plan and assign work.",
     "Study lead": "Confirm the approved question and protocol.",
-    "Analyst": "Reproduce the cohort and estimates.",
-    "Reviewer": "Independently trace reported claims."
+    "Analyst": "Reproduce the cohort and estimates."
   },
-  "constraints": ["Leave manuscript edits to the authors."]
+  "constraints": ["Leave manuscript edits to the authors.", "Give each reported claim an independent reviewer."]
 }
 ```
 

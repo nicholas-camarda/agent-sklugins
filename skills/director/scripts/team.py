@@ -1,7 +1,7 @@
 """Draw the saved team as it stands in Orca and list what does not match. Read-only.
 
 The leads are the role names in the project profile. Each must equal its Orca workspace name. Only names are printed,
-never the profile's descriptions.
+never the profile's descriptions. Work that landed by squash or rebase still counts as unmerged.
 
 Exit status: 0 everything matches, 1 something needs attention, 2 the team or Orca could not be read.
 """
@@ -18,7 +18,7 @@ from route import profile_for
 
 HEAD = "Director"
 STATES = {"working": "working", "permission": "waiting for an approval"}
-INDEPENDENT = re.compile(r"\b(audit|independent)", re.I)
+UNDER_HEAD = re.compile(r"\b(audit|independent|required review|no lead)", re.I)  # labels that belong there
 
 
 def git(folder, *args):
@@ -55,13 +55,16 @@ def workspaces(project):
 def own_work(row, target):
     """({commit: files}, unsaved files) that this workspace holds beyond the target branch."""
     commits, current = {}, None
-    log = git(row["path"], "log", "--no-merges", "--name-only", "--format=commit %H", f"{target}..HEAD")
-    for line in log.splitlines():
-        if line.startswith("commit "):
-            current = commits.setdefault(line[7:], set())
-        elif line:
-            current.add(line)
-    changed = git(row["path"], "status", "--porcelain", "-z", "--no-renames").split("\0")
+    # Both lists use exact names, whole files and both sides of a rename, so the same file always matches.
+    log = git(row["path"], "log", "--no-merges", "--name-only", "--no-renames", "-z", "--format=commit %H",
+              f"{target}..HEAD")
+    for entry in log.split("\0"):
+        entry = entry.removeprefix("\n")
+        if entry.startswith("commit "):
+            current = commits.setdefault(entry[7:], set())
+        elif entry:
+            current.add(entry)
+    changed = git(row["path"], "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all").split("\0")
     return commits, {entry[3:] for entry in changed if entry}
 
 
@@ -113,13 +116,17 @@ def report(leads, rows, work):
             problems.append(f"{name}: outside the team. Put it under the lead that owns it, or remove it if finished.")
         if not job["comment"]:
             problems.append(f"{name}: no label. Record the job, its issue and what ends it.")
-        if head and job["parentWorktreeId"] == head["id"] and not INDEPENDENT.search(f"{name} {job['comment']}"):
-            problems.append(f"{name}: directly under {HEAD}. Move it if a lead owns that area.")
+        under_head = head and job["parentWorktreeId"] == head["id"]
+        if leads and under_head and not UNDER_HEAD.search(f"{name} {job['comment']}"):
+            problems.append(f"{name}: directly under {HEAD}. Move it under the lead that owns it, or add \"no lead\" to its"
+                            " label if none does.")
         if job["ended"] and job["id"] in work and not work[job["id"]][0] and not work[job["id"]][1]:
             problems.append(f"{name}: its agent ended and it holds no unmerged work. Check that its result is recorded,"
                             " then clean up.")
-    active = [r for r in rows.values() if r["id"] in work and (r in jobs or r["state"] != "idle")]
-    for a, b, files in overlaps(active, work):
+    # An idle lead's old commits are not a collision, but its unsaved edits are still in the way.
+    current = {key: ({}, held[1]) if rows[key] not in jobs and rows[key]["state"] == "idle" else held
+               for key, held in work.items()}
+    for a, b, files in overlaps(rows.values(), current):
         more = f" and {len(files) - 3} more" if len(files) > 3 else ""
         problems.append(f"{a} and {b} both change {', '.join(files[:3])}{more}. Agree on the order before either merges.")
     return chart, problems

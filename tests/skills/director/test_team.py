@@ -48,7 +48,7 @@ class Team(unittest.TestCase):
         path.write_text(json.dumps(dict(version=1, project="software", roles=roles, constraints=[])))
 
     def space(self, name, parent, label="", status="inactive", agents=("done",), base="main"):
-        path = self.root / f"w{len(self.rows)}"
+        path = self.root / f"w{len(self.live)}"
         self.git("worktree", "add", "-q", "-b", path.name, str(path), base)
         self.rows.append(dict(id=name, path=str(path), displayName=name, parentWorktreeId=parent, comment=label))
         self.live.append(dict(worktreeId=name, status=status, agents=[{"state": a} for a in agents]))
@@ -132,6 +132,47 @@ class Team(unittest.TestCase):
         self.assertIn("nothing", self.check(0))
         self.live[1]["status"] = "working"
         self.assertIn("both change one.py", self.check(1))
+
+    def test_renamed_accented_and_new_files_are_compared_by_real_name(self):
+        first = self.space("first", "Watch", "Temporary · a", "working", ["working"])
+        second = self.space("second", "Phone", "Temporary · b", "working", ["working"])
+        for path in (first, second):
+            (path / "new").mkdir()
+            (path / "new" / f"{path.name}.py").write_text("x\n")
+        self.assertIn("nothing", self.check(0))  # same new folder, different files
+        (first / "new/é.md").write_text("a\n")
+        self.git("add", "-A", at=first)
+        self.git("mv", "one.py", "uno.py", at=first)
+        self.git("commit", "-qm", "Rename", at=first)
+        (second / "new/é.md").write_text("b\n")
+        self.git("add", "-A", at=second)
+        self.git("commit", "-qm", "Add", at=second)
+        self.assertIn("nothing", self.check(0))
+        self.change(second, "one.py")
+        self.assertIn("both change one.py.", self.check(1))
+        (first / "new/é.py").write_text("a\n")
+        self.git("add", "-A", at=first)
+        self.git("commit", "-qm", "Add", at=first)
+        (second / "new/é.py").write_text("b\n")
+        self.assertIn("both change new/é.py, one.py.", self.check(1))
+
+    def test_idle_lead_with_unsaved_work_is_a_collision(self):
+        self.change(self.root / "w1", "one.py", commit=False)
+        self.change(self.space("job", "Phone", "Temporary · a", "working", ["working"]), "one.py")
+        self.assertIn("Watch and job both change one.py", self.check(1))
+
+    def test_jobs_that_belong_under_the_director(self):
+        self.space("ci", "Director", "Temporary · CI cleanup · no lead · #20", agents=())
+        self.space("check", "Director", "Temporary · required review · #15", agents=())
+        self.assertIn("nothing", self.check(0))
+        self.space("fix", "Director", "Temporary · fix review comments", agents=())
+        self.assertIn("fix: directly under Director", self.check(1))
+
+    def test_team_without_leads(self):
+        self.save({"Director": "secret_text"})
+        self.rows[1:] = []
+        self.space("job", "Director", "Temporary · a", agents=())
+        self.assertIn("nothing", self.check(0))
 
     def test_unreadable_team_or_orca_is_never_reported_as_fine(self):
         self.extra = {"cut": True}
