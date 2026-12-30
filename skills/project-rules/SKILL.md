@@ -35,7 +35,7 @@ Classify every proposed statement:
 2. For research projects start from the [research template](references/research-template.md). For others keep only the sections that apply: layout, commands, checks, review and delivery, holds and pitfalls.
 3. Keep paths and commands executable as written. Check script names, outputs, working directories, dependencies and `.gitignore` behavior against the repository.
 4. When a dataset dictionary exists, preserve its structure and distinguish raw storage type, analytical role, observed levels and missingness. Record reference or `FALSE/0` coding only when verified. Do not infer factor levels from numeric appearance.
-5. Give each hold an owner, a date and a condition that ends it. Define words that decide whether work proceeds, such as “blocker” or “release”.
+5. Give each hold an owner, a date and a condition that ends it. Keep temporary permissions and exceptions on the issue they serve. If one must be in the file, end its line with `[ends YYYY-MM-DD]` or `[ends when #N closes]`. Write “the current phase” instead of naming one. Define words that decide whether work proceeds, such as “blocker” or “release”.
 6. Preserve user-managed and generated blocks unless asked to change them. Do not restate global rules. Workbook structure belongs to `diagnostics-workbook`. A project names only its result-family map and generation command.
 7. Run the rule check on the draft.
 
