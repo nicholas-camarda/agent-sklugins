@@ -30,6 +30,8 @@ Plan the first round and the next one with models and effort. Do not dispatch.	m
 Revise our staffing plan after checking the unfinished prerequisites.	mobilize
 Plan the next round. Check what we tried under earlier names before suggesting any repeats.	mobilize
 $execute Set up GitHub tracking only.	execute
+$execute Clean up the roadmap.	execute
+Our roadmap issue is far too long. Clean it up without losing anything.	execute
 /execute Record the approved plan only.	execute
 $execute Start the approved first-round agents. No merge.	execute
 Continue the approved work with $execute and keep the same limits.	execute
