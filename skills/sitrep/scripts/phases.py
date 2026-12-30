@@ -356,8 +356,8 @@ def fetch(repo):
             break
         cursor = {"after": page["issues"]["pageInfo"]["endCursor"]}
     boards = [b for b in whole(page["projectsV2"], "boards") if not b["closed"]] if "projectsV2" in page else []
-        kind = type(error).__name__
-        print(f"Tracker not read: GitHub's answer had an unexpected form ({kind})", file=sys.stderr)
+    milestones = whole(page["milestones"], "milestones")
+    return dict(repo=repo, milestones=milestones, issues=issues, boards=boards, notes=notes)
 
 
 # --- Output -------------------------------------------------------------------------------------
