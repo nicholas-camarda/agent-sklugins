@@ -14,7 +14,7 @@ Each managed workspace is itself the Git repository. At its root:
 
 None of these three is tracked. The project `.gitignore` lists them anchored to the root (`/runtime/`, `/archive/`, `/manifest.yaml`), the global `~/.config/git/ignore` lists them too, and `.git/hooks/pre-commit` links `~/.config/git/hooks/workspace-guard`, which refuses them and data files outside `tests/`. Nested folders with the same names, such as `openspec/changes/archive/`, are not affected.
 
-Git worktrees, whether manual, Codex or Claude Code, go under `.claude/worktrees/<task>/`, which is ignored. Code resolves `runtime/` from the main checkout, never from the current worktree. There is no `source/` subfolder and no top-level `worktrees/` folder.
+Orca keeps worktrees under `~/orca/workspaces/<project>/<task>/`. The Claude and Codex apps use their own defaults, `.claude/worktrees/<task>/` (ignored) and `~/.codex/worktrees/`. Code resolves `runtime/` from the main checkout, never from the current worktree. There is no `source/` subfolder and no top-level `worktrees/` folder.
 
 Durable cloud records live under `~/Library/CloudStorage/OneDrive-Personal/Project Vault/<category>/<project>/`.
 
