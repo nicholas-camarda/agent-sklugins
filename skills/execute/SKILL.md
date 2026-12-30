@@ -1,11 +1,11 @@
 ---
 name: execute
-description: Use when the user explicitly invokes $execute or /execute to carry out an approved plan, record it or set up project tracking. A quoted example, agreement with an idea or a status request does not authorize action.
+description: Use when the user explicitly invokes $execute or /execute to carry out an approved plan, record it or set up project tracking. Also use when the user asks to clean up, shorten or reorganize a project roadmap, which starts with a read-only preview. A quoted example, agreement with an idea or a status request does not authorize action.
 ---
 
 # Execute
 
-Loading this skill grants no permission. Before changing tracking or starting work, verify that the user explicitly invoked `$execute` or `/execute` for this scope, including in a follow-up during ongoing work. A quote, example, expression of agreement or status question alone grants no authority. Without an applicable invocation, stop here.
+Loading this skill grants no permission. Before changing tracking or starting work, verify that the user explicitly invoked `$execute` or `/execute` for this scope, including in a follow-up during ongoing work. A quote, example, expression of agreement or status question alone grants no authority. Without an applicable invocation, stop here. One exception is read-only: a request to clean up a roadmap may get the preview in [roadmap cleanup](references/roadmap-cleanup.md) and nothing more.
 
 Carry out the requested action through verification. Use the latest instructions and applicable working agreement. Reuse an unambiguous approval already given in this conversation. The skill name by itself does not specify a plan, grant access or authorize workers.
 
@@ -18,6 +18,7 @@ Carry out the requested action through verification. Use the latest instructions
 | Request | Action and stopping point |
 | --- | --- |
 | Set up tracking only | Establish or repair the tracker, verify it and return links. Stop. |
+| Clean up a roadmap | Follow [roadmap cleanup](references/roadmap-cleanup.md). Preview, wait for approval, move, verify. Stop. |
 | Record only | Ensure tracking, record the agreed plan and verify the saved contents. Stop. |
 | Execute a round | Record the approved scope, confirm dependencies and perform the authorized work. Stop after reconciling that scope. |
 
