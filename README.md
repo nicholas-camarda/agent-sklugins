@@ -4,7 +4,7 @@ These skills help Codex and Claude Code plan projects, verify results, review re
 
 ## Choose a workflow
 
-Use a single skill for a focused task. Use [director](skills/director/SKILL.md) when several owners, decisions or rounds need coordination. A project can use more than one workflow.
+Use a single skill for a focused task. Use [director](skills/director/SKILL.md) when several owners, decisions or rounds need coordination. A project can use more than one workflow. For small questions a plain request is often enough. See [how these skills differ from built-in features](docs/compared-with-built-in.md).
 
 - **Study or manuscript.** Establish the approved question and data source, review the analysis and trace claims to the exact outputs. Use the study path of release for package readiness.
 - **Software.** Assign features by platform or component. A separate release operator checks integration, distribution and actual use.
