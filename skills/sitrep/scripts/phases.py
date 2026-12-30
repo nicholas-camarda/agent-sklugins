@@ -209,7 +209,8 @@ def order_problems(phases, issues, by_number):
     for phase in (p for p in phases if p["status"] == "waiting"):
         early = [i for i in phase["open"] if any(re.search("progress|review", c, re.I) for c in i["columns"])]
         if early:
-            found.append(f"{phase['title']} is waiting on {', '.join(phase['waits_on'])} but is underway: {numbers(early)}")
+            first = ", ".join(phase["waits_on"])
+            found.append(f"{phase['title']} is waiting on {first} but is underway: {numbers(early)}")
     return found
 
 
