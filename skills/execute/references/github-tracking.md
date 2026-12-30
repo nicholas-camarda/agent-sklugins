@@ -21,17 +21,48 @@ gh project item-list NUMBER --owner OWNER --limit 100 --format json
 
 These list limits are starting points. Increase them or paginate. Inspect repository links in GitHub or through the API. A repository feature flag alone does not establish that a Project exists.
 
+## Keep each fact in one place
+
+| Fact | Only home |
+| --- | --- |
+| Phases, their order and progress | Milestones, one per phase or release |
+| Work and when it is done | Issues, each in one milestone or labeled `unscheduled` |
+| What is underway now | Project board, only where work runs in parallel. Otherwise open or closed |
+| Purpose, phase links in order and owner decisions | Pinned roadmap, at most 250 words, with no task checklists or history |
+| What happened | Issue comments |
+
+Write each open milestone's description in this form. Finished milestones need no change.
+
+```text
+Outcome: the phone shows the same results as the desktop.
+
+After: Desktop repairs
+
+Finish when:
+1. Every screen opens on a phone
+2. Totals match the desktop on the same input
+```
+
+Use `After: none` for a phase that waits for nothing. Separate several titles with commas. Phases with the same predecessor can run together.
+
+**Put work in the right phase.** Ask whether the phase could finish without the issue. If it could, move the issue later or mark it `unscheduled`. Otherwise add a line to its body naming the finish condition it serves, such as `Needed for: 2, because the totals differ today.` Record real dependencies with GitHub's “blocked by” link so that work placed before its prerequisite is detected. The approved plan settles the first placement. Ask the owner before moving work between phases when that changes what a release contains.
+
+Close a milestone only after its finish conditions are verified. An empty list of open issues is not enough.
+
+Check the result with `python3 <sitrep>/scripts/phases.py --repo OWNER/REPO`. It is read-only and lists missing phases, missing conditions, likely misplaced work and records that disagree. It cannot judge whether a stated reason is true.
+
 ## Repair only missing parts
 
-- **Issues.** Maintain one short pinned roadmap per active project. Reuse the existing roadmap or let a small project's single work issue serve both roles. Record purpose, current priority, next outcomes, readiness criteria and links to work. Pin it if needed. If pins are full, report the missing pin and leave other pins intact.
-- **Work records.** Reuse matching issues. Create separate work issues for independently deliverable work when needed. Include ownership, dependencies and checkable completion criteria under **Done when**. Keep unfinished items in the issue body. Use **Decisions needed** only for decisions reserved to the owner, with a recommendation and the project's decision label. Use milestones for agreed release scope. Keep dated progress, failures, pull requests and merges in the issue log. Do not turn unapproved ideas into commitments.
-- **Publishing.** Read every complete draft for sensitive details, including titles, links and attachments. Follow the applicable publication rules for issues and pull requests. Where the checked sender is required, use `gh private-post issue create --repo OWNER/REPO --title "TITLE" --body-file FILE` and the corresponding edit or comment command. If a required check is unavailable, stop that write. Re-read before editing to preserve concurrent changes. Use returned URLs and IDs for subsequent steps.
-- **Project.** Reuse the correct board. If absent, create one private Project for the verified owner and verify its visibility before populating it. For both new and reused Projects, link the repository if that link is missing. Preserve existing visibility, custom fields, views and workflows. Add only missing roadmap and in-scope work issues by URL. Use the same live issues and existing status conventions. Never duplicate work as draft cards or create a parallel backlog. Respect existing automatic additions.
+- **Issues.** Maintain one short pinned roadmap per active project. Reuse the existing roadmap or let a small project's single work issue serve both roles. Record purpose, current priority, phase links in order and decisions needed. Move older detail to its work issue or a comment without losing it. Pin it if needed. If pins are full, report the missing pin and leave other pins intact.
+- **Work records.** Reuse matching issues. Create separate work issues for independently deliverable work when needed. Include ownership, dependencies and checkable completion criteria under **Done when**. Keep unfinished items in the issue body. Use **Decisions needed** only for decisions reserved to the owner, with a recommendation and the project's decision label. Create missing milestones for the agreed phases only. Keep dated progress, failures, pull requests and merges in the issue log. Do not turn unapproved ideas into commitments.
+- **Publishing.** Read every complete draft for sensitive details, including titles, links and attachments. Follow the applicable publication rules for issues and pull requests. Where the checked sender is required, use `gh private-post issue create --repo OWNER/REPO --title "TITLE" --body-file FILE` and the corresponding edit or comment command. Add `--milestone "TITLE"`, `--unscheduled` or `--roadmap` when creating an issue. The sender does not cover milestones, so check their titles and descriptions for private details yourself. If a required check is unavailable, stop that write. Re-read before editing to preserve concurrent changes. Use returned URLs and IDs for subsequent steps.
+- **Project.** Reuse the correct board. If absent and work runs in parallel, create one private Project for the verified owner and verify its visibility before populating it. For both new and reused Projects, link the repository if that link is missing. Preserve existing visibility, custom fields, views and workflows. Add only missing roadmap and in-scope work issues by URL. Use the same live issues and existing status conventions. Never duplicate work as draft cards or create a parallel backlog. Respect existing automatic additions.
 
 Run only the missing operations. Each line below is a separate option. NUMBER is the Project number for OWNER, ISSUE is the repository issue number, and REPO is the repository name alone in the link command.
 
 ```sh
 gh issue pin ISSUE --repo OWNER/REPO
+gh api repos/OWNER/REPO/milestones -f title="PHASE" -F description=@FILE
 gh project create --owner OWNER --title "PROJECT TITLE" --format json
 gh project link NUMBER --owner OWNER --repo REPO
 gh project item-add NUMBER --owner OWNER --url ISSUE_URL --format json

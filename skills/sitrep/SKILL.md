@@ -5,7 +5,23 @@ description: Use when the user asks for a project status briefing, a sitrep, or 
 
 # Sitrep
 
-Answer **“Where do we stand?”** Start with what the user can actually use or rely on today. Keep routine progress checks short.
+Answer **“Where do we stand?”** For a bare `$sitrep` or `/sitrep`, or a question about the whole project, start with the plan. For a narrow question such as “is the build done?”, answer it briefly and skip the plan.
+
+## Show the whole plan
+
+For a GitHub project, run `python3 <sitrep>/scripts/phases.py --repo OWNER/REPO` using this skill's installed path. It is read-only. It lists every phase in order from the live milestones, with closed counts, blocked work and tracking problems.
+
+- Open with the goal and the current phase, then the phase list. Keep finished phases to one line each. For the current and next phases say what must be true to finish and what is still missing.
+- A closed issue is not proof. Check the finish conditions of the current phase and any phase you call done against evidence. Keep merged, tested and in use separate.
+- Report counts. Never turn them into an overall percentage or a date.
+- Summarize the listed problems in plain words and say how they limit the picture, for example “5 issues have no phase, so these counts are incomplete”. Offer the fix. Do not make it.
+- If no phases are recorded, say so and use the roadmap's own headings. Never invent phases. If the script reports that the tracker was not read, say progress is unknown. If it lists something as not checked, say the picture is partial.
+
+For another tracker, give the same view from its own phases.
+
+## Check the current state
+
+Then report what the user can actually use or rely on today.
 
 1. Identify the project, scope and most recent correction to the request. Follow local instructions. For Git work, check status first. Inspect the existing tracker, recent decisions and the evidence closest to the outcome. This could be a release, reviewed draft, issue, run or delivered file.
 2. For a comparison, name the verified starting point and explain what changed. If there is no reliable baseline, say how far the comparison goes. Check the actual version behind each important claim.

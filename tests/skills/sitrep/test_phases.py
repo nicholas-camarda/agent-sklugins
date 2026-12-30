@@ -1,0 +1,240 @@
+"""Run the phase checker on invented trackers served by a stand-in for `gh`."""
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+SCRIPT = Path(__file__).resolve().parents[3] / "skills/sitrep/scripts/phases.py"
+spec = importlib.util.spec_from_file_location("phases", SCRIPT)
+phases = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(phases)
+
+REPO = "example/orchard"
+GOOD = "Outcome.\n\nAfter: {}\n\nFinish when:\n1. It opens on a phone\n2. Totals match the desktop\n"
+FAKE_GH = """#!{python}
+import json, os, sys
+log = open(os.environ["GH_LOG"], "a"); log.write(json.dumps(sys.argv[1:]) + "\\n")
+pages = json.load(open(os.environ["GH_PAGES"]))
+query = next(a for a in sys.argv if a.startswith("query="))
+if pages.get("scope_error") and "projectsV2" in query:
+    sys.exit("gh: Your token has not been granted the required scopes: read:project")
+if pages.get("error"):
+    sys.exit(pages["error"])
+if pages.get("raw"):
+    print(pages["raw"]); sys.exit()
+after = next((a[6:] for a in sys.argv if a.startswith("after=")), "0")
+print(json.dumps({{"data": {{"repository": pages["pages"][int(after)]}}}}))
+"""
+
+
+def listed(items):
+    nodes = list(items)
+    return dict(totalCount=len(nodes), nodes=nodes)
+
+
+def milestone(number, title, after="none", state="OPEN", description=None):
+    text = GOOD.format(after) if description is None else description
+    closed = "2026-01-0%dT00:00:00Z" % number if state == "CLOSED" else None
+    return dict(number=number, title=title, state=state, description=text, closedAt=closed)
+
+
+def issue(number, phase=None, state="OPEN", reason=None, title="Work", body="Needed for: 1, 2", pinned=False,
+          labels=(), blockers=(), column=None):
+    reason = reason or ("COMPLETED" if state == "CLOSED" else None)
+    items = [{"project": {"number": 1}, "fieldValueByName": {"name": column}}] if column else []
+    return dict(
+        number=number, title=title, state=state, stateReason=reason, isPinned=pinned, body=body,
+        milestone=phase and {"number": phase}, labels=listed({"name": n} for n in labels),
+        blockedBy=listed(dict(number=n, state=s, repository={"nameWithOwner": r}) for n, s, r in blockers),
+        projectItems=listed(items),
+    )
+
+
+ROADMAP = issue(1, title="Orchard roadmap", body="Purpose and order.", pinned=True)
+
+
+class Tracker(unittest.TestCase):
+    def run_script(self, milestones=(), issues=(), boards=(), pages=1, args=(), **extra):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        folder = Path(temporary.name)
+        gh = folder / "gh"
+        gh.write_text(FAKE_GH.format(python=sys.executable))
+        gh.chmod(0o755)
+        size = -(-len(issues) // pages) or 1
+        served = [
+            dict(
+                milestones=dict(totalCount=len(milestones), nodes=list(milestones)),
+                projectsV2=listed(boards),
+                issues=dict(nodes=list(issues)[n * size:(n + 1) * size],
+                            pageInfo=dict(hasNextPage=n + 1 < pages, endCursor=str(n + 1))),
+            ) for n in range(pages)
+        ]
+        (folder / "pages.json").write_text(json.dumps(dict(pages=served, **extra)))
+        env = dict(os.environ, PATH=f"{folder}{os.pathsep}{os.environ['PATH']}",
+                   GH_LOG=str(folder / "log"), GH_PAGES=str(folder / "pages.json"))
+        proc = subprocess.run([sys.executable, str(SCRIPT), "--repo", REPO, *args],
+                              env=env, text=True, capture_output=True)
+        for line in (folder / "log").read_text().splitlines():
+            self.assertNotIn("mutation", line)
+        return proc
+
+    def problems(self, *args, **kwargs):
+        proc = self.run_script(*args, **kwargs)
+        self.assertIn(proc.returncode, (0, 1), proc.stderr)
+        listed = [line[2:] for line in proc.stdout.splitlines() if line.startswith("- ")]
+        self.assertEqual(proc.returncode, int(bool(listed)), proc.stdout)
+        return listed
+
+    def test_clean_plan_shows_order_and_real_progress(self):
+        # The later phase was created first, and a dropped issue is not progress.
+        milestones = [milestone(1, "Launch", "Beta"), milestone(2, "Beta", "Base"), milestone(3, "Base", state="CLOSED")]
+        issues = [ROADMAP, issue(2, 3, "CLOSED"), issue(3, 2, "CLOSED"), issue(4, 2), issue(5, 2, "CLOSED", "NOT_PLANNED"),
+                  issue(6, 1), issue(7, labels=["Unscheduled"])]
+        proc = self.run_script(milestones, issues)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        rows = [line.split() for line in proc.stdout.splitlines() if "closed" in line]
+        self.assertEqual([r[:5] for r in rows], [["✓", "1", "Base", "1/1", "closed"], ["▶", "2", "Beta", "1/2", "closed"],
+                                                 ["○", "3", "Launch", "0/1", "closed"]])
+        self.assertIn("1 dropped", proc.stdout)
+        self.assertIn("starts after Beta", proc.stdout)
+        self.assertIn("Unscheduled: #7", proc.stdout)
+
+    def test_every_page_is_counted(self):
+        issues = [ROADMAP] + [issue(n, 1, "CLOSED" if n % 2 else "OPEN") for n in range(2, 12)]
+        self.assertIn("5/10 closed", self.run_script([milestone(1, "Beta")], issues, pages=3).stdout)
+
+    def test_missing_phase_order_and_conditions(self):
+        found = self.problems([milestone(1, "Beta", description="Ship it. Do this after: lunch.")],
+                              [ROADMAP, issue(2, 1), issue(3)])
+        self.assertEqual(len(found), 3, found)
+        self.assertIn("counts are incomplete: #3", found[0])
+        self.assertIn("order is unknown: Beta", found[1])
+        self.assertIn("`Finish when` conditions: Beta", found[2])
+        proc = self.run_script([milestone(1, "Beta", description="")], [ROADMAP, issue(2, 1)])
+        self.assertIn("? 1 Beta", proc.stdout)
+
+    def test_finished_phase_left_open_and_closed_phase_with_open_work(self):
+        found = self.problems([milestone(1, "Base"), milestone(2, "Old", state="CLOSED")],
+                              [ROADMAP, issue(2, 1, "CLOSED"), issue(3, 2)])
+        self.assertEqual(found, ["Old is closed but has open issues: #3",
+                                 "Base has no open issues left. Verify its finish conditions, then close it"])
+
+    def test_wrong_phase_signals(self):
+        milestones = [milestone(1, "Beta"), milestone(2, "Launch", "Beta"), milestone(3, "Side")]
+        blockers = [(4, "OPEN", REPO), (5, "OPEN", REPO), (6, "OPEN", "example/other"), (7, "CLOSED", REPO)]
+        issues = [ROADMAP, issue(2, 1, blockers=blockers), issue(3, 2, blockers=[(2, "OPEN", REPO)]), issue(4, 2),
+                  issue(5, 3), issue(6, 2), issue(7, 2, "CLOSED")]
+        # Only #4 sits in a phase that comes later. #5 is parallel, #6 is another repository and #7 is finished.
+        self.assertEqual(self.problems(milestones, issues), ["#2 waits on #4 in the later phase Launch"])
+        parked = [ROADMAP, issue(2, 1, blockers=[(3, "OPEN", REPO)]), issue(3, labels=["unscheduled"])]
+        self.assertEqual(self.problems([milestone(1, "Beta")], parked),
+                         ["#2 is scheduled but waits on #3, which has no phase"])
+
+    def test_finish_conditions_match_the_work(self):
+        def found(*bodies):
+            return self.problems([milestone(1, "Beta")], [ROADMAP] + [issue(n, 1, body=b) for n, b in enumerate(bodies, 2)])
+        self.assertEqual(found("**Needed for:** 1, because 2 screens crash", "Needed for: condition 2"), [])
+        self.assertEqual(found("Needed for: 1"), ["Beta: no issue covers finish condition 2"])
+        closed = [ROADMAP, issue(2, 1, body="Needed for: 1"), issue(3, 1, "CLOSED", body="Old work")]
+        self.assertEqual(self.problems([milestone(1, "Beta")], closed),
+                         ["Beta: no issue covers finish condition 2, unless closed work does without saying so: #3"])
+        self.assertIn("does not exist: #2", found("Needed for: 1, 2 and 9")[0])
+        self.assertIn("cannot be checked: #3", found("Needed for: 1", "Needed for 2 people")[0])
+
+    def test_only_the_finish_list_counts_as_conditions(self):
+        text = GOOD.format("none") + "\nNotes:\n1. a\n2. b\n3. An aside\n"
+        self.assertEqual(phases.read_phase(milestone(1, "Beta", description=text))["conditions"], [1, 2])
+
+    def test_order_errors_are_reported_without_hanging(self):
+        loop = self.problems([milestone(1, "A", "B"), milestone(2, "B", "A")], [ROADMAP, issue(2, 1), issue(3, 2)])
+        self.assertIn("These phases wait on each other: A, B", loop)
+        after = self.problems([milestone(1, "A", "B"), milestone(2, "B", "A"), milestone(3, "C", "A")],
+                              [ROADMAP, issue(2, 1), issue(3, 2), issue(4, 3)])
+        self.assertIn("These phases wait on each other: A, B", after)
+        missing = self.problems([milestone(1, "A", "Z")], [ROADMAP, issue(2, 1)])
+        self.assertEqual(missing, ["A comes after a milestone that does not exist: Z"])
+        comma = [milestone(1, "Fix, then ship", state="CLOSED"), milestone(2, "B", "Fix, then ship")]
+        self.assertEqual(self.problems(comma, [ROADMAP, issue(2, 1, "CLOSED"), issue(3, 2)]), [])
+
+    def test_board_disagreements(self):
+        board = [dict(number=1, title="Orchard", closed=False)]
+        milestones = [milestone(1, "Beta"), milestone(2, "Launch", "Beta")]
+        issues = [ROADMAP, issue(2, 1, "CLOSED", column="Review"), issue(3, 1, column="Done"), issue(4, 1),
+                  issue(5, 2, column="In Progress"), issue(6, 1, "CLOSED", column="Done"), issue(7, 1, column="Todo")]
+        self.assertEqual(self.problems(milestones, issues, board), [
+            "Launch is waiting on Beta but is underway: #5",
+            "Closed but not in a finished board column: #2",
+            "Open but in a finished board column: #3",
+            "Scheduled but missing from the board: #4",
+        ])
+
+    def test_small_or_finished_projects_need_no_phases(self):
+        self.assertEqual(self.problems([], [issue(1), issue(2, state="CLOSED")]), [])
+        self.assertEqual(self.problems(), [])
+        self.assertIn("No pinned roadmap issue", self.problems([milestone(1, "Beta")], [issue(2, 1, pinned=True), issue(3, 1)]))
+        self.assertEqual(self.problems([], [ROADMAP, issue(2), issue(3)]), ["No phases recorded for 2 open issues"])
+
+    def test_unread_is_never_reported_as_clean(self):
+        proc = self.run_script(error="HTTP 502")
+        self.assertEqual((proc.returncode, proc.stdout), (2, ""))
+        self.assertIn("Tracker not read", proc.stderr)
+        proc = self.run_script([milestone(1, "Beta")], [ROADMAP, issue(2, 1)], scope_error=True)
+        self.assertEqual(proc.returncode, 1, "a partial read must not look clean")
+        self.assertIn("Not checked: project boards", proc.stdout)
+
+    def test_cut_short_or_odd_answers_are_not_read(self):
+        def cut(field):
+            entry = issue(2, 1)
+            entry[field] = dict(totalCount=51, nodes=entry[field]["nodes"])
+            return dict(milestones=[milestone(1, "Beta")], issues=[ROADMAP, entry])
+        partial = json.dumps(dict(data=dict(repository=None), errors=[dict(message="timeout")]))
+        cases = [cut("labels"), cut("blockedBy"), cut("projectItems"), dict(issues=[ROADMAP, None]),
+                 dict(raw="<html>"), dict(raw=partial), dict(raw="{}")]
+        for case in cases:
+            proc = self.run_script(**case)
+            self.assertEqual((proc.returncode, proc.stdout), (2, ""), case)
+            self.assertIn("Tracker not read", proc.stderr)
+            self.assertNotIn("Traceback", proc.stderr)
+
+    def test_windows_line_endings_read_the_same(self):
+        windows = GOOD.format("none").replace("\n", "\r\n")
+        work = issue(2, 1, body="Why.\r\n\r\nNeeded for: 1, 2, and 3\r\n")
+        found = self.problems([milestone(1, "Beta", description=windows)], [ROADMAP, work])
+        self.assertEqual(found, ["Beta: `Needed for` names a condition that does not exist: #2"])
+        self.assertEqual(phases.serves(dict(body="Needed for: 1-3")), [1, 2, 3])
+
+
+class RoadmapText(unittest.TestCase):
+    def test_limits(self):
+        links = "[Beta](https://example.org/a/b)\n" * 250
+        self.assertEqual(phases.roadmap_problems(links), [])
+        self.assertIn("251 words", phases.roadmap_problems(links + "more")[0])
+        self.assertIn("1 task", phases.roadmap_problems("## Now\n- [ ] Fix it")[0])
+        self.assertIn("(Status log)", phases.roadmap_problems("## Status log\nMerged.")[0])
+        for title in ("Log 2026-12-29", "History since May", "Change log 12/29", "Log · December"):
+            self.assertIn("history section", phases.roadmap_problems(f"## {title}\nMerged.")[0], title)
+        self.assertIn("1 task", phases.roadmap_problems("```a``` note\n- [ ] Fix\n```\ncode\n```")[0])
+        self.assertIn("(Log)", phases.roadmap_problems("**Log**\nMerged.")[0])
+        self.assertEqual(phases.roadmap_problems("## Login screen\n## Log in flow\n```\n# log\n- [ ] x\n```"), [])
+
+    def test_decision_checkboxes_are_allowed_only_in_their_section(self):
+        body = "## Decisions needed\n- [ ] Name\n### Later\n- [ ] Colour\n"
+        self.assertEqual(phases.roadmap_problems(body), [])
+        self.assertEqual(phases.roadmap_problems("**Decisions needed**\r\n- [ ] Name"), [])
+        self.assertIn("1 task", phases.roadmap_problems("**Decisions needed**\n- [ ] Name\n**Now**\n- [ ] Fix"[:-1])[0])
+        self.assertIn("1 task", phases.roadmap_problems(body + "## Now\n- [ ] Fix it")[0])
+
+    def test_an_oversized_roadmap_can_shrink_but_not_grow(self):
+        old = "## Log\n" + "word " * 400 + "\n- [ ] a\n- [ ] b"
+        self.assertEqual(phases.roadmap_problems(old.replace("[ ] a", "[x] a"), old), [])
+        self.assertEqual(phases.roadmap_problems(old.replace("word ", "", 100), old), [])
+        self.assertEqual(len(phases.roadmap_problems(old + "\n- [ ] c", old)), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
