@@ -44,7 +44,7 @@ Use a single skill for a focused task. Use [director](skills/director/SKILL.md) 
 
 | Skill | Use it to |
 | --- | --- |
-| [`project-rules`](skills/project-rules/SKILL.md) | Write or audit a project's standing agent instructions, and find rules that conflict, wait on each other or are out of date (`scripts/rule_ends.py`). |
+| [`project-rules`](skills/project-rules/SKILL.md) | Set up a new project's folders or check an existing one (`scripts/new_project.py`), write or audit its standing agent instructions, and find rules that conflict, wait on each other or are out of date (`scripts/rule_ends.py`). |
 | [`readme`](skills/readme/SKILL.md) | Write or audit a repository README against a fixed section order and wording rules (`scripts/check_readme.py`), and check it and `docs/` for private paths, broken links and unknown options (`scripts/check_docs.py`). |
 
 ## Requirements

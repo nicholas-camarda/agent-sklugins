@@ -1,15 +1,16 @@
 ---
 name: project-rules
-description: Use when creating, auditing or updating a project's AGENTS.md or CLAUDE.md, or when the user asks whether the rules conflict, why agents are stuck or holding work back, or which holds are out of date. Covers software and research projects.
+description: Use when setting up or starting a new project folder, checking whether a project follows the usual folder layout (Workspaces, runtime, archive, Project Vault), or creating, auditing or updating a project's AGENTS.md or CLAUDE.md. Also use when the user asks whether the rules conflict, why agents are stuck or holding work back, or which holds are out of date. Covers software and research projects.
 ---
 
 # Project rules
 
-Create, check and maintain a project's standing instructions, usually `AGENTS.md`. Treat the file as the current operating contract, not a history or migration log. It holds only what differs from the global instructions.
+Set up a project's folders, and create, check and maintain its standing instructions, usually `AGENTS.md`. Treat that file as the current operating contract, not a history or migration log. It holds only what differs from the global instructions.
 
 | Request | Do |
 | --- | --- |
 | Are the rules working? Why is work stuck? | Follow the [rule check](references/rule-check.md). Read-only. |
+| Set up a new project, or check a project's folders | Follow [project setup](references/new-project.md). |
 | Create or rewrite the file | Follow “Draft or update” below. |
 | Audit the file | Verify its facts as below, then run the rule check. |
 | Add or change one rule | Look for rules it contradicts, repeats or replaces, and for any circular wait it creates. Remove what it replaces in the same change. |
