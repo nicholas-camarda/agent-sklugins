@@ -290,7 +290,9 @@ class SkillRegressionTests(unittest.TestCase):
                 self.assertEqual(set(actions.values()), {"already-linked"})
 
     def test_project_commands_install_selectively_and_remain_discoverable(self) -> None:
-        names = {"director", "release", "sitrep", "horizon", "mobilize", "execute", "reconcile", "cleanup", "testing"}
+        names = {
+            "advisor", "director", "release", "sitrep", "horizon", "mobilize", "execute", "reconcile", "cleanup", "testing",
+        }
         with tempfile.TemporaryDirectory() as tmpdir:
             home = Path(tmpdir)
             source = self.stage_source_root(home)
