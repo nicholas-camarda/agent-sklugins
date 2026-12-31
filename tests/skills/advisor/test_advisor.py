@@ -1,0 +1,180 @@
+"""Read and message a director through an invented Orca that records what it was asked to do."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+SCRIPTS = Path(__file__).resolve().parents[3] / "skills/advisor/scripts"
+FAKE = '''#!{python}
+import json, sys
+from pathlib import Path
+home = Path(__file__).parent
+state = json.loads((home / "state.json").read_text())
+args = [a for a in sys.argv[1:] if a != "--json"]
+with (home / "calls.jsonl").open("a") as log:
+    log.write(json.dumps(args) + "\\n")
+if state.get("broken") in (args[1], "all"):
+    sys.exit("orca is not running")
+def answer(result):
+    print(json.dumps(dict(ok=True, result=result)))
+if args[:2] == ["agent", "list"]:
+    answer(dict(agents=state["chats"], truncated=state.get("truncated", False)))
+elif args[:2] == ["agent", "read"]:
+    answer(dict(entries=state["said"].get(args[2].partition(":")[2], [])))
+elif args[:2] == ["orchestration", "worker-list"]:
+    answer(dict(workers=[dict(resource=dict(endpointIncarnation="structured:" + w)) for w in state["workers"]]
+                + [dict(resource=None)]))
+elif args[:2] == ["agent", "send"]:
+    said = state["said"][args[2].partition(":")[2]]
+    said += [dict(role="user", text=args[3])] + [dict(role="assistant", text=t) for t in state.get("reply", [])]
+    (home / "state.json").write_text(json.dumps(state))
+    answer(dict(status="accepted", receipt=dict(requestId="req-1")))
+elif args[:2] == ["agent", "wait"]:
+    print(json.dumps(dict(ok=True, result=dict(status=state.get("wait", "done")))))
+    sys.exit(0 if state.get("wait", "done") == "done" else 2)
+elif args[:2] == ["agent", "launch"]:
+    answer(dict(outcome=dict(sessionId="new-1")))
+'''
+
+
+def user(text):
+    return dict(kind="message", role="user", text=text)
+
+
+def agent(text):
+    return dict(kind="message", role="assistant", text=text)
+
+
+class Advisor(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name).resolve()
+        self.repo = self.home / "tides"
+        self.repo.mkdir()
+        subprocess.run(["git", "-C", str(self.repo), "init", "-q"], check=True)
+        self.orca = self.home / "orca"
+        self.orca.write_text(FAKE.replace("{python}", sys.executable))
+        self.orca.chmod(0o755)
+        self.state = dict(chats=[], said={}, workers=[])
+        self.message = self.home / "message.txt"
+        self.message.write_text("$execute Don't stop. Use `make ship` & cost $5\n\nThen \"rest\".\n")
+
+    def chat(self, name, *said, workspace="Director", state="done", at=1000, folder=None, worker=False, **extra):
+        self.state["chats"].append(dict(
+            orcaSessionId=name, kind="chat", agent="codex", state=state, workspace=workspace, title=f"title {name}",
+            worktreeId=f"repo::{folder or self.repo}", updatedAt=str(at), lastAssistantMessage=None, **extra))
+        self.state["said"][name] = list(said)
+        if worker:
+            self.state["workers"].append(name)
+
+    def script(self, name, *args, me="advisor"):
+        (self.home / "state.json").write_text(json.dumps(self.state))
+        env = dict(os.environ, ORCA_CLI_COMMAND=str(self.orca), ORCA_AGENT_SESSION_ID=me)
+        return subprocess.run([sys.executable, str(SCRIPTS / name), "--project", str(self.repo), *args],
+                              env=env, text=True, capture_output=True)
+
+    def tell(self, *args):
+        return self.script("tell.py", "--file", str(self.message), *args)
+
+    def calls(self, verb):
+        log = self.home / "calls.jsonl"
+        lines = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+        return [line for line in lines if line[1] == verb]
+
+    def test_a_reviewer_working_in_the_directors_workspace_is_not_the_director(self):
+        self.chat("boss", user("$execute Ship build 8"), agent("Builder started."), at=1)
+        self.chat("reviewer", agent("Reading the diff."), state="working", at=9, worker=True)
+        shown = self.script("look.py")
+        self.assertEqual(shown.returncode, 0, shown.stderr)
+        self.assertIn("ID: boss", shown.stdout)
+        self.assertIn("Ship build 8", shown.stdout)
+        self.assertIn("Other chats at work: 1", shown.stdout)
+        self.tell()
+        self.assertEqual([call[2] for call in self.calls("send")], ["orca_session_id:boss"])
+
+    def test_a_finished_reviewer_and_a_cleared_chat_are_passed_over(self):
+        self.chat("boss", user("Ship build 8"), agent("Working on it."), at=1)
+        self.chat("old", user("You are a dispatched worker. Review it."), agent("No faults found."), at=8)
+        self.chat("cleared", at=9)
+        shown = self.script("look.py").stdout
+        self.assertIn("ID: boss", shown)
+        self.assertIn("--chat", shown)
+        self.assertNotIn("cleared", shown)
+
+    def test_agent_mail_is_not_shown_as_the_users_order(self):
+        self.chat("boss", user("Ship build 8"), agent("On it."), user("Done.\n[Agent mail. Status never wakes]"),
+                  user("<skill>director</skill>"), agent("Builder is done."))
+        self.assertIn("Last order from a person: Ship build 8", self.script("look.py").stdout)
+
+    def test_the_advisors_own_chat_and_other_projects_are_never_used(self):
+        self.chat("advisor", user("/advisor hi"), agent("Hello."), at=9)
+        self.chat("elsewhere", user("Go"), agent("Going."), folder="/somewhere/else", at=8)
+        self.assertEqual(self.script("look.py").returncode, 1)
+        self.assertEqual(self.tell().returncode, 1)
+        self.assertEqual(self.tell("--chat", "elsewhere").returncode, 2)
+        self.assertEqual(self.script("look.py", "--read", "elsewhere").returncode, 2)
+        self.assertEqual(self.calls("send"), [])
+
+    def test_a_worker_cannot_be_messaged_even_when_named(self):
+        self.chat("boss", user("Go"), agent("Going."))
+        self.chat("builder", agent("Compiling."), workspace="Release", state="working", worker=True)
+        self.assertEqual(self.tell("--chat", "builder").returncode, 2)
+        self.assertEqual(self.calls("send"), [])
+        self.assertIn("Compiling.", self.script("look.py", "--read", "builder").stdout)
+
+    def test_the_message_arrives_unchanged_and_only_the_new_reply_is_printed(self):
+        self.chat("boss", user("Go"), agent("Old news."))
+        self.state["reply"] = ["Understood. Stopping after the upload."]
+        sent = self.tell()
+        self.assertEqual(sent.returncode, 0, sent.stderr)
+        self.assertEqual(self.calls("send")[0][3], self.message.read_text().strip())
+        self.assertIn("Reply:\n- Understood", sent.stdout)
+        self.assertNotIn("Old news", sent.stdout)
+
+    def test_a_busy_director_is_reported_as_not_having_answered(self):
+        self.chat("boss", user("Go"), agent("Busy."), state="working")
+        self.state["wait"] = "timed_out"
+        sent = self.tell("--wait", "1")
+        self.assertEqual(sent.returncode, 0, sent.stderr)
+        self.assertIn("No reply yet", sent.stdout)
+        self.assertNotIn("--now", self.calls("send")[0])
+        self.tell("--now", "--retry", "req-1")
+        self.assertEqual(self.calls("send")[1][4:], ["--now", "--retry-request", "req-1"])
+
+    def test_nothing_is_sent_when_the_message_is_empty_or_orca_cannot_be_read(self):
+        self.chat("boss", user("Go"), agent("Going."))
+        self.message.write_text("  \n")
+        self.assertEqual(self.tell().returncode, 2)
+        self.message.write_text("Stop.")
+        for broken in ("all", "list", "read", "worker-list"):
+            self.state["broken"] = broken
+            self.assertEqual(self.tell().returncode, 2, broken)
+            self.assertEqual(self.script("look.py").returncode, 2, broken)
+        self.state.update(broken=None, truncated=True)
+        self.assertEqual(self.tell().returncode, 2)
+        self.assertEqual(self.calls("send"), [])
+
+    def test_a_failed_send_is_never_reported_as_sent(self):
+        self.chat("boss", user("Go"), agent("Going."))
+        self.state["broken"] = "send"
+        sent = self.tell()
+        self.assertEqual((sent.returncode, sent.stdout), (2, ""))
+        self.assertIn("Not confirmed", sent.stderr)
+
+    def test_a_director_is_started_once_and_never_beside_another(self):
+        started = self.tell("--start", "codex")
+        self.assertEqual(started.returncode, 0, started.stderr)
+        launch = self.calls("launch")[0]
+        self.assertEqual(launch[launch.index("--worktree") + 1], "name:Director")
+        self.assertEqual(launch[-1], self.message.read_text().strip())
+        self.chat("boss", user("Go"), agent("Going."))
+        self.assertEqual(self.tell("--start", "codex").returncode, 2)
+        self.assertEqual(len(self.calls("launch")), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

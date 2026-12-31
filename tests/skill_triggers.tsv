@@ -51,6 +51,8 @@ Before we finish, $cleanup preview only.	cleanup
 What would "$cleanup" do here?	none
 Explain what the cleanup skill would do.	none
 What does git branch -d do?	none
+/advisor	advisor
+Why is this project taking so long, and what should I tell the director?	advisor
 $director regroup	director
 /director accelerated	director
 Coordinate the teams for this study across several rounds and identify missing owners.	director
