@@ -19,8 +19,9 @@ from tell import SEND_TIMEOUT
 
 HOW_TO_READ = (
     "How to handle this: use the advisor skill, and load it first if this chat was cleared. The user answers any question "
-    "above in the director's chat, not in this one. Tell them it is waiting there and do not ask it again. If they answer "
-    "here anyway, send their answer to the director at once, as that skill describes."
+    "above in the director's chat, not in this one. Tell them at once that it is waiting there, then give short "
+    "background on it. Do not ask it again. If they answer here anyway, send their answer to the director at once, "
+    "as that skill describes."
 )
 
 
