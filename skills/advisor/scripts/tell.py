@@ -4,26 +4,36 @@
 It finds the director the way look.py does and refuses a chat that is a worker or belongs to another project. With
 --start it opens a new director chat instead, unless there already is one.
 
-Exit status: 0 the message was taken, 1 there is no director or it is unclear which chat it is, 2 it was not sent or its fate is unknown.
+Exit status: 0 the message was taken, 1 there is no director or it is unclear which chat it is, 2 it was not sent, was
+refused or its fate is unknown.
 """
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 
-from look import conversation, find_director, messages, orca, project_chats, short
+from look import conversation, find_director, in_terminal, messages, orca, project_chats, short
+
+SEND_TIMEOUT = 120  # a send cut short leaves no request ID to replay it with
+LOST = {"refused": "The director's chat refused the message, so it was not read.",
+        "fenced": "The director's chat was cleared or replaced before it read the message."}
 
 
-def reply(chat, request, before, wait):
-    """What the director said after the message, giving it up to `wait` seconds to finish."""
-    try:
-        ended = orca("agent", "wait", request, "--timeout", str(wait), timeout=wait + 15).get("status") == "done"
-    except (ValueError, subprocess.SubprocessError):  # still running or queued when the time ran out
-        ended = False
-    said = conversation(messages(chat))[1]
-    new = said[len(said) - said[::-1].index(before):] if before in said else said
-    return ended, new
+def fate(request, wait):
+    """(status, outcome) of the turn that took the message. Orca exits nonzero for every status except done."""
+    command = [os.environ.get("ORCA_CLI_COMMAND") or "orca", "agent", "wait", request, "--timeout", str(wait), "--json"]
+    done = subprocess.run(command, capture_output=True, text=True, timeout=wait + 15)
+    result = json.loads(done.stdout)["result"]
+    return result["status"], result.get("outcome")
+
+
+def replies(chat, text):
+    """What the director said after this message, or None when the message is not in its recent history."""
+    said, _ = messages(chat)
+    same = [i for i, e in enumerate(said) if e.get("role") == "user" and e["text"].split() == text.split()]
+    return conversation(said[same[-1] + 1:])[1] if same else None
 
 
 def main():
@@ -41,12 +51,17 @@ def main():
         text = args.file.read_text(encoding="utf-8").strip()
         if not text:
             raise ValueError("the message is empty")
-        head, _, said, others = find_director(project_chats(args.project), args.chat)
+        chats = project_chats(args.project)
+        head, _, _, others = find_director(chats, args.chat)
         if args.start:
             if head:
                 raise ValueError(f"there already is a director chat, {head['orcaSessionId']}")
+            if others:
+                raise ValueError("a chat in the Director workspace may already be the director. Ask the user which")
+            if in_terminal(chats):
+                raise ValueError("an agent already runs in a terminal in the Director workspace. Ask the user about it")
             opened = orca("agent", "launch", "--agent", args.start, "--worktree", args.workspace, "--surface", "chat",
-                          "--prompt", text)
+                          f"--prompt={text}", timeout=SEND_TIMEOUT)
             print(f"Started a director chat · {opened['outcome'].get('sessionId')}")
             return 0
         if not head:
@@ -55,7 +70,8 @@ def main():
             return 1
         chat = head["orcaSessionId"]
         options = (["--now"] if args.now else []) + (["--retry-request", args.retry] if args.retry else [])
-        sent = orca("agent", "send", f"orca_session_id:{chat}", text, *options)
+        # As --text=, so that a message starting with -- is not read as an option.
+        sent = orca("agent", "send", f"orca_session_id:{chat}", f"--text={text}", *options, timeout=SEND_TIMEOUT)
         request = sent["receipt"]["requestId"]
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         reason = error if type(error) is ValueError else type(error).__name__
@@ -63,12 +79,26 @@ def main():
         return 2
     print(f"Sent to {short(head['title'], 80)} · {chat} · request {request}")
     try:
-        ended, new = reply(chat, request, said[-1] if said else None, max(1, min(args.wait, 600)))
-    except (ValueError, KeyError, subprocess.SubprocessError, json.JSONDecodeError):
+        status, outcome = fate(request, max(1, min(args.wait, 600)))
+        if status not in ("done", "shared", "timed_out"):
+            print(LOST.get(status, "Orca cannot tell what became of the message. Look at the chat before trying again."),
+                  file=sys.stderr)
+            return 2
+        new = replies(chat, text)
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
         print("The message was taken, but the chat could not be read afterwards.")
         return 0
-    print("\nReply so far:" if new and not ended else "\nReply:" if new else "\nNo reply yet. It may still be busy.")
-    print("\n".join(f"- {short(line, 1500)}" for line in new[-4:]))
+    if status == "done":
+        heading = "Reply:" if outcome == "success" else f"Its turn ended without a full answer ({outcome or 'no outcome given'})."
+    elif status == "shared":
+        heading = "The message joined a turn already under way. Said since then, perhaps about other work:"
+    else:
+        heading = "It has not finished with the message, or not started. Said since then, perhaps about earlier work:"
+    print(f"\n{heading}")
+    if new is None:
+        print("The message is not in the chat's recent history, so no reply can be shown. Use look.py to read the chat.")
+    else:
+        print("\n".join(f"- {short(line, 1500)}" for line in new[-4:]) or "- nothing yet")
     return 0
 
 

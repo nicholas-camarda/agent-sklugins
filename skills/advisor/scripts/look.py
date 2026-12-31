@@ -3,7 +3,8 @@
 
 The director is the chat in the workspace named Director that is titled as one, was started as one or has workers
 reporting to it. Without such a chat it is the only one there that a person has talked to. Workers and the chat that runs
-this script are left out. Use --chat to name another one, or --read to see any one chat in the project.
+this script are left out. A cleared chat, or one too long to show how it began, could be the director too, so then none
+is chosen. Use --chat to name one, or --read to see any one chat in the project.
 
 Exit status: 0 a director chat was read, 1 there is none or it is unclear which one it is, 2 Orca or the project could not be read.
 """
@@ -18,7 +19,8 @@ import sys
 
 HEAD = "Director"
 MACHINE = re.compile(r"\s*(?:<|# AGENTS\.md|─)|.*(?:\[Agent mail|orca orchestration|dispatched worker)", re.S)
-LEADS = re.compile(r"(?:^|\s)[$/]director\b|\((?:worker_done|escalation)\)")
+STARTED = re.compile(r"\s*(?:[$/]execute\s+)?[$/]director\b")
+REPORT = re.compile(r"\((?:worker_done|escalation)\)")
 STATES = {"done": "between replies (its workers may still be running)", "permission": "waiting for an approval"}
 
 
@@ -65,7 +67,9 @@ def active_workers():
 
 
 def messages(chat):
-    return [e for e in orca("agent", "read", f"orca_session_id:{chat}", "--limit", "100")["entries"] if e.get("text")]
+    """(what was said lately, whether older messages were left out)"""
+    found = orca("agent", "read", f"orca_session_id:{chat}", "--limit", "100")
+    return [e for e in found["entries"] if e.get("text")], bool(found.get("limited"))
 
 
 def conversation(said):
@@ -77,14 +81,15 @@ def conversation(said):
 def leads(row, said):
     """Whether a chat is named as the director, was started as one or has workers reporting to it."""
     heard = [e["text"] for e in said if e.get("role") == "user"]
-    return bool(re.match(r"\W*director\b", row["title"] or "", re.I) or any(map(LEADS.search, heard)))
+    return bool(re.match(r"\W*director\b", row["title"] or "", re.I)
+                or any(STARTED.match(text) or REPORT.search(text) for text in heard))
 
 
 def find_director(chats, wanted=None):
     """(row or None, its last order, its replies, other rows that might be the director)
 
     Being the newest proves nothing, since the user may open a second chat in the same workspace. When more than one
-    chat could be the director, none is chosen.
+    chat could be the director, none is chosen. An order sent to the wrong chat costs more than one question.
     """
     if wanted:
         rows = [row for row in chats if row["orcaSessionId"] == wanted.removeprefix("orca_session_id:")]
@@ -96,18 +101,28 @@ def find_director(chats, wanted=None):
     rows = [row for row in rows if row["orcaSessionId"] not in workers]
     if wanted and not rows:
         raise ValueError("that chat is a worker, not the director")
-    named, possible = [], []
-    for row in rows[:10]:
-        said = messages(row["orcaSessionId"])
+    named, talked, blank, rest = [], [], [], []
+    for row in rows:
+        said, cut = messages(row["orcaSessionId"])
         found = (row, *conversation(said))
         if wanted or leads(row, said):
             named.append(found)
-        elif not any("dispatched worker" in e["text"] for e in said if e.get("role") == "user"):
-            possible.append(found)
-    pool = named or [found for found in possible if found[1]]
-    pool = [found for found in pool if found[1] or found[2]] or pool  # prefer one that was not cleared
-    best = pool[0] if len(pool) == 1 else (None, None, [])
-    return *best, [row for row, _, _ in named + possible if row is not best[0]]
+        elif any("dispatched worker" in e["text"] for e in said if e.get("role") == "user"):
+            continue
+        elif not said:
+            blank.append(found)  # new, or a director that was cleared
+        elif found[1] or cut:
+            talked.append(found)
+        else:
+            rest.append(found)
+    pool = named or talked
+    best = pool[0] if len(pool) == 1 and not blank else (None, None, [])
+    return *best, [row for row, _, _ in named + talked + blank + rest if row is not best[0]]
+
+
+def in_terminal(chats):
+    """Agents in the director's workspace that run in a terminal, which these scripts cannot message."""
+    return [row for row in chats if row["workspace"] == HEAD and row.get("kind", "chat") != "chat"]
 
 
 def show(order, replies, count):
@@ -129,7 +144,7 @@ def main():
             wanted = args.read.removeprefix("orca_session_id:")
             if wanted not in {row["orcaSessionId"] for row in chats}:
                 raise ValueError("that chat is not in this project")
-            show(*conversation(messages(wanted)), args.replies)
+            show(*conversation(messages(wanted)[0]), args.replies)
             return 0
         head, order, replies, others = find_director(chats, args.chat)
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
@@ -148,6 +163,8 @@ def main():
     if others:
         print("\nOther chats in that workspace:")
         print("\n".join(f"- {short(row['title'], 80)} · {when(row)} · {row['orcaSessionId']}" for row in others))
+    for row in in_terminal(chats):
+        print(f"\nAn agent also runs in a terminal in that workspace, where it cannot be messaged: {short(row['title'], 80)}")
     working = [row for row in chats if row["state"] != "done" and row is not head]
     print(f"\nOther chats at work: {len(working)}")
     for row in working:
