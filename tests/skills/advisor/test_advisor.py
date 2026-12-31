@@ -301,7 +301,7 @@ class Advisor(unittest.TestCase):
         self.message.write_text("A question about signing is waiting. I will ask here.")
         self.assertEqual(self.report().returncode, 0)
         note = self.calls("send")[0][3].partition("I will ask here.")[2]
-        for words in ("advisor skill", "in the director's chat, not in this one", "do not ask it again",
+        for words in ("advisor skill", "in the director's chat, not in this one", "Do not ask it again", "give short background",
                       "send their answer to the director at once"):
             self.assertIn(words, note)
 
