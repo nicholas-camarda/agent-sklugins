@@ -9,9 +9,8 @@ from pathlib import Path
 from runtime_paths import resolve_runtime_root
 
 SKILLS = [
-    "documentation-wizard",
+    "readme",
     "research-partner",
-    "workspace-governor",
 ]
 
 

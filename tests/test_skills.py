@@ -1,4 +1,3 @@
-import argparse
 import importlib.util
 import io
 import json
@@ -11,7 +10,6 @@ import tempfile
 import tokenize
 import unittest
 from pathlib import Path
-from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,72 +43,16 @@ RESEARCH_PARTNER = load_module(
     "research_partner_script",
     "skills/research-partner/scripts/research_partner.py",
 )
-WORKSPACE_GOVERNOR = load_module(
-    "workspace_governor_script",
-    "skills/workspace-governor/scripts/workspace_governor.py",
-)
-DOCUMENTATION_WIZARD = load_module(
-    "documentation_wizard_script",
-    "skills/documentation-wizard/scripts/documentation_wizard.py",
-)
 INSTALL_SKILLS = load_module(
     "install_skills_script",
     "scripts/install_skills.py",
 )
-from rp_core import workspace_roots as RESEARCH_PARTNER_ROOTS
-from wg_core import roots as WORKSPACE_GOVERNOR_ROOTS
-from wg_core.destination_questions_profile import profile_questions
+from rp_core.inventory_declared import parse_declared_path
 
 FIXTURES_ROOT = ROOT / "tests" / "fixtures"
 
 
 class SkillRegressionTests(unittest.TestCase):
-    def test_skills_default_to_workspaces_and_project_vault_contract(self) -> None:
-        self.assertEqual(WORKSPACE_GOVERNOR_ROOTS.WORKSPACES_ROOT, Path.home() / "Workspaces")
-        self.assertEqual(
-            WORKSPACE_GOVERNOR_ROOTS.PROJECT_VAULT_ROOT,
-            WORKSPACE_GOVERNOR_ROOTS.ONEDRIVE_ROOT / "Project Vault",
-        )
-        self.assertIn(RESEARCH_PARTNER_ROOTS.WORKSPACES_ROOT, RESEARCH_PARTNER_ROOTS.CANONICAL_ROOTS)
-        self.assertIn(RESEARCH_PARTNER_ROOTS.PROJECT_VAULT_ROOT, RESEARCH_PARTNER_ROOTS.CANONICAL_ROOTS)
-        self.assertNotIn(RESEARCH_PARTNER_ROOTS.RESEARCH_ROOT, RESEARCH_PARTNER_ROOTS.CANONICAL_ROOTS)
-        self.assertNotIn(RESEARCH_PARTNER_ROOTS.SIDEPROJECTS_ROOT, RESEARCH_PARTNER_ROOTS.CANONICAL_ROOTS)
-
-        self.assertEqual(
-            WORKSPACE_GOVERNOR.suggested_destination(
-                "research-fixture", {"profile_guess": "research"}
-            ),
-            WORKSPACE_GOVERNOR_ROOTS.WORKSPACES_ROOT / "research-fixture",
-        )
-        with tempfile.TemporaryDirectory() as tmpdir:
-            repo_root = Path(tmpdir) / "research-fixture"
-            repo_root.mkdir()
-            self.assertEqual(
-                WORKSPACE_GOVERNOR.default_cloud_home(repo_root, "research"),
-                WORKSPACE_GOVERNOR_ROOTS.PROJECT_VAULT_ROOT / "Research" / "research-fixture",
-            )
-            self.assertEqual(
-                WORKSPACE_GOVERNOR.default_cloud_home(repo_root, "personal_project"),
-                WORKSPACE_GOVERNOR_ROOTS.PROJECT_VAULT_ROOT
-                / "Personal Projects"
-                / "research-fixture",
-            )
-            self.assertIsNone(WORKSPACE_GOVERNOR.default_cloud_home(repo_root, "general"))
-
-    def test_workspace_questions_use_project_vault_categories_not_old_cloud_roots(self) -> None:
-        questions = profile_questions(
-            {
-                "metadata": {"registry_review": {"exists": False}},
-                "profile_guess": "unknown",
-                "has_legacy_paths": False,
-            }
-        )
-
-        self.assertEqual(
-            questions,
-            ["Should this repo be classified under Research, Clinical and Residency, Personal Projects, Product and Hardware, Life Admin, Archive, or as unmanaged?"],
-        )
-
     def stage_source_root(self, home_root: Path) -> Path:
         source_root = home_root / "source" / "agent-sklugins"
         source_root.mkdir(parents=True, exist_ok=True)
@@ -165,37 +107,9 @@ class SkillRegressionTests(unittest.TestCase):
         ]
         self.assertCountEqual(links, expected)
 
-    def test_script_skills_are_compact_and_reference_detailed_policy_files(self) -> None:
-        expectations = {
-            "documentation-wizard": ["references/documentation-policy.md"],
-                        "workspace-governor": ["references/workspace-policy.md"],
-        }
-        for skill_name, reference_paths in expectations.items():
-            skill_root = SKILLS_ROOT / skill_name
-            skill_files = [skill_root / "SKILL.md"]
-            combined = "\n".join(path.read_text(encoding="utf-8") for path in skill_files)
-            for reference_path in reference_paths:
-                self.assertTrue((skill_root / reference_path).exists(), reference_path)
-                self.assertIn(reference_path, combined)
-            for skill_file in skill_files:
-                line_count = len(skill_file.read_text(encoding="utf-8").splitlines())
-                self.assertLessEqual(line_count, 75, f"{skill_file.relative_to(ROOT)} is too long")
-
-    def test_peer_skills_resolve_to_sibling_directories(self) -> None:
-        self.assertEqual(
-            RESEARCH_PARTNER.peer_skill_script("workspace-governor", "workspace_governor.py"),
-            SKILLS_ROOT / "workspace-governor" / "scripts" / "workspace_governor.py",
-        )
-        self.assertEqual(
-            WORKSPACE_GOVERNOR_ROOTS.DOC_WIZARD_SCRIPT,
-            SKILLS_ROOT / "documentation-wizard" / "scripts" / "documentation_wizard.py",
-        )
-
     def test_skill_validators_pass_in_the_source_tree(self) -> None:
         for module, skill_name in [
-            (DOCUMENTATION_WIZARD, "documentation-wizard"),
             (RESEARCH_PARTNER, "research-partner"),
-            (WORKSPACE_GOVERNOR, "workspace-governor"),
         ]:
             payload = module.validate_skill(SKILLS_ROOT / skill_name / "scripts")
             failed = [check["name"] for check in payload["checks"] if not check["passed"]]
@@ -208,64 +122,12 @@ class SkillRegressionTests(unittest.TestCase):
             "while runtime stays local."
         )
 
-        resolved = RESEARCH_PARTNER.parse_declared_path(line)
+        resolved = parse_declared_path(line)
 
         self.assertEqual(
             resolved,
             Path("/Users/example/Library/CloudStorage/OneDrive-Personal/Research/project-alpha/results"),
         )
-
-    def test_inventory_repo_blocks_proceed_when_workspace_handoff_has_open_questions(self) -> None:
-        with tempfile.TemporaryDirectory() as tmpdir:
-            repo_root = Path(tmpdir) / "analysis-repo"
-            repo_root.mkdir()
-            (repo_root / "AGENTS.md").write_text("project_type: research\n", encoding="utf-8")
-            (repo_root / "analysis_registry.yaml").write_text("project_type: research\n", encoding="utf-8")
-            (repo_root / "scripts").mkdir()
-            (repo_root / "scripts" / "analyze.py").write_text("print('ok')\n", encoding="utf-8")
-
-            workspace_review = {
-                "summary": RESEARCH_PARTNER.default_workspace_path_review("ok"),
-                "status": "ok",
-                "payload": {
-                    "questions": ["Where should runtime artifacts live?"],
-                    "doc_contract": {"passed": False},
-                    "rewrite_candidates": [],
-                },
-            }
-
-            with mock.patch.object(
-                RESEARCH_PARTNER,
-                "run_workspace_governor_dry_run",
-                return_value=workspace_review,
-            ):
-                report = RESEARCH_PARTNER.inventory_repo(repo_root)
-
-        self.assertNotIn("Proceed to specialist review lanes.", report["recommended_actions"])
-        self.assertIn(
-            "Review the workspace-governor dry-run questions before running specialist review lanes.",
-            report["recommended_actions"],
-        )
-        finding_titles = {item["title"] for item in report["findings"]}
-        self.assertIn("Workspace topology remains unresolved", finding_titles)
-        self.assertIn("Public/private doc contract is incomplete", finding_titles)
-
-    def test_documentation_wizard_iter_files_prunes_non_public_directories(self) -> None:
-        with tempfile.TemporaryDirectory() as tmpdir:
-            root = Path(tmpdir)
-            (root / "docs" / "guide.md").parent.mkdir(parents=True)
-            (root / "docs" / "guide.md").write_text("public\n", encoding="utf-8")
-            (root / "docs" / "archive" / "old.md").parent.mkdir(parents=True)
-            (root / "docs" / "archive" / "old.md").write_text("archived\n", encoding="utf-8")
-            (root / "vendor" / "node_modules" / "pkg" / "readme.md").parent.mkdir(parents=True)
-            (root / "vendor" / "node_modules" / "pkg" / "readme.md").write_text("ignored\n", encoding="utf-8")
-            (root / ".history" / "notes.md").parent.mkdir(parents=True)
-            (root / ".history" / "notes.md").write_text("hidden\n", encoding="utf-8")
-
-            files = DOCUMENTATION_WIZARD.iter_files(root, {".md"})
-
-        rel_paths = [path.relative_to(root).as_posix() for path in files]
-        self.assertEqual(rel_paths, ["docs/guide.md"])
 
     def test_install_skills_links_every_skill_into_codex_and_claude_folders(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -535,63 +397,6 @@ class SkillRegressionTests(unittest.TestCase):
                 )
             self.assertEqual((installed / "SKILL.md").read_text(encoding="utf-8"), "local edit\n")
 
-    def test_documentation_wizard_report_smoke_on_generic_fixture(self) -> None:
-        report = DOCUMENTATION_WIZARD.build_report(FIXTURES_ROOT / "generic_python_repo")
-
-        self.assertEqual(report["scope"], "documentation-drift-audit")
-        self.assertIsInstance(report["findings"], list)
-        finding_kinds = {item["kind"] for item in report["findings"]}
-        self.assertNotIn("stale-cli-flag", finding_kinds)
-        self.assertNotIn("stale-config-key", finding_kinds)
-
-    def test_documentation_wizard_reports_stale_cli_flag_with_source_refs(self) -> None:
-        with tempfile.TemporaryDirectory() as tmpdir:
-            repo_root = Path(tmpdir) / "cli-doc-drift"
-            (repo_root / "scripts").mkdir(parents=True)
-            (repo_root / "docs").mkdir()
-            (repo_root / "README.md").write_text(
-                "# CLI\n\nRun `python scripts/tool.py --old-flag`.\n",
-                encoding="utf-8",
-            )
-            (repo_root / "scripts" / "tool.py").write_text(
-                "\n".join(
-                    [
-                        "import argparse",
-                        "parser = argparse.ArgumentParser()",
-                        "parser.add_argument('--new-flag', action='store_true')",
-                        "if __name__ == '__main__':",
-                        "    parser.parse_args()",
-                    ]
-                )
-                + "\n",
-                encoding="utf-8",
-            )
-
-            report = DOCUMENTATION_WIZARD.build_report(repo_root)
-
-        stale_flags = [item for item in report["findings"] if item.get("kind") == "stale-cli-flag"]
-        self.assertEqual(len(stale_flags), 1)
-        self.assertEqual(stale_flags[0]["doc_ref"], "README.md:3")
-        self.assertEqual(stale_flags[0]["source_ref"], "scripts/tool.py:3")
-        self.assertIn("--old-flag", stale_flags[0]["message"])
-        self.assertIn("--new-flag", stale_flags[0]["patch_direction"])
-
-    def test_workspace_governor_assess_smoke_on_research_fixture(self) -> None:
-        repo_root = FIXTURES_ROOT / "research_repo"
-        payload = WORKSPACE_GOVERNOR.assess(
-            argparse.Namespace(
-                repo=str(repo_root),
-                classify=[],
-                kind=None,
-                snapshot_id="smoke-001",
-            )
-        )
-
-        self.assertEqual(payload["command"], "assess")
-        self.assertEqual(payload["status"], "ok")
-        self.assertIn("summary", payload)
-        self.assertIn("assessment_outcome", payload["summary"])
-
     def test_research_partner_inventory_smoke_on_minimal_fixture(self) -> None:
         report = RESEARCH_PARTNER.inventory_repo(FIXTURES_ROOT / "minimal_repo")
 
@@ -601,118 +406,14 @@ class SkillRegressionTests(unittest.TestCase):
         self.assertIn("stats", report["lanes"])
 
 
-
-
-
-    def test_research_partner_keeps_generic_repo_topology_low_confidence(self) -> None:
+    def test_research_partner_inventory_proceeds_on_a_repo_without_declared_paths(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             repo_root = Path(tmpdir) / "generic_python_repo"
             shutil.copytree(FIXTURES_ROOT / "generic_python_repo", repo_root)
             report = RESEARCH_PARTNER.inventory_repo(repo_root)
 
-        workspace_review = report["artifact_map"]["workspace_path_review"]
-        self.assertEqual(workspace_review["status"], "not-needed")
-        self.assertEqual(workspace_review["source"], "generic-repo heuristic")
-        self.assertEqual(workspace_review["topology_mode"], "generic-repo")
-        self.assertEqual(workspace_review["topology_confidence"], "low")
-        self.assertIsNone(workspace_review["proposed_code_root"])
+        self.assertEqual(report["findings"], [])
         self.assertEqual(report["recommended_actions"], ["Proceed to specialist review lanes."])
-
-    def test_workspace_governor_accepts_general_project_type_metadata(self) -> None:
-        with tempfile.TemporaryDirectory() as tmpdir:
-            repo_root = Path(tmpdir) / "general-repo"
-            repo_root.mkdir()
-            (repo_root / "README.md").write_text("# General Repo\n", encoding="utf-8")
-            (repo_root / "AGENTS.md").write_text("project_type: general\n", encoding="utf-8")
-            (repo_root / "pyproject.toml").write_text("[project]\nname='general-repo'\n", encoding="utf-8")
-
-            profile = WORKSPACE_GOVERNOR.infer_project_profile(repo_root, repo_root.name)
-            dry_run = WORKSPACE_GOVERNOR.build_dry_run_plan(repo_root, profile)
-
-        self.assertEqual(profile["profile_guess"], "general")
-        self.assertTrue(profile["general_mode"])
-        self.assertIsNone(dry_run["proposed_destination"])
-        self.assertFalse(dry_run["doc_contract"]["required"])
-        self.assertEqual(dry_run["doc_contract"]["message"], "Dual-doc contract is advisory for general software repos.")
-
-    def test_workspace_governor_general_repo_assessment_needs_no_action(self) -> None:
-        with tempfile.TemporaryDirectory() as tmpdir:
-            repo_root = Path(tmpdir) / "general-tool"
-            repo_root.mkdir()
-            (repo_root / "README.md").write_text("# General Tool\n", encoding="utf-8")
-            (repo_root / "pyproject.toml").write_text("[project]\nname = 'general-tool'\n", encoding="utf-8")
-
-            payload = WORKSPACE_GOVERNOR.assess(
-                argparse.Namespace(
-                    repo=str(repo_root),
-                    classify=[],
-                    kind=None,
-                    snapshot_id="golden-001",
-                )
-            )
-
-        self.assertEqual(payload["status"], "ok")
-        self.assertEqual(payload["dry_run"]["profile_guess"], "general")
-        self.assertEqual(payload["publish_preview"]["status"], "not-applicable")
-        self.assertEqual(payload["summary"]["assessment_outcome"], "no-issues-found")
-
-    def test_documentation_wizard_extracts_click_and_typer_flags(self) -> None:
-        with tempfile.TemporaryDirectory() as tmpdir:
-            repo_root = Path(tmpdir)
-            (repo_root / "README.md").write_text("# CLI Fixture\n", encoding="utf-8")
-            (repo_root / "scripts").mkdir()
-            (repo_root / "scripts" / "click_cli.py").write_text(
-                "\n".join(
-                    [
-                        "import click",
-                        "",
-                        "@click.command()",
-                        "@click.option('--alpha', is_flag=True)",
-                        "def main(alpha: bool) -> None:",
-                        "    pass",
-                    ]
-                )
-                + "\n",
-                encoding="utf-8",
-            )
-            (repo_root / "scripts" / "typer_cli.py").write_text(
-                "\n".join(
-                    [
-                        "import typer",
-                        "",
-                        "def main(beta: bool = typer.Option(False, '--beta')) -> None:",
-                        "    pass",
-                    ]
-                )
-                + "\n",
-                encoding="utf-8",
-            )
-
-            interfaces = DOCUMENTATION_WIZARD.extract_interfaces(repo_root)
-
-        flags = {item["flag"] for item in interfaces["cli_flags"]}
-        self.assertIn("--alpha", flags)
-        self.assertIn("--beta", flags)
-
-    def test_linked_documentation_wizard_executes_on_generic_fixture(self) -> None:
-        with tempfile.TemporaryDirectory() as tmpdir:
-            home_root = Path(tmpdir) / "home"
-            home_root.mkdir(parents=True)
-            payload = self.install_skills_for_test(home_root)
-            self.assertEqual(payload["status"], "ok")
-
-            report = self.run_installed_skill(
-                home_root,
-                "documentation-wizard",
-                "report",
-                "--repo",
-                str(FIXTURES_ROOT / "generic_python_repo"),
-            )
-
-        self.assertEqual(report["scope"], "documentation-drift-audit")
-        self.assertNotIn("findings", report)
-        self.assertNotIn("stale-cli-flag", report["counts_by_kind"])
-        self.assertNotIn("stale-config-key", report["counts_by_kind"])
 
     def test_linked_research_partner_executes_on_minimal_fixture(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -734,29 +435,8 @@ class SkillRegressionTests(unittest.TestCase):
         self.assertIsInstance(report["recommended_actions"], list)
 
 
-    def test_linked_workspace_governor_executes_on_research_fixture(self) -> None:
-        with tempfile.TemporaryDirectory() as tmpdir:
-            home_root = Path(tmpdir) / "home"
-            home_root.mkdir(parents=True)
-            payload = self.install_skills_for_test(home_root)
-            self.assertEqual(payload["status"], "ok")
-
-            report = self.run_installed_skill(
-                home_root,
-                "workspace-governor",
-                "assess",
-                "--repo",
-                str(FIXTURES_ROOT / "research_repo"),
-                "--snapshot-id",
-                "installed-smoke-001",
-            )
-
-        self.assertEqual(report["command"], "assess")
-        self.assertEqual(report["status"], "ok")
-        self.assertIn("summary", report)
-
-
-SCRIPT_SKILLS = ["documentation-wizard", "research-partner", "workspace-governor"]
+SCRIPT_SKILLS = ["research-partner"]  # small-module limits apply here
+COVERAGE_SKILLS = ["readme", "research-partner"]
 DECISION_WORDS = {"if", "elif", "for", "while", "except", "and", "or"}
 MAX_FILE_COMPLEXITY = 18
 
@@ -814,7 +494,7 @@ class ScriptQualityTests(unittest.TestCase):
             )
 
             self.assertEqual(completed.returncode, 0, completed.stderr)
-            for skill_name in SCRIPT_SKILLS:
+            for skill_name in COVERAGE_SKILLS:
                 self.assertTrue(runtime_root.joinpath("skill-coverage", skill_name, "coverage.xml").exists())
                 self.assertFalse(source_root.joinpath("skills", skill_name, "coverage.xml").exists())
             self.assertFalse((source_root / ".coverage").exists())

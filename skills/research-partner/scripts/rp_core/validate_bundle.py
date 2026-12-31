@@ -3,8 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .peers import peer_skill_root, peer_skill_script
-from .workspace import read_text
+from .inventory_declared import read_text
+from .peers import peer_skill_root
 
 SKILL_NAME = "research-partner"
 
@@ -37,13 +37,8 @@ def validate_skill(root: Path) -> dict[str, Any]:
         {"name": "procedure-documented", "passed": "## 2. Pick the lanes" in skill_text and "inventory" in skill_text},
         {
             "name": "docs-lane-dependency",
-            "passed": (peer_skill_root("documentation-wizard") / "SKILL.md").exists(),
+            "passed": (peer_skill_root("readme") / "scripts" / "check_docs.py").exists(),
         },
-        {
-            "name": "workspace-governor-dependency",
-            "passed": peer_skill_script("workspace-governor", "workspace_governor.py").exists(),
-        },
-        {"name": "workspace-handoff-docs", "passed": "workspace-governor" in skill_text},
     ]
 
     passed = all(check["passed"] for check in checks)

@@ -18,7 +18,7 @@ Run only the lanes that match the request; "is this ready to send?" usually need
 - **implementation**: trace one result from raw input through joins, recoding, exclusions and endpoint definitions to the exported table or figure, and check the code does what `docs/methods.md` says.
 - **stats**: estimand or prediction target; method fit to the data structure (clustering, censoring, competing events, sparse events); diagnostics actually reported; missing-data handling; calibration vs discrimination; unplanned tests.
 - **interpretation**: claim type (descriptive, associational, causal, predictive), bias and measurement validity, generalizability, and wording stronger than the design supports.
-- **documentation**: methods prose, README, captions and paths against the code and outputs; use the `documentation-wizard` skill for the mechanical part.
+- **documentation**: methods prose, README, captions and paths against the code and outputs; use the docs check in the `readme` skill for the mechanical part.
 - **literature**: whether the method and setting are supported by peer-reviewed sources directly or only by analogy; cite only sources you have read.
 - **robustness**: failure modes that would silently change a number, each with the smallest synthetic test that would catch it.
 
@@ -35,5 +35,5 @@ End with what you did not check. Separate data reality, methodological limits, i
 
 ## Helper
 
-- `inventory --repo <path>`: preflight map, JSON on stdout. Placeholder paths such as `<skill-name>` are ignored. When the layout looks like a research workspace with missing paths, it runs a non-mutating `workspace-governor` dry run and folds in a summary.
+- `inventory --repo <path>`: preflight map, JSON on stdout. Placeholder paths such as `<skill-name>` are ignored.
 - `validate`: checks this skill's files and its peer skills.

@@ -19,6 +19,7 @@ MAX_LINES = 120
 PRIVATE_PATHS = [
     (re.compile(r"/(?:Users|home)/(?!you/|me/|username/|user/)[A-Za-z0-9._-]+"), "home-directory path"),
     (re.compile(r"[A-Za-z]:\\Users\\"), "home-directory path"),
+    (re.compile(r"~/(?:Workspaces|Projects|ProjectsRuntime|Research|SideProjects)(?![\w-])"), "personal work folder"),
     (re.compile(r"OneDrive|CloudStorage|Project Vault"), "private storage location"),
 ]
 JARGON = re.compile(
@@ -99,14 +100,21 @@ def is_title_case(title: str) -> bool:
     return len(words) >= 1 and all(w[0].isupper() and not w.isupper() for w in words)
 
 
-def check_wording(rows: list[tuple[int, str, str | None]]) -> list[Finding]:
-    """Flag private paths anywhere, and jargon, history and working-note mentions in prose."""
+def check_private_paths(rows: list[tuple[int, str, str | None]]) -> list[Finding]:
+    """Flag paths and storage names that belong to one person's machine, in prose and in code."""
     findings = []
-    for number, line, language in rows:
+    for number, line, _ in rows:
         for pattern, label in PRIVATE_PATHS:
             hit = pattern.search(line)
             if hit:
                 findings.append(Finding(number, "private-path", f"{label}: {hit.group(0)}"))
+    return findings
+
+
+def check_wording(rows: list[tuple[int, str, str | None]]) -> list[Finding]:
+    """Flag jargon, history and working-note mentions in prose."""
+    findings = []
+    for number, line, language in rows:
         if language is not None:
             continue
         notes = WORKING_NOTES.search(line)
@@ -188,7 +196,8 @@ def check_readme(readme: Path, max_lines: int = MAX_LINES) -> list[Finding]:
     if total > max_lines:
         message = f"{total} lines; budget is {max_lines}. Move reference material to docs/"
         findings.append(Finding(total, "length", message))
-    findings += check_headings(rows) + check_wording(rows) + check_links(rows, readme) + check_commands(rows)
+    findings += check_headings(rows) + check_private_paths(rows) + check_wording(rows)
+    findings += check_links(rows, readme) + check_commands(rows)
     return sorted(findings, key=lambda f: (f.line, f.kind))
 
 
