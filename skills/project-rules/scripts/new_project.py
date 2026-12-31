@@ -21,6 +21,8 @@ import tempfile
 from pathlib import Path
 
 SLUG = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+RECORDED = "target_recorded_no_cloud_publish"
+VAULT_PLACE = re.compile(r"^project_vault:.*\n(?:[ \t].*\n|\n)*?[ \t]+(?:root|target): *\S", re.M)
 PRIVATE = ("runtime/", "archive/", "manifest.yaml", "AGENTS.md", "CLAUDE.md", ".claude/worktrees/")
 IGNORE = """\
 .DS_Store
@@ -94,9 +96,9 @@ def rules_text(slug, vault, places):
     lines = [f"# {slug}", "", "## Layout", "",
              "- This folder is the Git repository. `runtime/` holds generated work and `archive/` holds inactive local history."]
     if vault:
-        lines.append(f"- Project Vault: `{vault}`. It holds raw data and reviewed records.")
+        lines.append(f"- Project Vault: `{vault}`. It is for raw data and reviewed records.")
         if "raw_data" in places:
-            lines.append(f"- Raw data: `{places['raw_data']}/` in Project Vault.")
+            lines.append(f"- Raw data belongs in `{places['raw_data']}/` there.")
     else:
         lines.append("- This project is local only and has no Project Vault folder.")
     return "\n".join(lines) + "\n"
@@ -122,14 +124,19 @@ class Project:
         if not home.is_dir():
             raise Stop(f"There is no workspaces folder at {home}.")
         self.slug, self.steps, self.kept, self.attention = slug, [], [], []
+        self.conflicts = []  # where the request and the existing project disagree, so nothing may be added
         self.folder = child(home.absolute(), slug)
-        self.guard = Path(guard).expanduser()
+        self.guard = Path(guard).expanduser().absolute()
         if not os.access(self.guard, os.X_OK) or not self.guard.is_file():
             raise Stop(f"The shared commit check is missing or cannot run: {self.guard}")
         if local_only and (category or vault_folders or vault_root):
             raise Stop("--local-only means no Project Vault, so it cannot be combined with a category or vault option.")
 
         self.vault, self.places, status = None, {}, "local_only"
+        manifest = self.folder / "manifest.yaml"
+        self.manifest = manifest.read_text(encoding="utf-8", errors="replace") if manifest.is_file() else None
+        if local_only and VAULT_PLACE.search(self.manifest or ""):
+            self.conflicts.append(f"{manifest} names a Project Vault folder, so this project is not local only.")
         if not local_only:
             status = self.plan_vault(find_vault(vault_root), category, vault_folders)
         self.plan_folder(self.folder)
@@ -171,16 +178,18 @@ class Project:
         self.places = usual = RESEARCH if category == "Research" else OTHER
         for other in categories:
             if other != category and (root / other / self.slug).is_dir():
-                self.attention.append(f"Project Vault also has this project under “{other}”. Check the category.")
-        manifest = self.folder / "manifest.yaml"
-        if manifest.is_file() and str(self.vault) not in manifest.read_text(encoding="utf-8", errors="replace"):
-            self.attention.append(f"{manifest} does not name {self.vault}.")
+                self.conflicts.append(f"Project Vault also has this project under “{other}”. Check the category.")
+        if self.manifest is not None and str(self.vault) not in self.manifest:
+            self.conflicts.append(f"{self.folder / 'manifest.yaml'} does not name {self.vault}.")
 
         if os.path.lexists(self.vault) and not self.vault.is_dir():
             raise Stop(f"{self.vault} exists but is not a folder.")
+        entries = [e for e in self.vault.iterdir() if not e.name.startswith(".")] if self.vault.is_dir() else []
         # Only folders are named. A file name in Project Vault could identify a person.
-        present = sorted(e.name for e in self.vault.iterdir() if e.is_dir() and not e.name.startswith(".")
-                         ) if self.vault.is_dir() else []
+        present = sorted(e.name for e in entries if e.is_dir())
+        if RECORDED in (self.manifest or "") and (wanted or present):
+            self.attention.append(f"{self.folder / 'manifest.yaml'} says the Project Vault folders were not created. "
+                                  "Change its status to folders_created once they are.")
         if set(present) - {place.split("/")[0] for place in usual.values()}:
             # Someone already filed things here in their own way. Record what matches and leave the rest to them.
             self.places = {key: place for key, place in usual.items() if (self.vault / place).is_dir()}
@@ -191,7 +200,7 @@ class Project:
                                       f"{', '.join(present)}. Usual folders it lacks: {', '.join(absent)}.")
             return "existing_folder_in_use"
         if not wanted:
-            return "existing_folder_in_use" if present else "target_recorded_no_cloud_publish"
+            return "existing_folder_in_use" if entries else RECORDED
         self.plan_folder(self.vault)
         for place in usual.values():
             parts = place.split("/")
@@ -279,18 +288,20 @@ def main(argv=None):
     apply = options.pop("apply")
     try:
         project = Project(**options)
+        if apply and project.conflicts:
+            raise Stop("Nothing was changed. " + " ".join(project.conflicts))
         if apply:
             project.apply()
     except (OSError, Stop) as error:
         print(f"Stopped. {error}", file=sys.stderr)
         return 2
     for title, lines in (("Created" if apply else "Would create", [text for text, _ in project.steps]),
-                         ("Already there, unchanged", project.kept), ("Needs your attention", project.attention)):
+                         ("Already there, unchanged", project.kept), ("Needs your attention", project.conflicts + project.attention)):
         if lines:
             print(f"{title}:\n" + "\n".join(f"  - {line}" for line in lines).replace(f"{Path.home()}/", "~/"))
     if not apply and project.steps:
         print("Nothing was changed. Add --apply to create these.")
-    return 1 if project.attention else 0
+    return 1 if project.conflicts or project.attention else 0
 
 
 if __name__ == "__main__":

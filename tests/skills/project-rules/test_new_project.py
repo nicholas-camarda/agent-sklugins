@@ -91,7 +91,9 @@ class NewProject(unittest.TestCase):
         code, _ = self.run_it("--category", "Personal Projects", "--apply")
         self.assertEqual((code, os.listdir(self.vault / "Personal Projects")), (0, []))
         self.assertIn("status: target_recorded_no_cloud_publish", (self.project / "manifest.yaml").read_text())
-        self.assertEqual(self.run_it("--category", "Personal Projects", "--vault-folders", "--apply")[0], 0)
+        code, out = self.run_it("--category", "Personal Projects", "--vault-folders", "--apply")
+        self.assertEqual(code, 1)
+        self.assertIn("Change its status to folders_created", out)
         folder = self.vault / "Personal Projects/orchard"
         self.assertEqual(sorted(str(p.relative_to(folder)) for p in folder.rglob("*")), ["data", "data/raw", "outputs"])
 
@@ -228,6 +230,37 @@ class NewProject(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("also has this project under “Research”", out)
         self.assertIn("manifest.yaml does not name", out)
+        (self.project / "AGENTS.md").unlink()
+        self.stops("also has this project under “Research”", "--category", "Personal Projects", "--vault-folders")
+        self.stops("names a Project Vault folder", "--local-only")
+        (self.project / "manifest.yaml").unlink()
+        self.stops("also has this project under “Research”", "--category", "Personal Projects", "--vault-folders")
+
+    def test_a_manifest_that_names_another_place_stops_changes(self):
+        self.run_it("--category", "Research", "--apply")
+        (self.project / "AGENTS.md").unlink()
+        self.stops("manifest.yaml does not name", "--category", "Personal Projects", "--vault-folders")
+        self.stops("names a Project Vault folder", "--local-only")
+        self.assertEqual(self.run_it("--category", "Research", "--apply")[0], 0)
+
+    def test_loose_files_in_the_vault_count_as_in_use(self):
+        folder = self.vault / "Research/orchard"
+        folder.mkdir()
+        (folder / ".DS_Store").write_text("x")
+        self.run_it("--category", "Research", "--apply")
+        self.assertIn("status: target_recorded_no_cloud_publish", (self.project / "manifest.yaml").read_text())
+        (self.project / "manifest.yaml").unlink()
+        (folder / "Jane Example.csv").write_text("made up")
+        code, out = self.run_it("--category", "Research", "--apply")
+        self.assertIn("status: existing_folder_in_use", (self.project / "manifest.yaml").read_text())
+        self.assertNotIn("Jane", out)
+
+    def test_a_relative_shared_check_still_works(self):
+        before = os.getcwd()
+        self.addCleanup(os.chdir, before)
+        os.chdir(self.guard.parent)
+        self.assertEqual(self.run_it("--local-only", "--guard", self.guard.name, "--apply")[0], 0)
+        self.assertEqual((self.project / ".git/hooks/pre-commit").resolve(), self.guard)
 
     def test_bad_names_and_choices_stop_before_any_change(self):
         for slug in ("", ".", "..", "../orchard", "/tmp/orchard", "Orchard", "my orchard", "orchard\n", "a--b", "-a", "a-", "órchard"):
