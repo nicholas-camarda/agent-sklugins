@@ -1,9 +1,8 @@
 [run]
 branch = True
 source =
-    skills/documentation-wizard/scripts
+    skills/readme/scripts
     skills/research-partner/scripts
-    skills/workspace-governor/scripts
     scripts
 
 [report]

@@ -41,6 +41,7 @@ class ResearchPartnerLocalTests(unittest.TestCase):
             report = RESEARCH_PARTNER.inventory_repo(repo)
         titles = [finding["title"] for finding in report["findings"]]
         self.assertTrue(any("does-not-exist" in title for title in titles))
+        self.assertNotIn("Proceed to specialist review lanes.", report["recommended_actions"])
         self.assertFalse(any("<skill-name>" in title for title in titles))
 
     def test_declared_paths_with_spaces_and_prose_slashes(self) -> None:

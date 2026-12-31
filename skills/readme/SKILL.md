@@ -1,11 +1,13 @@
 ---
 name: readme
-description: Use when writing, rewriting, auditing or updating a repository README, when the user types /readme, or when they say a README is not what they want. Applies a fixed section order, present-state-only wording, a 120-line budget with overflow into docs/, research-repository additions (data access, run time, paper output map, citation), and a checker script for links, private paths and wording.
+description: Use when writing, rewriting, auditing or updating a repository README, when checking whether a README or docs still match the code, options or paths, when docs links are broken or point to one machine, when the user types /readme, or when they say a README is not what they want. Applies a fixed section order, present-state wording and a 120-line budget, with checker scripts for links, private paths, options and wording.
 ---
 
 # README
 
 A README is for a reader who has never seen the project and wants to know, in this order: what it is, whether it works for them, how to run it, and where the detail lives. It documents the present state only. Everything else belongs in `docs/`, the issue tracker or `AGENTS.md`.
+
+To check whether a README or `docs/` still match the code, or to fix their paths, follow [Check docs against the code](references/docs-check.md) instead of rewriting.
 
 ## Before writing
 
