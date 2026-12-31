@@ -14,7 +14,7 @@ Use a single skill for a focused task. Use [director](skills/director/SKILL.md) 
 
 | Skill | Use it to |
 | --- | --- |
-| [`advisor`](skills/advisor/SKILL.md) | Talk through how a project is going while the director works. It reads the director's chat, explains what is going on, questions whether the approach is right and passes on what you want. The director can write to it when something needs you or is ready (`scripts/look.py`, `scripts/tell.py`, `scripts/report.py`). |
+| [`advisor`](skills/advisor/SKILL.md) | Talk through how a project is going while the director works. It reads the director's chat, explains what is going on, questions whether the approach is right and writes the message that tells the director what you want, for you to paste or have sent. The director can write to it when something needs you or is ready (`scripts/look.py`, `scripts/tell.py`, `scripts/report.py`). |
 | [`director`](skills/director/SKILL.md) | Coordinate a saved team across rounds. Its chart is drawn from the saved team and Orca, with misplaced or unlabeled jobs listed (`scripts/team.py`). |
 | [`sitrep`](skills/sitrep/SKILL.md) | See what is waiting on you, progress through every phase, what is usable and who owns each blocker (`scripts/phases.py`, `scripts/waiting.py`). |
 | [`horizon`](skills/horizon/SKILL.md) | Rank unanswered questions and check which ones the project already covers. |
@@ -74,7 +74,7 @@ Director and release default to read-only assessments. Neither grants permission
 
 | Example | Result |
 | --- | --- |
-| `$advisor Why is this taking so long?` | A plain answer from what the director and its workers are doing. Say “tell it” to pass on a change. |
+| `$advisor Why is this taking so long?` | A plain answer from what the director and its workers are doing. To change something, it writes the message for you to paste. Say “send it” to have it sent. |
 | `$director regroup` | Identify missing owners, bottlenecks and work that can proceed independently. |
 | `$release Check the proposed package` | Show verified evidence, missing checks and the next owner. |
 | `$sitrep since the last release` | A briefing based on current evidence. |
