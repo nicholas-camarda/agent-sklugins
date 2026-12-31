@@ -29,11 +29,16 @@ def fate(request, wait):
     return result["status"], result.get("outcome")
 
 
-def replies(chat, text):
-    """What the director said after this message, or None when the message is not in its recent history."""
+def copies(said, text):
+    """Where this exact message appears."""
+    return [i for i, e in enumerate(said) if e.get("role") == "user" and e["text"].split() == text.split()]
+
+
+def replies(chat, text, before):
+    """What the director said after this message, or None when no copy beyond the `before` earlier ones is in view."""
     said, _ = messages(chat)
-    same = [i for i, e in enumerate(said) if e.get("role") == "user" and e["text"].split() == text.split()]
-    return conversation(said[same[-1] + 1:])[1] if same else None
+    same = copies(said, text)
+    return conversation(said[same[-1] + 1:])[1] if len(same) > before else None
 
 
 def main():
@@ -70,6 +75,7 @@ def main():
             return 1
         chat = head["orcaSessionId"]
         options = (["--now"] if args.now else []) + (["--retry-request", args.retry] if args.retry else [])
+        before = 0 if args.retry else len(copies(messages(chat)[0], text))
         # As --text=, so that a message starting with -- is not read as an option.
         sent = orca("agent", "send", f"orca_session_id:{chat}", f"--text={text}", *options, timeout=SEND_TIMEOUT)
         request = sent["receipt"]["requestId"]
@@ -84,7 +90,7 @@ def main():
             print(LOST.get(status, "Orca cannot tell what became of the message. Look at the chat before trying again."),
                   file=sys.stderr)
             return 2
-        new = replies(chat, text)
+        new = replies(chat, text, before)
     except (OSError, ValueError, KeyError, subprocess.SubprocessError):
         print("The message was taken, but the chat could not be read afterwards.")
         return 0

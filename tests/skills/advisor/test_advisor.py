@@ -144,8 +144,12 @@ class Advisor(unittest.TestCase):
             self.chat("boss", agent("Build 8 is uploading."), at=1)
             self.state["cut"] = ["boss"]
             self.chat("side", user("Why did /director stall?"), agent("Looking."), at=9)
+        def long_running_beside_a_side_chat_that_opens_with_the_command():
+            self.chat("boss", agent("Build 8 is uploading."), at=1)
+            self.state["cut"] = ["boss"]
+            self.chat("side", user("/director why did it stall?"), agent("Looking."), at=9)
         for case in (cleared_beside_an_older_director, cleared_and_untitled_beside_a_side_chat,
-                     long_running_beside_a_side_chat):
+                     long_running_beside_a_side_chat, long_running_beside_a_side_chat_that_opens_with_the_command):
             with self.subTest(case.__name__):
                 self.setUp()
                 case()
@@ -213,6 +217,14 @@ class Advisor(unittest.TestCase):
         sent = self.tell().stdout
         self.assertNotIn("Old turn", sent)
         self.assertNotIn("On it.", sent)
+
+    def test_the_answer_to_an_earlier_identical_message_is_not_shown_again(self):
+        self.message.write_text("Stop the upload.")
+        self.chat("boss", user("Stop the upload."), agent("Done, stopped it."))
+        self.state.update(wait="timed_out", unseen=True)
+        self.assertNotIn("Done, stopped it.", self.tell("--wait", "1").stdout)
+        self.state.update(wait="done", outcome="success")
+        self.assertIn("Done, stopped it.", self.tell("--retry", "req-1").stdout)
 
     def test_what_became_of_the_message_is_told_truthfully(self):
         for status, code, words in (("refused", 2, "refused"), ("fenced", 2, "cleared or replaced"),

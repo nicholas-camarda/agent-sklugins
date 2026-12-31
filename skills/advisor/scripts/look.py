@@ -79,10 +79,11 @@ def conversation(said):
 
 
 def leads(row, said):
-    """Whether a chat is named as the director, was started as one or has workers reporting to it."""
+    """2 when a chat is titled as the director or has workers reporting to it, 1 when it only used the command, else 0."""
     heard = [e["text"] for e in said if e.get("role") == "user"]
-    return bool(re.match(r"\W*director\b", row["title"] or "", re.I)
-                or any(STARTED.match(text) or REPORT.search(text) for text in heard))
+    if re.match(r"\W*director\b", row["title"] or "", re.I) or any(map(REPORT.search, heard)):
+        return 2
+    return int(any(map(STARTED.match, heard)))
 
 
 def find_director(chats, wanted=None):
@@ -102,21 +103,25 @@ def find_director(chats, wanted=None):
     if wanted and not rows:
         raise ValueError("that chat is a worker, not the director")
     named, talked, blank, rest = [], [], [], []
+    sure, hidden = False, False
     for row in rows:
         said, cut = messages(row["orcaSessionId"])
         found = (row, *conversation(said))
-        if wanted or leads(row, said):
+        sign = 2 if wanted else leads(row, said)
+        if sign:
             named.append(found)
+            sure = sure or sign == 2
         elif any("dispatched worker" in e["text"] for e in said if e.get("role") == "user"):
             continue
         elif not said:
             blank.append(found)  # new, or a director that was cleared
         elif found[1] or cut:
             talked.append(found)
+            hidden = hidden or cut  # how this one began cannot be seen
         else:
             rest.append(found)
     pool = named or talked
-    best = pool[0] if len(pool) == 1 and not blank else (None, None, [])
+    best = pool[0] if len(pool) == 1 and not blank and (sure or not (named and hidden)) else (None, None, [])
     return *best, [row for row, _, _ in named + talked + blank + rest if row is not best[0]]
 
 
