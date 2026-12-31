@@ -22,7 +22,7 @@ from pathlib import Path
 
 SLUG = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 RECORDED = "target_recorded_no_cloud_publish"
-VAULT_PLACE = re.compile(r"^project_vault:.*\n(?:[ \t].*\n|\n)*?[ \t]+(?:root|target): *\S", re.M)
+VAULT_PLACE = re.compile(r"^project_vault:.*\n(?:[ \t].*\n|\n)*?[ \t]+(?:root|target): *[\"']?~?/", re.M)
 PRIVATE = ("runtime/", "archive/", "manifest.yaml", "AGENTS.md", "CLAUDE.md", ".claude/worktrees/")
 IGNORE = """\
 .DS_Store

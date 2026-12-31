@@ -243,6 +243,14 @@ class NewProject(unittest.TestCase):
         self.stops("names a Project Vault folder", "--local-only")
         self.assertEqual(self.run_it("--category", "Research", "--apply")[0], 0)
 
+    def test_only_a_real_path_contradicts_local_only(self):
+        self.project.mkdir()
+        for value, stops in (("root: /v/orchard", True), ("target: '~/v/orchard'", True), ('root: "/v/orchard"', True),
+                             ("target: null", False), ("target: ~", False), ("target:", False), ("status: none", False)):
+            with self.subTest(value):
+                (self.project / "manifest.yaml").write_text(f"project_vault:\n  category: A B\n  {value}\nnotes:\n  root: /x\n")
+                self.assertEqual("not local only" in self.run_it("--local-only")[1], stops)
+
     def test_loose_files_in_the_vault_count_as_in_use(self):
         folder = self.vault / "Research/orchard"
         folder.mkdir()
