@@ -14,7 +14,7 @@ Use a single skill for a focused task. Use [director](skills/director/SKILL.md) 
 
 | Skill | Use it to |
 | --- | --- |
-| [`advisor`](skills/advisor/SKILL.md) | Talk through how a project is going while the director works. It reads the director's chat, explains what is going on, questions whether the approach is right and passes on what you want (`scripts/look.py`, `scripts/tell.py`). |
+| [`advisor`](skills/advisor/SKILL.md) | Talk through how a project is going while the director works. It reads the director's chat, explains what is going on, questions whether the approach is right and passes on what you want. The director can write to it when something needs you or is ready (`scripts/look.py`, `scripts/tell.py`, `scripts/report.py`). |
 | [`director`](skills/director/SKILL.md) | Coordinate a saved team across rounds. Its chart is drawn from the saved team and Orca, with misplaced or unlabeled jobs listed (`scripts/team.py`). |
 | [`sitrep`](skills/sitrep/SKILL.md) | See what is waiting on you, progress through every phase, what is usable and who owns each blocker (`scripts/phases.py`, `scripts/waiting.py`). |
 | [`horizon`](skills/horizon/SKILL.md) | Rank unanswered questions and check which ones the project already covers. |

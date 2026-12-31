@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -275,6 +276,85 @@ class Advisor(unittest.TestCase):
         sent = self.tell()
         self.assertEqual((sent.returncode, sent.stdout), (2, ""))
         self.assertIn("Not confirmed", sent.stderr)
+
+    def report(self, *args, me="boss"):
+        return self.script("report.py", "--file", str(self.message), *args, me=me)
+
+    def test_the_director_reaches_the_advisor_that_listens_and_is_marked_as_the_director(self):
+        self.chat("boss", user("Go"), agent("Going."))
+        self.chat("advisor", user("/advisor hi"), agent("Hello."), workspace="Main")
+        self.assertEqual(self.script("look.py", "--listen").returncode, 0)
+        sent = self.report()
+        self.assertEqual(sent.returncode, 0, sent.stderr)
+        call = self.calls("send")[0]
+        self.assertEqual(call[2], "orca_session_id:advisor")
+        self.assertEqual(call[3], "--text=From the director, not the user:\nProject: tides\n\n" + self.message.read_text().strip())
+        self.assertIn("req-1", sent.stdout)
+        self.report("--retry", "req-1")
+        self.assertEqual(self.calls("send")[1][4:], ["--retry-request", "req-1"])
+
+    def test_nothing_reaches_an_advisor_that_never_listened_or_has_closed(self):
+        self.chat("boss", user("Go"), agent("Going."))
+        self.chat("advisor", user("/advisor hi"), agent("Hello."), workspace="Main")
+        self.script("look.py")
+        self.assertEqual(self.report().returncode, 1)
+        self.script("look.py", "--listen")
+        self.state["chats"].pop()
+        self.assertEqual(self.report().returncode, 1)
+        lost = self.report("--retry", "req-1")
+        self.assertEqual(lost.returncode, 2)
+        self.assertIn("may have arrived", lost.stderr)
+        self.state["truncated"] = True
+        self.assertEqual(self.report().returncode, 2)
+        self.assertEqual(self.calls("send"), [])
+
+    def test_the_director_can_still_be_read_when_this_chat_cannot_be_saved(self):
+        self.chat("boss", user("Ship build 8"), agent("On it."))
+        info = self.repo / ".git/info"
+        (info / "advisor-chat").mkdir(parents=True)
+        shown = self.script("look.py", "--listen")
+        self.assertEqual(shown.returncode, 0, shown.stderr)
+        self.assertIn("director cannot write to this chat", shown.stdout)
+        self.assertIn("ID: boss", shown.stdout)
+
+    def test_listening_works_in_a_repository_without_an_info_folder(self):
+        self.chat("boss", user("Go"), agent("Going."))
+        self.chat("advisor", user("/advisor hi"), workspace="Main")
+        shutil.rmtree(self.repo / ".git/info", ignore_errors=True)
+        self.assertEqual(self.script("look.py", "--listen").returncode, 0)
+        self.assertEqual(self.report().returncode, 0)
+
+    def test_the_directors_news_is_not_shown_as_the_users_order(self):
+        self.chat("boss", user("Go"), agent("Going."))
+        self.chat("advisor", user("Why is it slow?"), agent("Checking."), workspace="Main")
+        self.script("look.py", "--listen")
+        self.assertEqual(self.report().returncode, 0)
+        self.state = json.loads((self.home / "state.json").read_text())
+        shown = self.script("look.py", "--read", "advisor", me="other").stdout
+        self.assertIn("Last order from a person: Why is it slow?", shown)
+
+    def test_the_newest_listener_gets_the_news_and_every_checkout_shares_it(self):
+        git = ["git", "-C", str(self.repo), "-c", "user.name=t", "-c", "user.email=t@example.com"]
+        subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "start"], check=True)
+        linked = self.home / "linked"
+        subprocess.run([*git, "worktree", "add", "-q", str(linked)], check=True, capture_output=True)
+        self.chat("first", user("/advisor hi"))
+        self.chat("second", user("/advisor hi"))
+        self.script("look.py", "--listen", me="first")
+        self.script("look.py", "--project", str(linked), "--listen", me="second")
+        self.assertEqual(self.report().returncode, 0)
+        self.assertEqual(self.calls("send")[0][2], "orca_session_id:second")
+
+    def test_the_advisor_cannot_write_to_itself_and_a_failed_report_is_not_called_sent(self):
+        self.chat("advisor", user("/advisor hi"))
+        self.script("look.py", "--listen")
+        self.assertEqual(self.report(me="advisor").returncode, 2)
+        self.message.write_text(" ")
+        self.assertEqual(self.report().returncode, 2)
+        self.message.write_text("Build 19 is ready.")
+        self.state["broken"] = "send"
+        failed = self.report()
+        self.assertEqual((failed.returncode, failed.stdout), (2, ""))
 
     def test_a_director_is_started_once_and_never_beside_another(self):
         started = self.tell("--start", "codex")
