@@ -14,7 +14,13 @@ After verifying the merge, update dependent branches, resolve any conflicts with
 
 Separate three stages. *Merged* work is on the main branch. An *internal build* goes only to the owner or existing approved testers so they can try it. A *release* is a finished version. Use the project's rules for each stage. Without project rules, propose these to the owner. They grant no permission to build or distribute.
 
-- **Internal build.** Build from the integrated target at the project's agreed pace. Leave unfinished work out and never wait for it. Require the project's checks for internal builds, not its full release audit.
+- **Internal build.** Build only from a commit on the main branch, at the project's agreed pace. Leave unfinished work out and never wait for it. Require the project's checks for internal builds, not its full release audit.
+- **One version.** What people run and what main holds must not drift apart, or every fix has to fit two versions. Merge first, then build. A hold that keeps work off main also keeps it out of builds. If the owner approves one build from another branch to try something, merge or drop that work within a day and before the next build, and start nothing else from that branch. If the hold is what prevents the merge, ask the owner that day to lift it or drop the work.
+- **Branch check.** Run this before each build, at the start of each round and daily during ongoing work, after `git fetch`, with the project's own main branch:
+
+  `git for-each-ref --no-merged=origin/main --format='%(ahead-behind:origin/main) %(committerdate:short) %(refname:short)' refs/heads refs/remotes/origin | sort -rn | head -15`
+
+  Each line gives the changes main lacks, the changes the branch lacks, the last date and the name. Explain any branch that is far ahead, has fed a build or has other branches growing from it. Squashed or abandoned branches can appear too. If a build came from work that main lacks, tell the owner the same day in plain words and bring the two together before any other work except an urgent safety repair.
 - **Hold test.** Hold an internal build only for a failed required check, something worse than the version its users have now, or a risk of data loss, privacy exposure or a harmful calculation. If the installed version already has that risk, waiting may not protect anyone. Ask the owner the same day. List every other known problem with the build.
 - **Loops and conflicts.** Look for a check that needs the build it blocks, two holds that wait on each other and two rules that cannot both be met. Tell the owner the same day, with the smallest decision that breaks the deadlock.
 - **Slow checks.** Give the expected time of each required check. When one repeats unchanged work or holds up the queue, find the cause with [Testing](../../testing/SKILL.md) and never drop the check to save time.
