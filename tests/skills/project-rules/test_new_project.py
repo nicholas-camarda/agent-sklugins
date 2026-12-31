@@ -243,6 +243,23 @@ class NewProject(unittest.TestCase):
         self.stops("names a Project Vault folder", "--local-only")
         self.assertEqual(self.run_it("--category", "Research", "--apply")[0], 0)
 
+    def test_the_manifest_settles_which_of_two_categories_is_right(self):
+        self.run_it("--category", "Research", "--vault-folders", "--apply")
+        (self.vault / "Personal Projects/orchard").mkdir()
+        (self.project / "CLAUDE.md").unlink()
+        code, out = self.run_it("--category", "Research", "--apply")
+        self.assertEqual(code, 0, out)
+        self.assertTrue((self.project / "CLAUDE.md").is_file())
+        self.stops("does not name", "--category", "Personal Projects")
+
+    def test_a_longer_name_in_the_manifest_is_another_place(self):
+        self.project.mkdir()
+        place = self.vault / "Research/orchard"
+        for ending, named in (("", True), ("/raw", True), ('"', True), ("-old", False), ("2", False), (".old", False)):
+            with self.subTest(ending):
+                (self.project / "manifest.yaml").write_text(f"project_vault:\n  root: {place}{ending}\n")
+                self.assertEqual("does not name" not in self.run_it("--category", "Research")[1], named)
+
     def test_only_a_real_path_contradicts_local_only(self):
         self.project.mkdir()
         for value, stops in (("root: /v/orchard", True), ("target: '~/v/orchard'", True), ('root: "/v/orchard"', True),

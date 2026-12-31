@@ -176,10 +176,11 @@ class Project:
             raise Stop(f"Choose a --category that Project Vault already has: {', '.join(categories) or 'none found'}.")
         self.vault = child(root / category, self.slug)
         self.places = usual = RESEARCH if category == "Research" else OTHER
+        named = re.search(re.escape(str(self.vault)) + r"(?![\w.-])", self.manifest or "")
         for other in categories:
-            if other != category and (root / other / self.slug).is_dir():
+            if not named and other != category and (root / other / self.slug).is_dir():
                 self.conflicts.append(f"Project Vault also has this project under “{other}”. Check the category.")
-        if self.manifest is not None and str(self.vault) not in self.manifest:
+        if self.manifest is not None and not named:
             self.conflicts.append(f"{self.folder / 'manifest.yaml'} does not name {self.vault}.")
 
         if os.path.lexists(self.vault) and not self.vault.is_dir():
