@@ -36,6 +36,7 @@ A request limited to checking tracking is read-only. If recording is required be
 
 - Before anyone writes or runs tests, apply [Testing](../testing/SKILL.md). Give a worker that link and say which checks it runs and which run once on the combined result.
 - Work solo unless delegation is authorized. For workers, follow the available orchestration procedure and routing rules. Verify workspace, permitted provider, included capacity, model and effort before dispatch or retry. Give each worker a distinct assignment, output, exclusions and acceptance test. Respect writer limits and independent review rules.
+- Before creating a workspace, or giving a short job to one, read [Place temporary work](references/temporary-work.md). It sets the owner, place, label and end of each.
 - Match each launch to a live worker or verified completion, actual settings and assignment. Investigate uncertain starts before retrying to avoid duplicates.
 - Confirm ownership before touching shared resources. Only contact other people or coordinators when authorized. Give them the specific overlap, reusable evidence and action needed.
 
@@ -54,15 +55,6 @@ A round stays open until every step in **Close the round** is done. A new messag
 - **A stop, pause or hold.** Stop the work, workers under your control and monitoring. List what is unfinished, including closing steps and temporary workspaces. Resume only when the user says so, then finish that list.
 
 While the round waits for a worker or the user, end every reply, even a one-line answer to something else, with what it is waiting for and what remains. Repeat an unanswered question.
-
-## Place temporary work
-
-These rules cover any short job outside a permanent workspace's current task.
-
-1. **Owner.** Give the job to whoever owns that area. Without leads, the coordinator owns it. Do not add a lead or a permanent workspace to manage temporary jobs.
-2. **Place.** Use the owner's workspace if it is free and clean. Otherwise create one temporary workspace under it. Independent audits and jobs nobody owns go under the coordinator. Put `no lead` in the label of a job nobody owns. In Orca, `worker-start --worktree new-child` always nests under the caller, so move the new workspace right after with `orca worktree set --worktree <new> --parent-worktree <owner>`. Then confirm the parent with `orca worktree list --json`. `orca worktree create` accepts `--parent-worktree <owner>` directly.
-3. **Label.** When creating it, record the job, its issue and what ends it, for example `Temporary · test repair · #12 · remove once merged`. In Orca use `--comment`. Otherwise use the work issue.
-4. **End.** Once the result is merged or saved and recorded, remove the workspace as described below.
 
 ## Close the round
 

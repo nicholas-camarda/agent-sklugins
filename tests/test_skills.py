@@ -241,7 +241,7 @@ class SkillRegressionTests(unittest.TestCase):
             self.assertFalse(verified(target_tip=base))
             self.assertFalse(verified(merged=target))
 
-            cleanup = (SKILLS_ROOT / "cleanup/SKILL.md").read_text()
+            cleanup = (SKILLS_ROOT / "cleanup/references/archive.md").read_text()
             transaction, = re.findall(r"```sh\n(.*?)\n```", cleanup, flags=re.DOTALL)
 
             def archive(expected, kind="cleanup"):
