@@ -288,10 +288,22 @@ class Advisor(unittest.TestCase):
         self.assertEqual(sent.returncode, 0, sent.stderr)
         call = self.calls("send")[0]
         self.assertEqual(call[2], "orca_session_id:advisor")
-        self.assertEqual(call[3], "--text=From the director, not the user:\nProject: tides\n\n" + self.message.read_text().strip())
+        start = "--text=From the director, not the user:\nProject: tides\n\n" + self.message.read_text().strip() + "\n\n"
+        self.assertTrue(call[3].startswith(start), call[3])
         self.assertIn("req-1", sent.stdout)
         self.report("--retry", "req-1")
         self.assertEqual(self.calls("send")[1][4:], ["--retry-request", "req-1"])
+
+    def test_a_cleared_advisor_is_told_where_the_user_answers_and_to_pass_on_an_answer(self):
+        self.chat("boss", user("Go"), agent("Going."))
+        self.chat("advisor", workspace="Main")
+        self.script("look.py", "--listen")
+        self.message.write_text("A question about signing is waiting. I will ask here.")
+        self.assertEqual(self.report().returncode, 0)
+        note = self.calls("send")[0][3].partition("I will ask here.")[2]
+        for words in ("advisor skill", "in the director's chat, not in this one", "do not ask it again",
+                      "send their answer to the director at once"):
+            self.assertIn(words, note)
 
     def test_nothing_reaches_an_advisor_that_never_listened_or_has_closed(self):
         self.chat("boss", user("Go"), agent("Going."))
