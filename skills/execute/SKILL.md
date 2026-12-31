@@ -34,6 +34,7 @@ A request limited to checking tracking is read-only. If recording is required be
 
 **Assign the work**
 
+- Before anyone writes or runs tests, apply [Testing](../testing/SKILL.md). Give a worker that link and say which checks it runs and which run once on the combined result.
 - Work solo unless delegation is authorized. For workers, follow the available orchestration procedure and routing rules. Verify workspace, permitted provider, included capacity, model and effort before dispatch or retry. Give each worker a distinct assignment, output, exclusions and acceptance test. Respect writer limits and independent review rules.
 - Match each launch to a live worker or verified completion, actual settings and assignment. Investigate uncertain starts before retrying to avoid duplicates.
 - Confirm ownership before touching shared resources. Only contact other people or coordinators when authorized. Give them the specific overlap, reusable evidence and action needed.

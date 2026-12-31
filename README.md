@@ -26,6 +26,7 @@ Use a single skill for a focused task. Use [director](skills/director/SKILL.md) 
 
 | Skill | Use it to |
 | --- | --- |
+| [`testing`](skills/testing/SKILL.md) | Design, run and speed up tests that share costly steps, run in parallel and still catch planted faults. Finds what makes a run slow (`scripts/test_time.py`). |
 | [`release`](skills/release/SKILL.md) | Check a merge, build, rollout or study package against its evidence and delivery permissions. |
 | [`cleanup`](skills/cleanup/SKILL.md) | Preview or retire clean, idle workspaces and eligible local branches. |
 
@@ -82,6 +83,7 @@ Director and release default to read-only assessments. Neither grants permission
 | `$execute Start the approved first-round workers. No merge.` | Track the work, verify the results and stop after that round. |
 | `$reconcile Which figures still match the dataset?` | A comparison of the actual versions and evidence. |
 | `$reconcile` | Check each finished result against its evidence. Say what is done, what should reopen and why. |
+| `$testing Why does our full check take so long?` | The step or group that sets its length, a fix and proof that the same faults are still caught. |
 | `$cleanup dry run` | List which workspaces and branches could go, and why the rest stay. Change nothing. |
 | `$cleanup` | Recheck and remove eligible workspaces and local branches in this project in one step. |
 

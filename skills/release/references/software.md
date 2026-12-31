@@ -17,6 +17,7 @@ Separate three stages. *Merged* work is on the main branch. An *internal build* 
 - **Internal build.** Build from the integrated target at the project's agreed pace. Leave unfinished work out and never wait for it. Require the project's checks for internal builds, not its full release audit.
 - **Hold test.** Hold an internal build only for a failed required check, something worse than the version its users have now, or a risk of data loss, privacy exposure or a harmful calculation. If the installed version already has that risk, waiting may not protect anyone. Ask the owner the same day. List every other known problem with the build.
 - **Loops and conflicts.** Look for a check that needs the build it blocks, two holds that wait on each other and two rules that cannot both be met. Tell the owner the same day, with the smallest decision that breaks the deadlock.
+- **Slow checks.** Give the expected time of each required check. When one repeats unchanged work or holds up the queue, find the cause with [Testing](../../testing/SKILL.md) and never drop the check to save time.
 - **Waiting work.** Report how long each draft has been open. Past the project's limit, merge it, split it or name the one thing it needs and from whom.
 
 Start each delivery report with what the owner can open now and what to try, then the next build, then any decision needed. Ask for decisions directly. A question left in an issue comment has not been asked.
