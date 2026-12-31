@@ -19,7 +19,8 @@ import subprocess
 import sys
 
 HEAD = "Director"
-MACHINE = re.compile(r"\s*(?:<|# AGENTS\.md|─)|.*(?:\[Agent mail|orca orchestration|dispatched worker)", re.S)
+FROM_DIRECTOR = "From the director, not the user:"
+MACHINE = re.compile(rf"\s*(?:<|# AGENTS\.md|─|{FROM_DIRECTOR})|.*(?:\[Agent mail|orca orchestration|dispatched worker)", re.S)
 STARTED = re.compile(r"\s*(?:[$/]execute\s+)?[$/]director\b")
 REPORT = re.compile(r"\((?:worker_done|escalation)\)")
 STATES = {"done": "between replies (its workers may still be running)", "permission": "waiting for an approval"}
@@ -51,6 +52,21 @@ def saved_advisor(project):
     """The local file that names the chat the director may write to. All checkouts of a project share it."""
     shared = run("git", "-C", str(project), "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
     return Path(shared) / "info" / "advisor-chat"
+
+
+def listen(project):
+    """Save this chat as the one the director may write to. Failing only costs its news, never the reading."""
+    mine = os.environ.get("ORCA_AGENT_SESSION_ID")
+    problem = None if mine else "Orca did not name it"
+    if mine:
+        saved = saved_advisor(project)
+        try:
+            saved.parent.mkdir(exist_ok=True)
+            saved.write_text(mine + "\n", encoding="utf-8")
+        except OSError as error:
+            problem = f"its name could not be saved ({type(error).__name__})"
+    if problem:
+        print(f"The director cannot write to this chat, because {problem}.\n")
 
 
 def project_chats(project):
@@ -153,11 +169,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.listen:
-            mine = os.environ.get("ORCA_AGENT_SESSION_ID")
-            if mine:
-                saved_advisor(args.project).write_text(mine + "\n", encoding="utf-8")
-            else:
-                print("The director cannot write to this chat, because Orca did not name it.\n")
+            listen(args.project)
         chats = project_chats(args.project)
         if args.read:
             wanted = args.read.removeprefix("orca_session_id:")
