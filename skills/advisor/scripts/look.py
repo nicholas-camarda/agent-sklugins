@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Show what a project's director is doing, read from its Orca chat. Read-only and local.
+"""Show what a project's director is doing, read from its Orca chat. Read-only and local, except that --listen
+saves this chat's ID in the project's Git folder.
 
 The director is the chat in the workspace named Director that is titled as one, was started as one or has workers
 reporting to it. Without such a chat it is the only one there that a person has talked to. Workers and the chat that runs
@@ -44,6 +45,12 @@ def short(text, limit):
 
 def when(row):
     return f"{datetime.fromtimestamp(int(row['updatedAt']) / 1000):%d %b %H:%M}"
+
+
+def saved_advisor(project):
+    """The local file that names the chat the director may write to. All checkouts of a project share it."""
+    shared = run("git", "-C", str(project), "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
+    return Path(shared) / "info" / "advisor-chat"
 
 
 def project_chats(project):
@@ -141,9 +148,16 @@ def main():
     parser.add_argument("--project", type=Path, default=Path.cwd(), help="any folder in the repository")
     parser.add_argument("--chat", help="the director's chat ID, when it is not found by itself")
     parser.add_argument("--read", metavar="ID", help="show only this chat, such as a worker's")
+    parser.add_argument("--listen", action="store_true", help="let the director send its news to the chat running this")
     parser.add_argument("--replies", type=int, default=4, help="how many of its replies to show (default 4)")
     args = parser.parse_args()
     try:
+        if args.listen:
+            mine = os.environ.get("ORCA_AGENT_SESSION_ID")
+            if mine:
+                saved_advisor(args.project).write_text(mine + "\n", encoding="utf-8")
+            else:
+                print("The director cannot write to this chat, because Orca did not name it.\n")
         chats = project_chats(args.project)
         if args.read:
             wanted = args.read.removeprefix("orca_session_id:")
