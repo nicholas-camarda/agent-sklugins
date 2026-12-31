@@ -4,7 +4,7 @@
 It finds the director the way look.py does and refuses a chat that is a worker or belongs to another project. With
 --start it opens a new director chat instead, unless there already is one.
 
-Exit status: 0 the message was taken, 1 there is no director, 2 it was not sent or its fate is unknown.
+Exit status: 0 the message was taken, 1 there is no director or it is unclear which chat it is, 2 it was not sent or its fate is unknown.
 """
 import argparse
 import json
@@ -12,7 +12,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from look import conversation, find_director, orca, project_chats, short
+from look import conversation, find_director, messages, orca, project_chats, short
 
 
 def reply(chat, request, before, wait):
@@ -21,7 +21,7 @@ def reply(chat, request, before, wait):
         ended = orca("agent", "wait", request, "--timeout", str(wait), timeout=wait + 15).get("status") == "done"
     except (ValueError, subprocess.SubprocessError):  # still running or queued when the time ran out
         ended = False
-    said = conversation(chat)[1]
+    said = conversation(messages(chat))[1]
     new = said[len(said) - said[::-1].index(before):] if before in said else said
     return ended, new
 
@@ -50,7 +50,8 @@ def main():
             print(f"Started a director chat · {opened['outcome'].get('sessionId')}")
             return 0
         if not head:
-            print("Not sent: no director chat was found.", file=sys.stderr)
+            print("Not sent: " + ("it is unclear which chat is the director. Ask the user, then use --chat."
+                                  if others else "no director chat was found."), file=sys.stderr)
             return 1
         chat = head["orcaSessionId"]
         options = (["--now"] if args.now else []) + (["--retry-request", args.retry] if args.retry else [])
@@ -61,8 +62,6 @@ def main():
         print(f"Not confirmed: {reason}. Look at the director's chat before trying again.", file=sys.stderr)
         return 2
     print(f"Sent to {short(head['title'], 80)} · {chat} · request {request}")
-    if others:
-        print(f"{len(others)} other chat(s) share its workspace. Check that this was the right one.")
     try:
         ended, new = reply(chat, request, said[-1] if said else None, max(1, min(args.wait, 600)))
     except (ValueError, KeyError, subprocess.SubprocessError, json.JSONDecodeError):

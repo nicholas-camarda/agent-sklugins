@@ -63,10 +63,10 @@ class Advisor(unittest.TestCase):
         self.message = self.home / "message.txt"
         self.message.write_text("$execute Don't stop. Use `make ship` & cost $5\n\nThen \"rest\".\n")
 
-    def chat(self, name, *said, workspace="Director", state="done", at=1000, folder=None, worker=False, **extra):
+    def chat(self, name, *said, workspace="Director", state="done", at=1000, folder=None, worker=False, title=None):
         self.state["chats"].append(dict(
-            orcaSessionId=name, kind="chat", agent="codex", state=state, workspace=workspace, title=f"title {name}",
-            worktreeId=f"repo::{folder or self.repo}", updatedAt=str(at), lastAssistantMessage=None, **extra))
+            orcaSessionId=name, kind="chat", agent="codex", state=state, workspace=workspace, title=title or f"title {name}",
+            worktreeId=f"repo::{folder or self.repo}", updatedAt=str(at), lastAssistantMessage=None))
         self.state["said"][name] = list(said)
         if worker:
             self.state["workers"].append(name)
@@ -96,14 +96,46 @@ class Advisor(unittest.TestCase):
         self.tell()
         self.assertEqual([call[2] for call in self.calls("send")], ["orca_session_id:boss"])
 
-    def test_a_finished_reviewer_and_a_cleared_chat_are_passed_over(self):
+    def test_a_finished_reviewer_and_an_empty_chat_are_passed_over(self):
         self.chat("boss", user("Ship build 8"), agent("Working on it."), at=1)
         self.chat("old", user("You are a dispatched worker. Review it."), agent("No faults found."), at=8)
-        self.chat("cleared", at=9)
+        self.chat("empty", at=9)
+        self.assertIn("ID: boss", self.script("look.py").stdout)
+
+    def test_a_newer_chat_beside_the_director_is_not_taken_for_it(self):
+        signs = {
+            "title": dict(said=[user("Ship build 8"), agent("On it.")], title="Director Chat"),
+            "started as one": dict(said=[user("$director $execute Ship build 8"), agent("On it.")]),
+            "workers report to it": dict(said=[user("Ship it"), user("From: w1 (worker_done) Subject: ok"), agent("Ok.")]),
+        }
+        for sign, chat in signs.items():
+            with self.subTest(sign):
+                self.setUp()
+                self.chat("boss", *chat.pop("said"), at=1, **chat)
+                self.chat("side", user("Make the director's tests faster"), agent("Looking."), state="working", at=9)
+                self.assertIn("ID: boss", self.script("look.py").stdout)
+                self.tell()
+                self.assertEqual([call[2] for call in self.calls("send")], ["orca_session_id:boss"])
+
+    def test_nothing_is_sent_when_two_chats_could_be_the_director(self):
+        self.chat("one", user("Ship build 8"), agent("On it."), at=1)
+        self.chat("two", user("Fix the Mac totals"), agent("On it."), at=9)
+        shown = self.script("look.py")
+        self.assertEqual(shown.returncode, 1)
+        self.assertIn("unclear which chat", shown.stdout)
+        self.assertEqual(self.tell().returncode, 1)
+        self.assertEqual(self.calls("send"), [])
+        self.assertEqual(self.tell("--chat", "one").returncode, 0)
+
+    def test_a_cleared_director_is_still_found_and_never_replaced_by_a_finished_reviewer(self):
+        self.chat("boss", at=1, title="Director Chat")
+        self.chat("old", user("You are a dispatched worker. Review it."), agent("No faults found."), at=8)
         shown = self.script("look.py").stdout
         self.assertIn("ID: boss", shown)
-        self.assertIn("--chat", shown)
-        self.assertNotIn("cleared", shown)
+        self.assertIn("was cleared", shown)
+        self.assertNotIn("No faults found", shown)
+        self.assertEqual(self.tell("--start", "codex").returncode, 2)
+        self.assertEqual(self.calls("launch"), [])
 
     def test_agent_mail_is_not_shown_as_the_users_order(self):
         self.chat("boss", user("Ship build 8"), agent("On it."), user("Done.\n[Agent mail. Status never wakes]"),
