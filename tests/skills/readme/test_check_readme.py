@@ -110,6 +110,17 @@ class CheckReadmeTests(unittest.TestCase):
         self.assertIn("structure", kinds("# Widget\n\n## Install\n\nRun it.\n"))
         self.assertIn("structure", kinds("Widget counts things.\n"))
 
+    def test_headings_and_openings_at_the_edge_of_each_rule(self) -> None:
+        self.assertEqual(kinds("# Widget Counter Tool\n\nIt counts.\n\n## Using JSON\n\n## Use C#\n"), [])
+        self.assertEqual(kinds("## Install\n\nRun it.\n"), ["structure"])
+        for opening in ("![Screen](docs/screen.png)", "[![Badge](https://example.org/b.svg)](docs/methods.md)", "```sh\nrun\n```"):
+            self.assertEqual(kinds(f"# Widget\n\n{opening}\n\n## Install\n\nRun it.\n"), ["structure"], opening)
+
+    def test_only_real_commands_count_as_repeated(self) -> None:
+        for language, line in (("text", "a long line of output"), ("sh", "make test"), ("sh", "# a comment line here")):
+            block = f"```{language}\n{line}\n```\n\n"
+            self.assertEqual(kinds(f"# Widget\n\nIt counts.\n\n{block}{block}"), [], line)
+
     def test_code_and_placeholders_are_not_flagged_as_wording(self) -> None:
         text = "# Widget\n\nRun `widget --legacy`.\n\n```text\ncanonical currently /path/to/data\n```\n"
         self.assertEqual(kinds(text), [])
@@ -117,6 +128,9 @@ class CheckReadmeTests(unittest.TestCase):
     def test_command_line_exit_status(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             repo = Path(tmpdir)
+            with self.assertRaises(SystemExit) as stopped:
+                check_readme.main([str(repo)])
+            self.assertEqual(stopped.exception.code, 2)
             (repo / "README.md").write_text("# Widget\n\nWidget counts things.\n", encoding="utf-8")
             self.assertEqual(check_readme.main([str(repo)]), 0)
             (repo / "README.md").write_text(PROBLEMS, encoding="utf-8")
