@@ -20,7 +20,7 @@ What did PMID 31234567 find?	journal-club
 Write a brief so Codex can continue this	handoff
 /workspace-governor assess this repo	workspace-governor
 Where does runtime/ live for this project?	none
-Fix the failing testthat test in survival.R	none
+Fix the failing testthat test in survival.R	testing
 Search PubMed for recent asthma inhaler trials	none
 Give me a project sitrep since the release. What is actually usable?	sitrep
 What is blocked and who owns the blockers across the active work?	sitrep
@@ -62,3 +62,9 @@ $release	release
 Check if the frozen research package is ready for delivery.	release
 What is the release date of this movie?	none
 Who was the director of this film?	none
+Write tests for the new import parser	testing
+Why does our test suite take 40 minutes? Speed it up without losing coverage.	testing
+Adversarially test this before we merge it.	testing
+What tests do we need for this change?	testing
+$testing	testing
+What is a t-test?	none
