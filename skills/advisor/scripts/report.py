@@ -2,7 +2,8 @@
 """Send the project's advisor chat one message from the director, for the advisor to pass on to the user.
 
 The advisor chat is the one that last ran look.py --listen for this project. The message is marked as the director's and
-names the project, so that it is never taken for the user's own words or for another project's news.
+names the project, so that it is never taken for the user's own words or for another project's news. It also says where
+the user answers questions, because a chat that was cleared still gets these messages but has lost the advisor skill.
 
 Exit status: 0 the message was taken, 1 no advisor chat is listening, 2 it was not sent or its fate is unknown. The
 director's own chat remains the place for the user's questions, whatever this returns.
@@ -15,6 +16,12 @@ import sys
 
 from look import FROM_DIRECTOR, orca, saved_advisor
 from tell import SEND_TIMEOUT
+
+HOW_TO_READ = (
+    "How to handle this: use the advisor skill, and load it first if this chat was cleared. The user answers any question "
+    "above in the director's chat, not in this one. Tell them it is waiting there and do not ask it again. If they answer "
+    "here anyway, send their answer to the director at once, as that skill describes."
+)
 
 
 def main():
@@ -41,7 +48,7 @@ def main():
             print("Not sent: no advisor chat is listening.", file=sys.stderr)
             return 1
         options = ["--retry-request", args.retry] if args.retry else []
-        message = f"{FROM_DIRECTOR}\nProject: {saved.parents[2].name}\n\n{text}"
+        message = f"{FROM_DIRECTOR}\nProject: {saved.parents[2].name}\n\n{text}\n\n{HOW_TO_READ}"
         sent = orca("agent", "send", f"orca_session_id:{chat}", f"--text={message}", *options, timeout=SEND_TIMEOUT)
         print(f"Sent to the advisor · {chat} · request {sent['receipt']['requestId']}")
         return 0
