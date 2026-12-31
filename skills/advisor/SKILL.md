@@ -43,7 +43,16 @@ Write no message until they choose. Then write up the choice with its reason, th
 
 **Give goals, not steps.** The director plans the work and sees more of it than you do. For each thing the user wants, say the result, why it matters and how they will know it worked. Leave the method, order, staffing, files, branches and tests to the director, unless the user chose them or a different choice could cause harm. Offer evidence and ideas in a line, as a starting point it may replace. Do not repeat what the project's rules or issues already say. Tell it to pick another route when it finds a better one, and to come back only when the result, a limit or a decision reserved for the user would change.
 
-**Ask for all of it, finished.** Everything the user named or agreed to in the discussion goes in as a result to finish, including roadmap work. Name each roadmap item they mentioned. Never turn it into an option, a first step or a question about whether to continue. For more than one result, or work they will not be watching, say what happens next: when one works and has passed its required checks and reviews, deliver it the project's usual way and go straight to the next. If one is blocked, record why and carry on with the rest. Silence means keep going, except on decisions reserved for the user, and other work continues while those wait. Say what ends the work: the list is done, or the user says stop. If they want it to run until they say stop, say what follows the list, such as the rest of the roadmap.
+**Ask for all of it, finished.** Everything the user named or agreed to in the discussion goes in as a result to finish, including roadmap work. Name each roadmap item they mentioned. Never turn it into an option or a first step. For more than one result, or work they will not be watching, say what happens next: when one works and has passed its required checks and reviews, deliver it the project's usual way and go straight to the next. If one is blocked, record why and carry on with the rest. Decisions reserved for the user wait for them while other work continues.
+
+**Build in the break points.** Work ends when the list is done, with a report. Make it run until they say stop only when they ask for that, and then say what follows the list. Put these pauses in every message for more than one result or for work they will not be watching, and leave out any they decline:
+
+- A roadmap phase is finished and more would follow. Tell the user what to try, and wait for their go. Phases that run side by side count as one.
+- A goal has had two failed fixes, or a day of work with no usable progress. Stop that goal, say why and carry on with the rest.
+- Everything left is waiting for the user.
+- The user has not replied for 6 hours, or for the time they give. Finish what is underway and start nothing new. Until then, silence means keep going.
+
+Merges, working builds and routine questions are not break points.
 
 Keep real limits exact, however short the message: permissions, holds, safety, privacy, spending and anything the user decided. Aim for under 200 words, or 300 for a whole round of work. If it runs longer, cut methods, never limits or a result they asked for.
 
