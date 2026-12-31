@@ -18,7 +18,7 @@ Check the installed version's documentation before relying on an option.
 
 - `Config/testthat/parallel: true` in `DESCRIPTION` with edition 3 runs files in parallel. `Config/testthat/start-first` puts the slow ones first. Work is split by file, so split a file that dominates.
 - Setup and helper files run again **in each worker**, so a model fitted there is fitted several times. If one test file uses it, fit it at the top of that file. If several do, fit it before the workers start, save it in a folder new for that run, and only read it in the tests. Keep one small test that does the real fit. Set the seed inside each test, because order can change.
-- `JunitReporter` feeds the time check. It runs the files one at a time and writes one row for each assertion, so add up the rows with one name. Use it for the cost of each test, not for the length of the parallel run. The times that a parallel run returns for each test are not reliable.
+- `JunitReporter` feeds the time check. It runs the files one at a time and writes one row for each assertion, so the slowest result it shows is one row, not a whole test. It also changes spaces and punctuation in names, so `fit one` and `fit-one` look the same. Add up rows with one name only when the names stay different within the file. Otherwise rename the tests first. Use it for the cost of each test, not for the length of the parallel run. The times that a parallel run returns for each test are not reliable.
 
 ## JavaScript
 
