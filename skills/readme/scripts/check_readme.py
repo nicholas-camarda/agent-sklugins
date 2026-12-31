@@ -8,10 +8,12 @@ any. The checks are prompts for a reviewer, not proof that a README is good.
 from __future__ import annotations
 
 import argparse
+import os
 import re
+import subprocess
 import sys
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
 
 MAX_LINES = 120
@@ -34,12 +36,22 @@ HISTORY = re.compile(
 WORKING_NOTES = re.compile(
     r"\b(?:HANDOFF|TASKS|TODO|NOTES|AGENTS|CLAUDE)\.md\b|docs/superpowers|openspec", re.IGNORECASE
 )
-MD_LINK = re.compile(r"\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
-HTML_ANCHOR = re.compile(r"<[a-z][^>]*?\s(?:id|name)=[\"']([^\"']+)[\"']", re.IGNORECASE)
-HTML_SRC = re.compile(r"<(?:img|a)\b[^>]*?(?:src|href)=[\"']([^\"']+)[\"']", re.IGNORECASE)
+MD_LINK = re.compile(
+    r"\]\(\s*(?:<([^<>]*)>|((?:[^()\s]|\([^()\s]*\))+))(?:\s+(?:\"[^\"]*\"|'[^']*'))?\s*\)"
+)
+LINK_DEFINITION = re.compile(r"^ {0,3}\[[^\]^][^\]]*\]:\s*(?:<([^<>]*)>|(\S+))")
+# GitHub serves these from the repository's web address, so they are not files.
+GITHUB_PAGE = re.compile(r"^(?:\.\./)+(?:issues|pulls?|actions|releases|wiki|discussions|security|projects|milestones?)\b")
+WEB_ADDRESS = re.compile(r"https?://[^\s)>\]\"'`]+", re.IGNORECASE)
+UNDERLINE = re.compile(r"^ {0,3}(?:=+|-+)\s*$")
+HTML_ANCHOR = re.compile(r"<[a-z][^<>]*?\s(?:id|name)=[\"']([^\"']+)[\"']", re.IGNORECASE)
+HTML_SRC = re.compile(r"<(?:img|a)\b[^<>]*?(?:src|href)=[\"']([^\"']+)[\"']", re.IGNORECASE)
 FENCE = re.compile(r"^\s*(```+|~~~+)\s*([A-Za-z0-9_+-]*)")
-HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
-INLINE_CODE = re.compile(r"`[^`]*`")
+FENCE_END = re.compile(r"^\s*(```+|~~~+)\s*$")
+HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
+EMPHASIS = re.compile(r"(?<![\w`])_([^_]+)_(?!\w)")
+LINE_NUMBER = re.compile(r"l\d+(?:-l\d+)?")
+INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")
 COMMAND_FENCES = {"sh", "bash", "shell", "zsh", "console", "r", "powershell"}
 
 
@@ -60,17 +72,59 @@ def split_lines(text: str) -> list[tuple[int, str, str | None]]:
     for number, line in enumerate(text.splitlines(), 1):
         match = FENCE.match(line)
         if fence_marker is None and match:
-            fence_marker, language = match.group(1)[:3], match.group(2).lower()
+            fence_marker, language = match.group(1), match.group(2).lower()
             continue
-        if fence_marker is not None and line.strip().startswith(fence_marker):
+        end = FENCE_END.match(line)
+        if fence_marker is not None and end and end.group(1).startswith(fence_marker):
             fence_marker = None
             continue
         rows.append((number, line, language if fence_marker else None))
     return rows
 
 
+def read_doc(path: Path) -> str:
+    """Return a file's text without the invisible mark some editors put first."""
+    return path.read_text(encoding="utf-8-sig", errors="replace")
+
+
+def repo_files(root: Path) -> set[str]:
+    """Return the files a fresh copy would hold: tracked ones and new ones that Git does not ignore."""
+    if not (root / ".git").exists():
+        return {path.relative_to(root).as_posix() for path in root.rglob("*") if path.is_file()}
+    command = ["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"]
+    listed = os.fsdecode(subprocess.run(command, check=True, capture_output=True).stdout).split("\0")
+    return {name for name in listed if name and os.path.lexists(root / name)}
+
+
+def visible_prose(rows: list[tuple[int, str, str | None]]) -> list[tuple[int, str]]:
+    """Return prose lines without inline code and HTML comments, which hold no working links."""
+    lines = []
+    in_comment = False
+    for number, line, language in rows:
+        if language is not None:
+            continue
+        rest, shown = INLINE_CODE.sub("", line), ""
+        while rest:
+            before, mark, rest = rest.partition("-->" if in_comment else "<!--")
+            shown += "" if in_comment else before
+            in_comment = in_comment != bool(mark)
+        lines.append((number, shown))
+    return lines
+
+
+def parse_heading(line: str) -> tuple[int, str] | None:
+    """Return a heading's level and its text without closing # signs."""
+    match = HEADING.match(line)
+    if not match:
+        return None
+    title = match.group(2).rstrip()
+    unclosed = title.rstrip("#")
+    return len(match.group(1)), unclosed.rstrip() if not unclosed or unclosed[-1].isspace() else title
+
+
 def heading_slug(title: str) -> str:
     """Approximate GitHub's anchor for a heading."""
+    title = EMPHASIS.sub(r"\1", title)
     title = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", title)
     return re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-")
 
@@ -78,14 +132,18 @@ def heading_slug(title: str) -> str:
 def anchors(rows: list[tuple[int, str, str | None]]) -> set[str]:
     """Return the anchors a Markdown file offers: headings, numbered when repeated, and HTML ids."""
     found: set[str] = set()
+    above = ""
     for _, line, language in rows:
         if language is not None:
+            above = ""
             continue
         found.update(name.lower() for name in HTML_ANCHOR.findall(line))
-        match = HEADING.match(line)
-        if not match:
+        heading = parse_heading(line)
+        title = heading[1] if heading else above if UNDERLINE.match(line) else ""
+        above = "" if heading else line.strip()
+        if not title:
             continue
-        slug = base = heading_slug(match.group(2))
+        slug = base = heading_slug(title)
         repeat = 0
         while slug in found:
             repeat += 1
@@ -104,10 +162,12 @@ def check_private_paths(rows: list[tuple[int, str, str | None]]) -> list[Finding
     """Flag paths and storage names that belong to one person's machine, in prose and in code."""
     findings = []
     for number, line, _ in rows:
+        text = WEB_ADDRESS.sub("", line)
         for pattern, label in PRIVATE_PATHS:
-            hit = pattern.search(line)
-            if hit:
-                findings.append(Finding(number, "private-path", f"{label}: {hit.group(0)}"))
+            hits = list(dict.fromkeys(hit.group(0) for hit in pattern.finditer(text)))
+            # One storage path can name several of these places, so report only the first.
+            for hit in hits[:1] if label == "private storage location" else hits:
+                findings.append(Finding(number, "private-path", f"{label}: {hit}"))
     return findings
 
 
@@ -132,9 +192,9 @@ def check_headings(rows: list[tuple[int, str, str | None]]) -> list[Finding]:
     findings = []
     headings = []
     for number, line, language in rows:
-        match = HEADING.match(line) if language is None else None
-        if match:
-            headings.append((number, len(match.group(1)), match.group(2)))
+        heading = parse_heading(line) if language is None else None
+        if heading:
+            headings.append((number, *heading))
     for number, level, title in headings:
         if level > 1 and is_title_case(title):
             findings.append(Finding(number, "heading-case", f'use sentence case: "{title}"'))
@@ -147,27 +207,37 @@ def check_headings(rows: list[tuple[int, str, str | None]]) -> list[Finding]:
     return findings
 
 
-def check_links(rows: list[tuple[int, str, str | None]], readme: Path) -> list[Finding]:
-    """Flag relative links, and anchors in this or a linked Markdown file, that do not resolve."""
+def link_targets(line: str) -> list[str]:
+    """Return every address a prose line links to, including link definitions and HTML."""
+    pairs = MD_LINK.findall(line) + LINK_DEFINITION.findall(line)
+    return [angled or plain for angled, plain in pairs] + HTML_SRC.findall(line)
+
+
+def check_links(rows: list[tuple[int, str, str | None]], doc: Path, root: Path, files: set[str]) -> list[Finding]:
+    """Flag links and anchors that would not work in a fresh copy of the repository.
+
+    `files` comes from repo_files, so an ignored file or a name in the wrong case counts as missing.
+    """
     findings = []
     slugs = anchors(rows)
-    for number, line, language in rows:
-        if language is not None:
-            continue
-        for target in MD_LINK.findall(INLINE_CODE.sub("", line)) + HTML_SRC.findall(line):
-            if re.match(r"^[a-z][a-z0-9+.-]*:", target, re.IGNORECASE) or target.startswith("//"):
+    folders = {parent.as_posix() for name in files for parent in PurePosixPath(name).parents}
+    for number, line in visible_prose(rows):
+        for target in link_targets(line):
+            if re.match(r"^[a-z][a-z0-9+.-]*:|//", target, re.IGNORECASE) or GITHUB_PAGE.match(target):
                 continue
             path_part, _, anchor = target.partition("#")
-            path_part = unquote(path_part.split("?", 1)[0])
+            path_part, anchor = unquote(path_part.split("?", 1)[0]), unquote(anchor).lower()
             if not path_part:
-                if anchor and anchor.lower() not in slugs:
+                if anchor and anchor not in slugs:
                     findings.append(Finding(number, "broken-anchor", f"no heading for #{anchor}"))
                 continue
-            linked = readme.parent / path_part
-            if not linked.exists():
-                findings.append(Finding(number, "broken-link", f"missing file: {path_part}"))
-            elif anchor and linked.is_file() and linked.suffix.lower() == ".md":
-                if anchor.lower() not in anchors(split_lines(linked.read_text(encoding="utf-8", errors="replace"))):
+            start = root if path_part.startswith("/") else doc.parent
+            linked = os.path.relpath(os.path.normpath(start / path_part.lstrip("/")), root)
+            is_folder = linked in folders
+            if not is_folder and (linked not in files or path_part.endswith("/")):
+                findings.append(Finding(number, "broken-link", f"not in the repository: {path_part}"))
+            elif anchor and not LINE_NUMBER.fullmatch(anchor) and linked in files and linked.lower().endswith((".md", ".markdown")):
+                if anchor not in anchors(split_lines(read_doc(root / linked))):
                     findings.append(Finding(number, "broken-anchor", f"no heading for #{anchor} in {path_part}"))
     return findings
 
@@ -189,7 +259,9 @@ def check_commands(rows: list[tuple[int, str, str | None]]) -> list[Finding]:
 
 def check_readme(readme: Path, max_lines: int = MAX_LINES) -> list[Finding]:
     """Run every check on one README file and return findings in line order."""
-    text = readme.read_text(encoding="utf-8")
+    readme = readme.resolve()
+    root = next((folder for folder in readme.parents if (folder / ".git").exists()), readme.parent)
+    text = read_doc(readme)
     rows = split_lines(text)
     findings = []
     total = len(text.splitlines())
@@ -197,7 +269,7 @@ def check_readme(readme: Path, max_lines: int = MAX_LINES) -> list[Finding]:
         message = f"{total} lines; budget is {max_lines}. Move reference material to docs/"
         findings.append(Finding(total, "length", message))
     findings += check_headings(rows) + check_private_paths(rows) + check_wording(rows)
-    findings += check_links(rows, readme) + check_commands(rows)
+    findings += check_links(rows, readme, root, repo_files(root)) + check_commands(rows)
     return sorted(findings, key=lambda f: (f.line, f.kind))
 
 
