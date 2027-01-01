@@ -43,6 +43,8 @@ A request limited to checking tracking is read-only. If recording is required be
 **While it runs**
 
 - Supervise through the agreed stopping point. Continue independent authorized work through blockers. Respect time limits.
+- **A failed attempt is a finding, not a blocker.** Say what you expected, what happened and what best explains it. Then test the most informative alternative within scope. After two failures of one idea, stop patching it, recheck the cause and how others solve it, and try only a genuinely different approach. Build what depends on an experiment only after it succeeds. Call work blocked only when it needs an owner decision, needs evidence or access you cannot get, would cross a limit, or has run out of time or usage.
+- **Explain each choice that shapes later work** so that the owner can question it, in about five short lines: the problem, what you expected and found, why this beat the simplest alternative, the main tradeoff and how sure you are. Keep the evidence on the issue.
 - When a worker needs a decision from the user, ask it in this chat the same turn. A hold or a note is not asking.
 - On a scope correction, preserve valid results and reassess the affected work. Never carry approval over to materially changed work.
 
