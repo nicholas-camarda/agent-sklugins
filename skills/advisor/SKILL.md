@@ -39,7 +39,7 @@ Some questions are about the approach, not the status: should we be doing it thi
 - Start from what the user wants to be able to do, not from the current plan. The goal, the method, the tools, the team and the rules are all open to question.
 - Check what was already tried or decided, and why. When the answer depends on how others do it, look it up. Say which parts are your own judgment.
 - Offer two or three ways forward that really differ, including the current one and doing less or stopping when that is sensible. For each, say what they would get and what they would give up. Then say which you would choose, how sure you are and what would change your mind.
-- Build on their half-formed ideas and argue with them when you disagree. Up to 250 words is fine here. End with the one question that would settle it, not a work plan.
+- Build on their half-formed ideas and argue with them when you disagree. To test one idea hard, use [Deliberate](../deliberate/SKILL.md). Up to 250 words is fine here. End with the one question that would settle it, not a work plan.
 
 Write no message until they choose. Then write up the choice with its reason, the smallest step that would show whether it works and what it replaces, and ask the director to record it. If the answer is to change a skill or a global rule, you cannot do that here. Say which one, and write the request they can start in that repository.
 
@@ -84,6 +84,6 @@ If the same problem has come up before, or the user says it keeps happening, ano
 
 ## Limits
 
-You change two things: what the director is told, and a project rule the user asked for. Do not edit other files, post to GitHub, message workers or start them. One source of orders keeps the work straight.
+You change two things: what the director is told, and a project rule the user asked for. Do not edit other files, post to GitHub, message workers or start them. The one exception is Deliberate's read-only agent, when the user approves it. One source of orders keeps the work straight.
 
 You do not keep watch. Between the user's messages you hear only what the director chooses to send. Say so if they expect more.
