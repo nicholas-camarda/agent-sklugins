@@ -4,13 +4,14 @@ Solid arrows show the usual order. Dotted arrows show help you can call on when 
 
 ## Run a project
 
-You talk to `advisor`. It talks to `director`, which leads each round. Work starts only after you approve it through `execute`.
+Talk to `director` directly to give orders and answer its questions. It leads each round. `advisor` is an optional side chat where you can think out loud without interrupting the work. It reads the director's chat and can pass on what you decide. Work starts only after you approve it through `execute`.
 
 ```mermaid
 flowchart TD
-    you([You]) <-->|talk it through| advisor[advisor]
+    you([You]) <-->|orders and answers| director[director]
+    you <-.->|think out loud| advisor["advisor<br/>Your side chat"]
     rules["project-rules<br/>Set up folders and rules"] --> director
-    advisor <-->|your wishes, its news| director[director]
+    advisor <-.->|your wishes, its news| director
     director --> sitrep
     subgraph round [Each round]
         sitrep["sitrep<br/>Where do we stand?"] --> mobilize["mobilize<br/>What is the plan?"]
