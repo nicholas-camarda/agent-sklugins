@@ -56,7 +56,7 @@ Write no message until they choose. Then write up the choice with its reason, th
 **Build in the break points.** Work ends when the list is done, with a report. Make it run until they say stop only when they ask for that, and then say what follows the list. Put these pauses in every message for more than one result or for work they will not be watching, and leave out any they decline:
 
 - A roadmap phase is finished and more would follow. Tell the user what to try, and wait for their go. Phases that run side by side count as one.
-- A goal has no genuinely different approach left to try, or has had a day of work with no usable progress. Stop that goal, say why and carry on with the rest.
+- A goal has had two different approaches in a row that brought neither progress nor a new explanation, or a day of work with no usable progress. Stop that goal, say why and carry on with the rest.
 - Everything left is waiting for the user.
 - The user has not replied for 6 hours, or for the time they give. Finish what is underway and start nothing new. Until then, silence means keep going.
 
