@@ -13,15 +13,17 @@ flowchart TD
     advisor <-->|your wishes, its news| director[director]
     director --> sitrep
     subgraph round [Each round]
-        sitrep["sitrep<br/>Where do we stand?"] --> horizon["horizon<br/>What are we missing?"]
-        horizon --> mobilize["mobilize<br/>What is the plan?"]
+        sitrep["sitrep<br/>Where do we stand?"] --> mobilize["mobilize<br/>What is the plan?"]
         mobilize -->|you approve| execute["execute<br/>Do the work"]
         execute --> testing["testing<br/>Would we catch a fault?"]
         testing --> reconcile["reconcile<br/>Is it really done?"]
-        reconcile --> release["release<br/>Is it safe to deliver?"]
-        release --> cleanup["cleanup<br/>Clear finished workspaces"]
+        reconcile --> cleanup["cleanup<br/>Clear finished workspaces"]
+        reconcile -->|when delivering| release["release<br/>Is it safe to deliver?"]
+        release --> cleanup
     end
     cleanup -->|next round| sitrep
+    director -.->|direction unsettled| horizon["horizon<br/>What are we missing?"]
+    horizon -.-> mobilize
     advisor -.-> deliberate["deliberate<br/>Does this idea hold?"]
     horizon -.-> deliberate
     director -.->|new chat takes over| handoff[handoff]
@@ -47,13 +49,13 @@ flowchart LR
 ## From papers to a submitted manuscript
 
 ```mermaid
-flowchart LR
+flowchart TD
     journal["journal-club<br/>Understand the papers"] --> analysis([Your analysis])
     analysis --> workbook["diagnostics-workbook<br/>Record the checks"]
     workbook --> partner["research-partner<br/>Would a reviewer accept it?"]
     partner -->|fix and recheck| analysis
-    partner --> readme["readme<br/>Do the docs match?"]
-    readme --> release["release<br/>Is the package ready?"]
+    partner -.->|docs in doubt| readme["readme<br/>Do the docs match?"]
+    partner --> release["release<br/>Is the package ready?"]
     release --> submitted([Submitted])
     submitted --> revision["manuscript-revision<br/>Answer the reviewers"]
     revision --> release

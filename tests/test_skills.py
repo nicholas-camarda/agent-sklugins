@@ -535,7 +535,7 @@ class SkillConventionTests(unittest.TestCase):
         skills = {path.parent.name for path in SKILLS_ROOT.glob("*/SKILL.md")}
         labelled = set(re.findall(r'\["?([a-z-]+)(?:<br/>|"?\])', maps))
         self.assertEqual(labelled - skills, set(), "the map names a skill that does not exist")
-        self.assertEqual({name for name in skills if not re.search(rf"(?<![\w-]){name}(?![\w-])", maps)}, set(), "the map leaves out a skill")
+        self.assertEqual(skills - labelled, set(), "the map leaves out a skill")
 
     def test_skills_stay_short_enough_to_load(self) -> None:
         """Every word is read each time the skill is used. Move rarely needed text to references before raising a limit."""
