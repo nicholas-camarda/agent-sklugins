@@ -12,6 +12,9 @@ A work issue sits in one milestone or carries the `unscheduled` label. A line su
 a phase. In a project with phases, merges from the last two weeks are listed when the issue they name never mentions
 them. Only the 50 most recently updated merged pull requests are looked at.
 
+An issue closed without being done in those two weeks, with steps still open, needs a comment that begins `Combined with
+#N`, `Replaced by #N` or `Dropped:`. Each open issue it names must name it back, so that the steps can be found there.
+
 Exit status: 0 everything read and no problems, 1 problems or unread parts listed, 2 the tracker was not read.
 """
 import argparse
@@ -23,7 +26,9 @@ import sys
 
 WORD_LIMIT = 250
 UNSCHEDULED = "unscheduled"
-MERGE_DAYS = 14
+RECENT_DAYS = 14
+NEARLY_FULL = 60000  # GitHub refuses a longer body than 65,536 characters. The same limit is in execute/scripts/moved.py
+CLOSING = re.compile(r"(?i)[\W_]*(combined with|duplicate of|replaced by|dropped)\b")
 FINISHED_COLUMNS = {"done", "closed", "complete", "completed"}
 TASK = re.compile(r"(?m)^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]")
 FENCE = re.compile(r"(?ms)^[ \t]*(```|~~~)[^`\n]*\n.*?^[ \t]*\1[^\n]*$")
@@ -33,7 +38,7 @@ QUERY = """query($owner:String!,$name:String!,$after:String){repository(owner:$o
 milestones(first:100){totalCount nodes{number title state description closedAt}}
 %s
 issues(first:100,after:$after,states:[OPEN,CLOSED]){pageInfo{hasNextPage endCursor}
-nodes{number title state stateReason isPinned body milestone{number} labels(first:50){totalCount nodes{name}}
+nodes{number title state stateReason closedAt isPinned body milestone{number} labels(first:50){totalCount nodes{name}}
 blockedBy(first:50){totalCount nodes{number state repository{nameWithOwner}}} %s}}}}"""
 BOARDS = "projectsV2(first:20){totalCount nodes{number title closed}}"
 MERGES = """query($owner:String!,$name:String!){repository(owner:$owner,name:$name){
@@ -43,6 +48,10 @@ timelineItems(itemTypes:[CROSS_REFERENCED_EVENT],first:100){totalCount:filteredC
 source{...on Issue{number repository{nameWithOwner}}}}}}}}}}"""
 COLUMNS = """projectItems(first:20,includeArchived:false){totalCount nodes{project{number}
 fieldValueByName(name:"Status"){...on ProjectV2ItemFieldSingleSelectValue{name}}}}"""
+
+
+CLOSINGS = "query($owner:String!,$name:String!){repository(owner:$owner,name:$name){%s}}"
+CLOSING_NOTES = "i%d:issue(number:%d){number comments(last:20){nodes{body}}}"
 
 
 class Unreadable(Exception):
@@ -78,6 +87,12 @@ def outside_decisions(text):
         if not level:
             keep.append(line)
     return "\n".join(keep)
+
+
+def mentioned(text, repo=None):
+    """Issue numbers written as #N and, for a named repository, as links to its issues."""
+    links = rf"|github\.com/{re.escape(repo)}/issues/(\d+)" if repo else "|(?!)()"
+    return {int(a or b) for a, b in re.findall(rf"(?i)(?<![\w/])#(\d+)\b{links}", plain(text))}
 
 
 def measure(body):
@@ -267,9 +282,47 @@ def board_problems(issues, boards):
     return [f"{label}: {numbers(found)}" for label, found in groups.items() if found]
 
 
+def recent(when):
+    return datetime.fromisoformat(when.replace("Z", "+00:00")) >= datetime.now(timezone.utc) - timedelta(days=RECENT_DAYS)
+
+
+def left_open(issues):
+    """Issues closed lately without being done while some of their steps were still open."""
+    unfinished = [i for i in issues if i["state"] == "CLOSED" and i["stateReason"] in ("NOT_PLANNED", "DUPLICATE")]
+    return [i for i in unfinished if recent(i["closedAt"]) and steps([i])[0] < steps([i])[1]]
+
+
+def transfer_problems(issues, closings, repo):
+    """Open steps of a closed issue that the issue said to hold them does not mention."""
+    known, lost = {i["number"]: i for i in issues}, []
+    for issue in left_open(issues):
+        number = issue["number"]
+        note = next((c for c in reversed(closings[number]) if CLOSING.match(c)), "")
+        homes = sorted((mentioned(note, repo) - {number}) & set(known))
+        silent = [f"#{n}" for n in homes
+                  if known[n]["state"] == "OPEN" and number not in mentioned(known[n]["body"], repo)]
+        if silent:
+            lost.append(f"#{number} (not mentioned in {', '.join(silent)})")
+        elif not homes and not re.match(r"(?i)[\W_]*dropped", note):
+            lost.append(f"#{number} (no comment says where they went)")
+    return [f"Closed with open steps that were not carried over: {', '.join(lost)}"] if lost else []
+
+
+def placement_problems(issues, roadmap, phases, repo):
+    """Work the roadmap names that no phase counts, and issues with no room for more."""
+    named = mentioned(outside_decisions(plain(roadmap["body"])), repo) if roadmap and phases else set()
+    live = [i for i in issues if i["state"] == "OPEN"]
+    groups = {
+        f"On the roadmap but marked {UNSCHEDULED}, so no phase counts it":
+            [i for i in live if i["number"] in named and i["phase"] is None and UNSCHEDULED in i["labels"]],
+        "Nearly full, so new steps need another issue": [i for i in live if len(i["body"] or "") > NEARLY_FULL],
+    }
+    return [f"{label}: {numbers(found)}" for label, found in groups.items() if found]
+
+
 def merge_problems(merges, issues, roadmap):
     """Recent merges missing from the work issues they name, or from every work issue if they name none."""
-    since = datetime.now(timezone.utc) - timedelta(days=MERGE_DAYS)
+    since = datetime.now(timezone.utc) - timedelta(days=RECENT_DAYS)
     work, lost = {i["number"] for i in issues} - {roadmap and roadmap["number"]}, []
     for merge in merges:
         named = merge["named"] & work
@@ -322,6 +375,8 @@ def assess(data):
         problems += phase_problems(phase)
     problems += order_problems(phases, issues, by_number) + board_problems(issues, data["boards"])
     problems += merge_problems(data["merges"], issues, roadmap)
+    problems += placement_problems(issues, roadmap, phases, data["repo"])
+    problems += transfer_problems(issues, data["closings"], data["repo"])
     parked = [i for i in issues if i["state"] == "OPEN" and i["phase"] is None and UNSCHEDULED in i["labels"]]
     return dict(repo=data["repo"], phases=phases, roadmap=roadmap, problems=problems, notes=data["notes"],
                 unscheduled=parked, loose=loose)
@@ -360,7 +415,7 @@ def shape(node, repo):
         for b in whole(node["blockedBy"], f"blockers of #{node['number']}")
     ]
     return dict(
-        {k: node[k] for k in ("number", "title", "state", "stateReason", "isPinned", "body")},
+        {k: node[k] for k in ("number", "title", "state", "stateReason", "closedAt", "isPinned", "body")},
         phase=node["milestone"] and node["milestone"]["number"], blockers=blockers,
         labels=[n["name"].lower() for n in whole(node["labels"], f"labels of #{node['number']}")],
         boards=[n["project"]["number"] for n in items],
@@ -376,9 +431,21 @@ def fetch_merges(repo):
         found.append(dict(
             number=node["number"], closes=node["closingIssuesReferences"]["totalCount"],
             merged=datetime.fromisoformat(node["mergedAt"].replace("Z", "+00:00")),
-            named={int(n) for n in re.findall(r"(?<![\w/])#(\d+)\b", f"{node['title']} {plain(node['body'])}")},
+            named=mentioned(f"{node['title']} {plain(node['body'])}"),
             recorded={s["number"] for s in sources if s and s["repository"]["nameWithOwner"].lower() == repo.lower()},
         ))
+    return found
+
+
+def fetch_closings(repo, issues):
+    """{number: latest comments} of the issues whose open steps need a stated home."""
+    wanted = [i["number"] for i in left_open(issues)]
+    owner, _, name = repo.partition("/")
+    found = {}
+    for start in range(0, len(wanted), 25):
+        query = CLOSINGS % " ".join(CLOSING_NOTES % (n, n) for n in wanted[start:start + 25])
+        for node in ask(query, owner=owner, name=name).values():
+            found[node["number"]] = [comment["body"] for comment in node["comments"]["nodes"]]
     return found
 
 
@@ -401,7 +468,8 @@ def fetch(repo):
     boards = [b for b in whole(page["projectsV2"], "boards") if not b["closed"]] if "projectsV2" in page else []
     milestones = whole(page["milestones"], "milestones")
     merges = fetch_merges(repo) if any(m["state"] == "OPEN" for m in milestones) else []
-    return dict(repo=repo, milestones=milestones, issues=issues, boards=boards, notes=notes, merges=merges)
+    return dict(repo=repo, milestones=milestones, issues=issues, boards=boards, notes=notes, merges=merges,
+                closings=fetch_closings(repo, issues))
 
 
 # --- Output -------------------------------------------------------------------------------------
