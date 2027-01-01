@@ -16,17 +16,13 @@ Separate three stages. *Merged* work is on the main branch. An *internal build* 
 
 - **Internal build.** Build only from a commit on the main branch, at the project's agreed pace. Leave unfinished work out and never wait for it. Require the project's checks for internal builds, not its full release audit.
 - **One version.** What people run and what main holds must not drift apart, or every fix has to fit two versions. Merge first, then build. A hold that keeps work off main also keeps it out of builds. If the owner approves one build from another branch to try something, merge or drop that work within a day and before the next build, and start nothing else from that branch. If the hold is what prevents the merge, ask the owner that day to lift it or drop the work.
-- **Branch check.** Run this before each build, at the start of each round and daily during ongoing work, after `git fetch`, with the project's own main branch:
-
-  `git for-each-ref --no-merged=origin/main --format='%(ahead-behind:origin/main) %(committerdate:short) %(refname:short)' refs/heads refs/remotes/origin | sort -rn | head -15`
-
-  Each line gives the changes main lacks, the changes the branch lacks, the last date and the name. Explain any branch that is far ahead, has fed a build or has other branches growing from it. Squashed or abandoned branches can appear too. If a build came from work that main lacks, tell the owner the same day in plain words and bring the two together before any other work except an urgent safety repair.
+- **Branch check.** Run the [branch check](branch-check.md) before each build, at the start of each round and daily during ongoing work, after `git fetch`.
 - **Hold test.** Hold an internal build only for a failed required check, something worse than the version its users have now, or a risk of data loss, privacy exposure or a harmful calculation. If the installed version already has that risk, waiting may not protect anyone. Ask the owner the same day. List every other known problem with the build.
 - **Loops and conflicts.** Look for a check that needs the build it blocks, two holds that wait on each other and two rules that cannot both be met. Tell the owner the same day, with the smallest decision that breaks the deadlock.
 - **Slow checks.** Give the expected time of each required check. When one repeats unchanged work or holds up the queue, find the cause with [Testing](../../testing/SKILL.md) and never drop the check to save time.
 - **Waiting work.** Report how long each draft has been open. Past the project's limit, merge it, split it or name the one thing it needs and from whom.
 
-Start each delivery report with what the owner can open now and what to try, then the next build, then any decision needed. Ask for decisions directly. A question left in an issue comment has not been asked.
+Start each delivery report with any question waiting on the owner, then what they can open now and what to try, then the next build. Ask for decisions directly. A question left in an issue comment has not been asked.
 
 ## Candidate and distribution
 
