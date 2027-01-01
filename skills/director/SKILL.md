@@ -15,12 +15,13 @@ Require explicit applicable `$execute` or `/execute` and approved scope for acti
 
 First relay any unanswered owner question from a worker, reviewer or lead, as [operations](references/operations.md) describes. It is not asked until the user sees it here.
 
-Keep four numbered sections compact. Separate proposed from verified.
+Keep five numbered sections compact. Separate proposed from verified.
 
 1. **Organization.** From the repository run `python3 <director>/scripts/team.py` using the installed path. Show its chart in a fenced block as printed, never redrawn from memory. Then say in plain words what needs attention and who will fix it. Fix placement and labels when authorized. The saved roles are the leads. Never add, drop, rename or merge one without the owner's approval. A job, model or reviewer is not a lead. With no saved team, or if the script cannot read it, say so and follow [team design](references/team.md). Then give planned and active counts by role and total. Count each active agent once.
 2. **Ongoing assignments.** Number table rows consistently. Show role, owner or vacancy, next outcome, model, thinking level and status. For software include the director and a separate delivery owner. For a study list the people already doing the work and add a role only for a gap you can name. Preserve one conversation and workspace per ongoing lead plus the director's own where supported.
 3. **Shared specialists.** Continue numbering in a separate table with beneficiary, task, finish condition, model, effort and status, or state none. Explain benefit and extra usage briefly.
 4. **Provider split.** With no workers planned or active, say so in one line. Otherwise show requested, feasible and actual counts, capacity, limits and waits. Lead caps cover leads only. Worker caps exclude the director. Apply host caps separately.
+5. **Tracking.** Follow [issue placement](../execute/references/issue-placement.md). Show where each new decision, finding, idea and assignment belongs on the roadmap, and why there. Reuse, extend or combine before creating. Judge the whole plan, not only the new item: what it conflicts with, makes unnecessary or delays. Name the phase that each round serves. End with what exists only in this conversation and the line that would record it. When nothing is new, say in one line that the record is current.
 
 ## Load only for the current task
 

@@ -5,6 +5,7 @@ Use this procedure for an authorized setup, recording request or execution round
 Every round uses this page. Read these only when they apply:
 
 - **[Set up or repair tracking](tracking-setup.md)** for a setup or recording request, or when the roadmap, a phase, a board or a permission is missing, unclear or in conflict. Read it before creating a roadmap, phase or board or writing a phase description.
+- **[Place work on the roadmap](issue-placement.md)** before creating, combining, moving or closing an issue as replaced, and whenever a decision, finding or change of direction is not yet recorded.
 - **[Close a phase](phase-close.md)** when a phase's finish conditions look met, when it has no open issues left, or before closing any milestone.
 
 ## Keep each fact in one place
@@ -33,7 +34,7 @@ In a pull request write `Closes #N` only if it finishes the issue. Otherwise wri
 
 Close a milestone only after its finish conditions are verified. An empty list of open issues is not enough.
 
-Check the result with `python3 <sitrep>/scripts/phases.py --repo OWNER/REPO`. It is read-only and lists missing phases, missing conditions, likely misplaced work, recent merges missing from their work issue and records that disagree. It cannot judge whether a stated reason or a ticked step is true.
+Check the result with `python3 <sitrep>/scripts/phases.py --repo OWNER/REPO`. It is read-only and lists missing phases, missing conditions, likely misplaced work, recent merges missing from their work issue, work on the roadmap that has no phase, issues with no room left, closed issues whose open steps were not carried over and records that disagree. It cannot judge whether a stated reason or a ticked step is true.
 
 ## Verify and resume safely
 

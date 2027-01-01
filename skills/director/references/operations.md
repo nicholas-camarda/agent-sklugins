@@ -1,6 +1,6 @@
 # Run approved work
 
-Keep priorities, conflicts, staffing and escalation with the director. Leads own repairs. Use the existing roadmap and issues. Record owner, dependencies, acceptance test, workspace, revision or run, next action and blocker. Keep private evidence local. Recheck before writing, use the approved sender and verify updates.
+Keep priorities, conflicts, staffing and escalation with the director. Leads own repairs. Use the existing roadmap and issues. Before dispatch, and in the turn a report, owner answer or advisor message brings something new, give it a home as [issue placement](../../execute/references/issue-placement.md) describes. Workers may add steps to their own issue. Unless the project says otherwise, they report anything else to you instead of opening an issue, so that two never file the same thing. Record owner, dependencies, acceptance test, workspace, revision or run, next action and blocker. Keep private evidence local. Recheck before writing, use the approved sender and verify updates.
 
 - Before dispatch verify provider, workspace, capacity, time limits and staffing rules. Preserve data restrictions. Give writers separate worktrees and files. Serialize conflicts, shared builds and integration.
 - With explicit delegation authority, reserve capacity centrally and rule out duplication before assigning a helper. Launch for the parent if needed. Allow one level only. Helpers inherit exclusions, deadlines and stops, with no release or delegation privileges. Parent verifies results.

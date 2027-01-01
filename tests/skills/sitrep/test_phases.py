@@ -23,6 +23,11 @@ pages = json.load(open(os.environ["GH_PAGES"]))
 query = next(a for a in sys.argv if a.startswith("query="))
 if "pullRequests" in query:
     print(json.dumps({{"data": {{"repository": {{"pullRequests": {{"nodes": pages["merges"]}}}}}}}})); sys.exit()
+if "comments(" in query:
+    notes = {{int(k): v for k, v in pages.get("closings", {{}}).items()}}
+    asked = [int(part.split(")")[0]) for part in query.split("issue(number:")[1:]]
+    print(json.dumps({{"data": {{"repository": {{f"i{{n}}": {{"number": n, "comments": {{"nodes": [
+        {{"body": b}} for b in notes.get(n, [])]}}}} for n in asked}}}}}})); sys.exit()
 if pages.get("scope_error") and "projectsV2" in query:
     sys.exit("gh: Your token has not been granted the required scopes: read:project")
 if pages.get("error"):
@@ -54,11 +59,12 @@ def milestone(number, title, after="none", state="OPEN", description=None):
 
 
 def issue(number, phase=None, state="OPEN", reason=None, title="Work", body="Needed for: 1, 2", pinned=False,
-          labels=(), blockers=(), column=None):
+          labels=(), blockers=(), column=None, days=1):
     reason = reason or ("COMPLETED" if state == "CLOSED" else None)
     items = [{"project": {"number": 1}, "fieldValueByName": {"name": column}}] if column else []
+    closed = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ") if state == "CLOSED" else None
     return dict(
-        number=number, title=title, state=state, stateReason=reason, isPinned=pinned, body=body,
+        number=number, title=title, state=state, stateReason=reason, closedAt=closed, isPinned=pinned, body=body,
         milestone=phase and {"number": phase}, labels=listed({"name": n} for n in labels),
         blockedBy=listed(dict(number=n, state=s, repository={"nameWithOwner": r}) for n, s, r in blockers),
         projectItems=listed(items),
@@ -164,7 +170,7 @@ class Tracker(unittest.TestCase):
     def test_steps_show_progress_inside_open_phases(self):
         body = "Needed for: 1, 2\n- [x] a\n1. [X] b\n- [ ] c\n## Decisions needed\n- [ ] colour\n## Log\n```\n- [ ] sample\n```"
         issues = [ROADMAP, issue(2, 1, body=body), issue(3, 1, "CLOSED", body="Needed for: 1\n- [x] d"),
-                  issue(4, 1, "CLOSED", "NOT_PLANNED", body="- [ ] dropped"), issue(5, 2, "CLOSED", body="- [x] e"),
+                  issue(4, 1, "CLOSED", "NOT_PLANNED", body="- [ ] dropped", days=90), issue(5, 2, "CLOSED", body="- [x] e"),
                   issue(6, 3)]
         phases_ = [milestone(1, "Beta"), milestone(2, "Old", state="CLOSED"), milestone(3, "Plain")]
         rows = {line.split()[2]: line for line in self.run_script(phases_, issues).stdout.splitlines() if "closed" in line}
@@ -188,6 +194,52 @@ class Tracker(unittest.TestCase):
         self.assertEqual(self.problems([], [issue(2)], merges=[merge(30, "Part of #2")]), [], "no phases, no demand")
         proc = self.run_script(plan, work, merges=[merge(31, "Part of #2", [(2, REPO)], cut=True)])
         self.assertEqual((proc.returncode, proc.stdout), (2, ""))
+
+    def test_open_steps_of_a_closed_issue_must_be_found_where_it_points(self):
+        def lost(note, steps="- [x] a\n- [ ] b", reason="NOT_PLANNED", days=1, home="Needed for: 1, 2\nFrom #9:\n- [ ] b"):
+            issues = [ROADMAP, issue(2, 1, body=home), issue(3, 1), issue(4, 1, "CLOSED"),
+                      issue(9, None, "CLOSED", reason, body=steps, days=days)]
+            return self.problems([milestone(1, "Beta")], issues, closings={9: note})
+        label = "Closed with open steps that were not carried over: #9 "
+        link = f"Needed for: 1, 2\n[Old work](https://github.com/{REPO}/issues/9)"
+        for clean in (lost(["Combined with #2."]), lost(["**Replaced by** #2.", "Thanks."]), lost(["Dropped: no longer useful."]),
+                      lost(["Combined with #2."], home=link), lost(["Combined with #4, now finished."]),
+                      lost([], days=20), lost([], steps="- [x] a"), lost([], reason="COMPLETED"),
+                      lost([], steps="## Decisions needed\n- [ ] colour")):
+            self.assertEqual(clean, [])
+        self.assertEqual(lost(["Combined with #2 and #3."]), [label + "(not mentioned in #3)"])
+        self.assertEqual(lost(["Combined with #2."], home="Needed for: 1, 2, see #99 and example/other#9"),
+                         [label + "(not mentioned in #2)"])
+        # The newest closing note decides, and an unknown number is not a home.
+        self.assertEqual(lost(["Combined with #2.", "Combined with #3."], reason="DUPLICATE"), [label + "(not mentioned in #3)"])
+        for silent in ([], ["Closing this."], ["Combined with the redesign."], ["Combined with #77."]):
+            self.assertEqual(lost(silent), [label + "(no comment says where they went)"], silent)
+
+    def test_every_closed_issue_is_asked_about_when_there_are_many(self):
+        closed = [issue(n, None, "CLOSED", "NOT_PLANNED", body="- [ ] a") for n in range(100, 160)]
+        notes = {n: ["Dropped: old."] for n in range(100, 160) if n != 159}
+        found = self.problems([milestone(1, "Beta")], [ROADMAP, issue(2, 1)] + closed, closings=notes)
+        self.assertEqual(found, ["Closed with open steps that were not carried over: #159 (no comment says where they went)"])
+
+    def test_work_on_the_roadmap_needs_a_phase(self):
+        def found(body, milestones=(milestone(1, "Beta"),)):
+            work = [issue(2, 1), issue(3, labels=["unscheduled"]), issue(4, None, "CLOSED", labels=["unscheduled"])]
+            return self.problems(milestones, [dict(ROADMAP, body=body)] + work)
+        label = "On the roadmap but marked unscheduled, so no phase counts it: #3"
+        self.assertEqual(found("Now #2, #3 and #4."), [label])
+        self.assertEqual(found(f"Now [the design](https://github.com/{REPO}/issues/3)."), [label])
+        self.assertEqual(found("Now #2.\n## Decisions needed\n- [ ] Start #3?"), [])
+        self.assertEqual(found("Now #30 and example/other#3."), [])
+        self.assertEqual(found("Now #3.", milestones=()), [], "without phases there is none to join")
+
+    def test_an_issue_with_no_room_is_named(self):
+        start = "Needed for: 1, 2\n"
+        def found(size):
+            return self.problems([milestone(1, "Beta")], [ROADMAP, issue(2, 1, body=start.ljust(size, "x"))])
+        self.assertEqual(found(60000), [])
+        self.assertEqual(found(60001), ["Nearly full, so new steps need another issue: #2"])
+        moved = (SCRIPT.parents[2] / "execute/scripts/moved.py").read_text()
+        self.assertIn(f"\nNEARLY_FULL = {phases.NEARLY_FULL}\n", moved, "both checks use one limit")
 
     def test_order_errors_are_reported_without_hanging(self):
         loop = self.problems([milestone(1, "A", "B"), milestone(2, "B", "A")], [ROADMAP, issue(2, 1), issue(3, 2)])
