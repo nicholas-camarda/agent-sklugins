@@ -4,39 +4,11 @@ These skills help Codex and Claude Code plan projects, verify results, review re
 
 ## Choose a workflow
 
-Use a single skill for a focused task. Use [director](skills/director/SKILL.md) when several owners, decisions or rounds need coordination. A project can use more than one workflow. For small questions a plain request is often enough.
+Use a single skill for a focused task. Use [director](skills/director/SKILL.md) when several owners, decisions or rounds need coordination. A project can use more than one workflow. For small questions a plain request is often enough. The [skill map](docs/skill-map.md) shows how they fit together.
 
 - **Study or manuscript.** Establish the approved question and data source, review the analysis and trace claims to the exact outputs. Use the study path of release for package readiness.
 - **Software.** Assign features by platform or component. A separate release operator checks integration, distribution and actual use.
 - **Both.** Verify each result independently and check that the application uses the approved analysis. See the [optional private project profile](skills/director/references/profile.md).
-
-### How a project runs
-
-Talk to `director` directly to give orders and answer its questions. It leads each round. `advisor` is an optional side chat where you can think out loud without interrupting the work. It reads the director's chat and can pass on what you decide. Work starts only after you approve it through `execute`. Solid arrows show the usual order and dotted arrows show optional help. [Two more maps](docs/skill-map.md) cover questioning something and preparing a paper.
-
-```mermaid
-flowchart TD
-    you([You]) <-->|orders and answers| director[director]
-    you <-.->|think out loud| advisor["advisor<br/>Your side chat"]
-    rules["project-rules<br/>Set up folders and rules"] --> director
-    advisor <-.->|your wishes, its news| director
-    director --> sitrep
-    subgraph round [Each round]
-        sitrep["sitrep<br/>Where do we stand?"] --> mobilize["mobilize<br/>What is the plan?"]
-        mobilize -->|you approve| execute["execute<br/>Do the work"]
-        execute --> testing["testing<br/>Would we catch a fault?"]
-        testing --> reconcile["reconcile<br/>Is it really done?"]
-        reconcile --> cleanup["cleanup<br/>Clear finished workspaces"]
-        reconcile -->|when delivering| release["release<br/>Is it safe to deliver?"]
-        release --> cleanup
-    end
-    cleanup -->|next round| sitrep
-    director -.->|direction unsettled| horizon["horizon<br/>What are we missing?"]
-    horizon -.-> mobilize
-    advisor -.-> deliberate["deliberate<br/>Does this idea hold?"]
-    horizon -.-> deliberate
-    director -.->|new chat takes over| handoff[handoff]
-```
 
 ### Direct a project
 
@@ -78,7 +50,8 @@ flowchart TD
 
 ## Requirements
 
-Python 3.10 or later for the helper scripts (standard library only). `coverage` is needed only for coverage reports.
+- Python 3.10 or later for the helper scripts (standard library only).
+- `coverage` only when generating coverage reports.
 
 ## Install
 
@@ -92,18 +65,33 @@ This validates every skill, then symlinks each `skills/<name>/` into `~/.agents/
 
 An existing real directory is replaced only if it is identical to the repository copy; otherwise the installer stops before changing anything. It refuses to run from any linked Git worktree, so links never point at a temporary folder. Use `--skill <name>` to link a subset and `--dry-run` to preview.
 
-## Use the commands
+## Run a project
 
-Use any command independently. In Claude Code, replace the leading `$` with `/`. See [more examples and what each command may change](docs/commands.md).
+Use any command independently. In Claude Code, replace the leading `$` with `/`.
 
 Director and release default to read-only assessments. Neither grants permission to dispatch workers, merge, publish or install. Invoke `execute` explicitly. Cleanup requires an explicit request or an applicable standing closeout instruction.
 
 | Example | Result |
 | --- | --- |
 | `$advisor Why is this taking so long?` | A plain answer from what the director and its workers are doing. To change something, it writes the message for you to paste. Say “send it” to have it sent. |
+| `$director regroup` | Identify missing owners, bottlenecks and work that can proceed independently. |
+| `$release Check the proposed package` | Show verified evidence, missing checks and the next owner. |
 | `$sitrep since the last release` | A briefing based on current evidence. |
+| `$horizon Which assumptions would most change our conclusion?` | Ranked questions and the smallest useful checks. |
+| `$mobilize Revise the plan. What have we tried?` | Each task shows the earlier outcome, its source and what changes this time. |
+| `$execute Set up GitHub tracking only.` | Verify or establish phases, issues and the pinned overview, plus a linked Project for parallel work, then stop. |
+| `$execute Clean up the roadmap.` | Show where every item would go, wait for approval, move it and check that nothing was lost. |
 | `$execute Start the approved first-round workers. No merge.` | Track the work, verify the results and stop after that round. |
 | `$deliberate` | The strongest case against the latest idea, a verdict and what would change it. |
+| `$reconcile` | Check each finished result against its evidence. Say what is done, what should reopen and why. |
+| `$testing Why does our full check take so long?` | The step or group that sets its length, a fix and proof that the same faults are still caught. |
+| `$cleanup` | Recheck and remove eligible workspaces and local branches in this project in one step. Add `dry run` to see which could go, and why the rest stay, without changing anything. |
+
+Sitrep, horizon and mobilize are read-only, even when the same message asks them to act. They reply with the `execute` line to send. Questions and small changes during an `execute` round do not end it. Say stop or hold to pause it. Reconciliation writes only with authorization and leaves removals to `cleanup`. Cleanup preserves active work, unmerged commits, unique files, stashes and remote branches. It may close an unused shell once it verifies an empty prompt, no jobs and no unsaved work. After a verified squash merge it can remove a finished idle checkout and move an eligible branch into a recoverable local archive. With separate permission for idle unmerged work, it can also archive committed drafts after verifying their recorded findings and how to resume. The [archive checks](skills/cleanup/references/eligibility.md) protect the original commits and any branch still in use. The [GitHub setup](skills/execute/references/github-tracking.md) runs before approved execution rounds on GitHub projects. It needs access to the intended repository and Project. Existing issues remain the work records. A missing permission is reported separately from a missing tracker.
+
+## Adding a skill
+
+Create `skills/<name>/SKILL.md` with `name:` equal to the folder name and a `description:` that starts with "Use when". Put helper code in `skills/<name>/scripts/` and long reference text in `skills/<name>/references/`. A helper script named `<name_with_underscores>.py` that accepts `validate` is run by the installer. Add at least one row for the skill to `tests/skill_triggers.tsv`.
 
 ## Development
 
@@ -113,7 +101,19 @@ for suite in tests/skills/*/; do python -m unittest discover -s "$suite" -v || b
 python scripts/generate_skill_coverage.py   # writes runtime/skill-coverage/<skill>/coverage.xml
 ```
 
-See [development](docs/development.md) for adding a skill, how the tests work and the read-only check of agent guidance files.
+Use the [planning exercise](tests/fixtures/mobilize.md) to check whether `mobilize` reuses earlier results and handles missing evidence.
+
+GitHub runs the test suites and a temporary installation on every pull request, on Python 3.10 and 3.14. Tests use synthetic examples in `tests/fixtures/`. The suite checks that `tests/skill_triggers.tsv` lists prompts for every skill. `scripts/check_triggers.py claude` or `codex` asks live sessions the same prompts and reports which skill each one loads. It uses your subscription, so run it after changing a description, not on every change. Answers vary a little between runs. By default Codex sees only skill names, so it often needs `$name`; add `--show-descriptions` to test the wording itself.
+
+## Guidance check
+
+`scripts/check_guidance.py` is a read-only report on the agent guidance files of every Git repository under a workspaces folder. It lists paths named in local project guidance or `manifest.yaml` that do not exist, guidance files tracked in Git, files over a word budget, sentences repeated from the global guidance file, untracked items at a project root, and which projects were edited in the last 30 days. It changes nothing.
+
+```bash
+python3 scripts/check_guidance.py --help
+python3 scripts/check_guidance.py --report-dir runtime/guidance-check
+python3 scripts/check_guidance.py --owner <account> --exclude <folder>   # skip other people's repos, or one folder by name
+```
 
 ## License
 

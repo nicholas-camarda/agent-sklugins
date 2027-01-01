@@ -1,8 +1,34 @@
-# More skill maps
-
-The main map, for running a project, is in the [README](../README.md#how-a-project-runs).
+# How the skills fit together
 
 Solid arrows show the usual order. Dotted arrows show help you can call on when you need it. Any skill also works by itself. The maps show when to use each skill. They give no permission to act.
+
+## Run a project
+
+Talk to `director` directly to give orders and answer its questions. It leads each round. `advisor` is an optional side chat where you can think out loud without interrupting the work. It reads the director's chat and can pass on what you decide. Work starts only after you approve it through `execute`.
+
+```mermaid
+flowchart TD
+    you([You]) <-->|orders and answers| director[director]
+    you <-.->|think out loud| advisor["advisor<br/>Your side chat"]
+    rules["project-rules<br/>Set up folders and rules"] --> director
+    advisor <-.->|your wishes, its news| director
+    director --> sitrep
+    subgraph round [Each round]
+        sitrep["sitrep<br/>Where do we stand?"] --> mobilize["mobilize<br/>What is the plan?"]
+        mobilize -->|you approve| execute["execute<br/>Do the work"]
+        execute --> testing["testing<br/>Would we catch a fault?"]
+        testing --> reconcile["reconcile<br/>Is it really done?"]
+        reconcile --> cleanup["cleanup<br/>Clear finished workspaces"]
+        reconcile -->|when delivering| release["release<br/>Is it safe to deliver?"]
+        release --> cleanup
+    end
+    cleanup -->|next round| sitrep
+    director -.->|direction unsettled| horizon["horizon<br/>What are we missing?"]
+    horizon -.-> mobilize
+    advisor -.-> deliberate["deliberate<br/>Does this idea hold?"]
+    horizon -.-> deliberate
+    director -.->|new chat takes over| handoff[handoff]
+```
 
 ## Question something
 
