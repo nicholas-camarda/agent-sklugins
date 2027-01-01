@@ -31,6 +31,8 @@ One ranked list, most consequential first, duplicates across lanes merged. Each 
 - **Why it matters**: the concrete consequence for a reader or reviewer.
 - **Check or fix**: the test, analysis or edit that settles it.
 
+When the fix belongs in a diagnostics workbook, name [Diagnostics workbook](../diagnostics-workbook/SKILL.md) as the next step. When it changes a submitted manuscript, name [Manuscript revision](../manuscript-revision/SKILL.md).
+
 End with what you did not check. Separate data reality, methodological limits, implementation choices, stale artifacts and genuine scientific limitations. Scientific choices go back to the user as questions with a recommended option; do not change the analysis during a review.
 
 ## Helper

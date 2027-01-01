@@ -518,6 +518,24 @@ class SkillConventionTests(unittest.TestCase):
             if path.parent.name != "diagnostics-workbook":
                 self.assertNotIn("Specification_Coding", text, f"{path} restates the workbook sheet list")
 
+    def test_every_relative_link_in_a_skill_leads_to_a_file(self) -> None:
+        checked = 0
+        for path in SKILLS_ROOT.glob("**/*.md"):
+            prose = re.sub(r"```.*?```", "", path.read_text(encoding="utf-8"), flags=re.S)
+            for target in re.findall(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", prose):
+                if re.match(r"[a-z]+:", target):
+                    continue
+                checked += 1
+                self.assertTrue((path.parent / target).exists(), f"{path.relative_to(ROOT)} links to {target}")
+        self.assertGreater(checked, 30)
+
+    def test_skills_stay_short_enough_to_load(self) -> None:
+        """Every word is read each time the skill is used. Move rarely needed text to references before raising a limit."""
+        longer = {"advisor": 2650}
+        for path in SKILLS_ROOT.glob("*/SKILL.md"):
+            words, limit = len(path.read_text(encoding="utf-8").split()), longer.get(path.parent.name, 1500)
+            self.assertLessEqual(words, limit, f"{path.parent.name} has {words} words")
+
     def test_trigger_table_covers_every_skill_and_names_real_ones(self) -> None:
         rows = (ROOT / "tests" / "skill_triggers.tsv").read_text(encoding="utf-8").splitlines()[1:]
         expected = {line.split("\t")[1] for line in rows if line.strip()}
