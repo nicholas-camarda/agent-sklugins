@@ -67,3 +67,7 @@ Adversarially test this before we merge it.	testing
 What tests do we need for this change?	testing
 $testing	testing
 What is a t-test?	none
+/deliberate	deliberate
+$deliberate Is it a mistake to drop the daily delivery?	deliberate
+Poke holes in this: we should exclude everyone with less than a year of follow-up.	deliberate
+Argue against your own recommendation before I rely on it.	deliberate

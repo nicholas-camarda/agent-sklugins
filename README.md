@@ -4,7 +4,7 @@ These skills help Codex and Claude Code plan projects, verify results, review re
 
 ## Choose a workflow
 
-Use a single skill for a focused task. Use [director](skills/director/SKILL.md) when several owners, decisions or rounds need coordination. A project can use more than one workflow. For small questions a plain request is often enough.
+Use a single skill for a focused task. Use [director](skills/director/SKILL.md) when several owners, decisions or rounds need coordination. A project can use more than one workflow. For small questions a plain request is often enough. The [skill map](docs/skill-map.md) shows how they fit together.
 
 - **Study or manuscript.** Establish the approved question and data source, review the analysis and trace claims to the exact outputs. Use the study path of release for package readiness.
 - **Software.** Assign features by platform or component. A separate release operator checks integration, distribution and actual use.
@@ -18,6 +18,7 @@ Use a single skill for a focused task. Use [director](skills/director/SKILL.md) 
 | [`director`](skills/director/SKILL.md) | Coordinate a saved team across rounds. Its chart is drawn from the saved team and Orca, with misplaced or unlabeled jobs listed (`scripts/team.py`). It finds the right issue and phase for each new decision or finding, combines overlapping work and shows what is not yet recorded. |
 | [`sitrep`](skills/sitrep/SKILL.md) | See what is waiting on you, progress through every phase, what is usable and who owns each blocker (`scripts/phases.py`, `scripts/waiting.py`). |
 | [`horizon`](skills/horizon/SKILL.md) | Rank unanswered questions and check which ones the project already covers. |
+| [`deliberate`](skills/deliberate/SKILL.md) | Attack one idea, plan or claim before you rely on it. Your ideas are attacked in the chat. The chat's own ideas go to one fresh agent that has not seen its argument. |
 | [`mobilize`](skills/mobilize/SKILL.md) | Check prior attempts and plan assignments with evidence, staffing and dependencies. |
 | [`execute`](skills/execute/SKILL.md) | Explicitly request tracking setup, a project record cleanup, recording or an approved round of work. |
 | [`reconcile`](skills/reconcile/SKILL.md) | Check whether finished work is really done, against the plan and the evidence. |
@@ -81,11 +82,10 @@ Director and release default to read-only assessments. Neither grants permission
 | `$execute Set up GitHub tracking only.` | Verify or establish phases, issues and the pinned overview, plus a linked Project for parallel work, then stop. |
 | `$execute Clean up the roadmap.` | Show where every item would go, wait for approval, move it and check that nothing was lost. |
 | `$execute Start the approved first-round workers. No merge.` | Track the work, verify the results and stop after that round. |
-| `$reconcile Which figures still match the dataset?` | A comparison of the actual versions and evidence. |
+| `$deliberate` | The strongest case against the latest idea, a verdict and what would change it. |
 | `$reconcile` | Check each finished result against its evidence. Say what is done, what should reopen and why. |
 | `$testing Why does our full check take so long?` | The step or group that sets its length, a fix and proof that the same faults are still caught. |
-| `$cleanup dry run` | List which workspaces and branches could go, and why the rest stay. Change nothing. |
-| `$cleanup` | Recheck and remove eligible workspaces and local branches in this project in one step. |
+| `$cleanup` | Recheck and remove eligible workspaces and local branches in this project in one step. Add `dry run` to see which could go, and why the rest stay, without changing anything. |
 
 Sitrep, horizon and mobilize are read-only, even when the same message asks them to act. They reply with the `execute` line to send. Questions and small changes during an `execute` round do not end it. Say stop or hold to pause it. Reconciliation writes only with authorization and leaves removals to `cleanup`. Cleanup preserves active work, unmerged commits, unique files, stashes and remote branches. It may close an unused shell once it verifies an empty prompt, no jobs and no unsaved work. After a verified squash merge it can remove a finished idle checkout and move an eligible branch into a recoverable local archive. With separate permission for idle unmerged work, it can also archive committed drafts after verifying their recorded findings and how to resume. The [archive checks](skills/cleanup/references/eligibility.md) protect the original commits and any branch still in use. The [GitHub setup](skills/execute/references/github-tracking.md) runs before approved execution rounds on GitHub projects. It needs access to the intended repository and Project. Existing issues remain the work records. A missing permission is reported separately from a missing tracker.
 
