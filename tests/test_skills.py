@@ -529,13 +529,13 @@ class SkillConventionTests(unittest.TestCase):
                 self.assertTrue((path.parent / target).exists(), f"{path.relative_to(ROOT)} links to {target}")
         self.assertGreater(checked, 30)
 
-    def test_skill_map_shows_every_skill_and_no_removed_one(self) -> None:
-        text = (ROOT / "docs" / "skill-map.md").read_text(encoding="utf-8")
+    def test_skill_maps_show_every_skill_and_no_removed_one(self) -> None:
+        text = "\n".join((ROOT / name).read_text(encoding="utf-8") for name in ("README.md", "docs/skill-map.md"))
         maps = "\n".join(re.findall(r"```mermaid\n(.*?)```", text, re.S))
         skills = {path.parent.name for path in SKILLS_ROOT.glob("*/SKILL.md")}
         labelled = set(re.findall(r'\["?([a-z-]+)(?:<br/>|"?\])', maps))
-        self.assertEqual(labelled - skills, set(), "the map names a skill that does not exist")
-        self.assertEqual(skills - labelled, set(), "the map leaves out a skill")
+        self.assertEqual(labelled - skills, set(), "a map names a skill that does not exist")
+        self.assertEqual(skills - labelled, set(), "the maps leave out a skill")
 
     def test_skills_stay_short_enough_to_load(self) -> None:
         """Every word is read each time the skill is used. Move rarely needed text to references before raising a limit."""
