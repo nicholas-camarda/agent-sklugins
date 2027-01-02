@@ -30,6 +30,10 @@ RECENT_DAYS = 14
 NEARLY_FULL = 60000  # GitHub refuses a longer body than 65,536 characters. The same limit is in execute/scripts/moved.py
 CLOSING = re.compile(r"(?i)[\W_]*(combined with|duplicate of|replaced by|dropped)\b")
 FINISHED_COLUMNS = {"done", "closed", "complete", "completed"}
+STEP = re.compile(r"(?m)^(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(\S.*)$")
+# “All other holds stay” names nothing, so nobody can tell what it stops or when it ends.
+UNNAMED_HOLDS = re.compile(
+    r"(?i)\b(?:all|every|other|existing)\s+(?:(?:other|existing|production)\s+)*holds?\b(?!\s+(?:on|for)\b)")
 TASK = re.compile(r"(?m)^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]")
 FENCE = re.compile(r"(?ms)^[ \t]*(```|~~~)[^`\n]*\n.*?^[ \t]*\1[^\n]*$")
 MARKS = r"[ \t>#*_-]*"  # Markdown that may surround a field name
@@ -75,18 +79,27 @@ def heading(line):
     return (7, match[1].strip(": ")) if match else None
 
 
-def outside_decisions(text):
-    """The text without its `Decisions needed` section, where checkboxes are allowed."""
-    keep, level = [], 0
+def split_section(text, name):
+    """(text without the sections whose heading starts with `name`, text of those sections)."""
+    keep, inside, level = [], [], 0
     for line in text.splitlines():
         found = heading(line)
         if found and level and found[0] <= level:
             level = 0
-        if found and found[1].lower().startswith("decisions needed"):
+        if found and found[1].lower().startswith(name):
             level = found[0]
-        if not level:
-            keep.append(line)
-    return "\n".join(keep)
+        (inside if level else keep).append(line)
+    return "\n".join(keep), "\n".join(inside)
+
+
+def outside_decisions(text):
+    """The text without its `Decisions needed` section, where checkboxes are allowed."""
+    return split_section(text, "decisions needed")[0]
+
+
+def approved_steps(text):
+    """The steps the owner approved, in order, without their numbers and ticks."""
+    return [" ".join(step.split()) for step in STEP.findall(split_section(plain(text), "approved steps")[1])]
 
 
 def mentioned(text, repo=None):
@@ -96,8 +109,9 @@ def mentioned(text, repo=None):
 
 
 def measure(body):
-    """Words, task checkboxes and history headings. Link targets are not words."""
-    text = plain(body)
+    """Words, task checkboxes and history headings. Link targets and approved steps do not count."""
+    rest, approved = split_section(plain(body), "approved steps")
+    text = rest + "\n" + STEP.sub("", approved)
     prose = re.sub(r"\]\([^)]*\)", "]", text)
     words = sum(any(c.isalnum() for c in word) for word in TASK.sub("", prose).split())
     titles = [found[1] for found in map(heading, text.splitlines()) if found]
@@ -105,8 +119,11 @@ def measure(body):
     return words, len(TASK.findall(outside_decisions(text))), history
 
 
-def roadmap_problems(body, previous=""):
-    """Problems in a roadmap. With `previous`, only those the edit adds or makes worse."""
+def roadmap_problems(body, previous="", steps_may_change=False):
+    """Problems in a roadmap. With `previous`, only those the edit adds or makes worse.
+
+    Approved steps may be ticked or added to. Losing, rewording or reordering one needs the owner.
+    """
     words, tasks, history = measure(body)
     old_words, old_tasks, old_history = measure(previous)
     found = []
@@ -114,6 +131,10 @@ def roadmap_problems(body, previous=""):
         found.append(f"it has {words} words; the limit is {WORD_LIMIT}")
     if tasks > old_tasks:
         found.append(f"it has {tasks} task checkboxes; tasks belong in work issues")
+    steps = iter(approved_steps(body))
+    lost = [step for step in approved_steps(previous) if step not in steps]
+    if lost and not steps_may_change:
+        found.append(f"it drops, rewords or reorders a step the owner approved ({lost[0][:60]})")
     if len(history) > len(old_history):
         found.append(f"it has a history section ({history[-1]}); history belongs in comments")
     return found
@@ -316,6 +337,8 @@ def placement_problems(issues, roadmap, phases, repo):
         f"On the roadmap but marked {UNSCHEDULED}, so no phase counts it":
             [i for i in live if i["number"] in named and i["phase"] is None and UNSCHEDULED in i["labels"]],
         "Nearly full, so new steps need another issue": [i for i in live if len(i["body"] or "") > NEARLY_FULL],
+        "Keeps holds without naming them, so name each limit or remove the line":
+            [i for i in live if UNNAMED_HOLDS.search(plain(i["body"]))],
     }
     return [f"{label}: {numbers(found)}" for label, found in groups.items() if found]
 

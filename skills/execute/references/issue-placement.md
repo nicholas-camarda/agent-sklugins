@@ -39,7 +39,7 @@ Step back before writing. An item can fit its issue and still be wrong for the p
 - **Shared cause.** Do several issues patch the same fault in different places? Plan one repair, as [Mobilize](../../mobilize/SKILL.md) describes.
 - **Cost.** What does it delay? Name it. Say so if the work is growing past its goal, even when the owner suggested it.
 
-**One sequence.** Milestones are the only long-term order. A round is a batch of work inside them, so name the phases it serves. Never plan future rounds as a second numbered list beside the phases. If a stage has no phase, propose one. Work that is underway belongs in a phase, never `unscheduled`.
+**One sequence.** Milestones are the only long-term order. A round is a batch of work inside them, so name the phases it serves. Never plan future rounds as a second numbered list beside the phases. The one exception is the list of steps the owner approved, which [GitHub tracking](github-tracking.md) protects. If a stage has no phase, propose one. Work that is underway belongs in a phase, never `unscheduled`.
 
 ## 5. Decide or ask
 

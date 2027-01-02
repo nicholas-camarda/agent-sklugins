@@ -26,7 +26,7 @@ After approval follow [GitHub tracking](github-tracking.md) for every write. Use
 3. **Copy the items** word for word as unchecked boxes. Re-read each issue just before writing and keep edits made by others. Do not merge, shorten or tick items. Report likely duplicates instead.
 4. **Check before shortening.** Run `python3 <execute>/scripts/moved.py --repo OWNER/REPO --roadmap NUMBER --before SAVED_FILE`, adding `--also FILE` for a saved comment that holds items. At this point “Still in the roadmap” is expected. Nothing may be missing.
 5. **Shorten the roadmap.** Re-read it first. If it changed since step 1, move the new items and repeat the check. Then replace it with the approved text, linking the saved original.
-6. **Verify.** Run the item check again. It should list no problems. Run the phase check and fix what this cleanup covers. Confirm that every hold still exists in its new place.
+6. **Verify.** Run the item check again. It should list no problems. Run the phase check and fix what this cleanup covers. Confirm that every hold still exists in its new place, by name, and every approved step is still on the roadmap.
 
 If interrupted, run the item check first. It shows what still needs moving.
 

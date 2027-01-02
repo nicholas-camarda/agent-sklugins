@@ -15,12 +15,14 @@ Every round uses this page. Read these only when they apply:
 | Phases, their order and progress | Milestones, one per phase or release |
 | Work and when it is done | Small issues, each in one milestone or labeled `unscheduled` |
 | What is underway now | Project board, only where work runs in parallel. Otherwise open or closed |
-| Purpose, phase links in order and owner decisions | Pinned roadmap, at most 250 words, with no task checklists or history |
+| Purpose, phase links in order and owner decisions | Pinned roadmap, at most 250 words, with no task checklists or history. Steps the owner approved go under **Approved steps**, which has no word limit |
 | What happened, including each merge | Comments on the work issue |
 
 **Put work in the right phase.** Ask whether the phase could finish without the issue. If it could, move the issue later or mark it `unscheduled`. Otherwise add a line to its body naming the finish condition it serves, such as `Needed for: 2, because the totals differ today.` Record real dependencies with GitHub's “blocked by” link so that work placed before its prerequisite is detected. The approved plan settles the first placement. Ask the owner before moving work between phases when that changes what a release contains.
 
-**Keep issues small.** Give each new deliverable its own issue that one or two pull requests can finish. Link it from any larger issue instead of adding it there as another checkbox. Checkboxes are for the steps inside one deliverable, so a step that belongs to an open issue stays in that issue. Leave existing large issues alone until part of one is about to start. Then propose moving that part, word for word, into its own issue.
+**Protect approved steps.** Save the full plan the owner approved, including its later stages, as a comment on the work issue before summarizing it. List its steps in order under `## Approved steps` on the roadmap and tick them there. The checked sender refuses an edit that loses, rewords or reorders one. Add `--steps-approved` only after the owner agreed to that exact change. To save space cut status text, never a step.
+
+**Keep issues small.** A round is not a deliverable, so never collect a whole round in one issue. Put each worker’s findings on the issue for that result. When the phase check says an issue is nearly full, split it before adding anything. Give each new deliverable its own issue that one or two pull requests can finish. Link it from any larger issue instead of adding it there as another checkbox. Checkboxes are for the steps inside one deliverable, so a step that belongs to an open issue stays in that issue. Leave existing large issues alone until part of one is about to start. Then propose moving that part, word for word, into its own issue.
 
 **Record each merge.** Do this once, right after merging, on the work issue rather than the roadmap. If a comment already records it, add nothing. Do not post round summaries on work issues.
 

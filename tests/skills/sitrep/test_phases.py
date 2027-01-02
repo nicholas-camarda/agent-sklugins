@@ -299,8 +299,33 @@ class Tracker(unittest.TestCase):
         self.assertEqual(found, ["Beta: `Needed for` names a condition that does not exist: #2"])
         self.assertEqual(phases.serves(dict(body="Needed for: 1-3")), [1, 2, 3])
 
+    def test_holds_that_name_nothing_are_reported(self):
+        def found(text):
+            return self.problems([milestone(1, "Beta")], [ROADMAP, issue(2, 1, body=f"Needed for: 1, 2\n{text}")])
+        label = "Keeps holds without naming them, so name each limit or remove the line: #2"
+        for text in ("Preserve all other holds.", "All existing holds stay.", "Keep all holds", "All production holds remain",
+                     "Existing holds and pauses stay."):
+            self.assertEqual(found(text), [label], text)
+        for text in ("All holds on the export are listed here.", "The folder holds all files.", "Hold the import until #3 closes."):
+            self.assertEqual(found(text), [], text)
+
 
 class RoadmapText(unittest.TestCase):
+    def test_approved_steps_can_be_ticked_but_not_lost(self):
+        old = "Purpose.\n## Approved steps\n1. [ ] Map callers\n2. [ ] Move the phone\n3. [ ] Move the watch\n## Later\nMore.\n"
+        self.assertEqual(phases.roadmap_problems(old), [], "its boxes are not loose tasks")
+        for fine in (old.replace("1. [ ]", "1. [x]"), old.replace("## Later", "4. [ ] Move the desktop\n## Later"),
+                     old.replace("More.", "Other."), old.replace("\n", "\r\n")):
+            self.assertEqual(phases.roadmap_problems(fine, old), [], fine)
+        for bad in (old.replace("2. [ ] Move the phone\n", ""), old.replace("Move the phone", "Review the phone"),
+                    old.replace("Map callers", "X").replace("Move the phone", "Map callers").replace("X", "Move the phone"),
+                    old.replace("## Approved steps", "## Now"), "Purpose."):
+            self.assertIn("step the owner approved", " ".join(phases.roadmap_problems(bad, old)), bad)
+            self.assertNotIn("step the owner approved", " ".join(phases.roadmap_problems(bad, old, steps_may_change=True)))
+        long = old.replace("Map callers", "word " * 300)
+        self.assertEqual(phases.roadmap_problems(long), [], "approved steps never have to be cut to fit")
+        self.assertIn("words", phases.roadmap_problems(old + "word " * 300)[0])
+
     def test_limits(self):
         links = "[Beta](https://example.org/a/b)\n" * 250
         self.assertEqual(phases.roadmap_problems(links), [])
