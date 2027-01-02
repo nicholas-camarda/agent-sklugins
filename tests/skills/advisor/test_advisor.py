@@ -257,6 +257,17 @@ class Advisor(unittest.TestCase):
         self.tell("--now", "--retry", "req-1")
         self.assertEqual(self.calls("send")[1][4:], ["--now", "--retry-request", "req-1"])
 
+    def test_an_order_that_keeps_unnamed_holds_is_not_sent(self):
+        self.chat("boss", user("Go"), agent("Going."))
+        self.message.write_text("$execute Ship the export. All other holds stay.")
+        for extra in ((), ("--start", "codex")):
+            sent = self.tell(*extra)
+            self.assertEqual(sent.returncode, 2)
+            self.assertIn("without naming them", sent.stderr)
+        self.assertEqual(self.calls("send") + self.calls("launch"), [])
+        self.message.write_text("$execute Ship the export. Remove the “all other holds” line. No price changes.")
+        self.assertEqual(self.tell().returncode, 0)
+
     def test_nothing_is_sent_when_the_message_is_empty_or_orca_cannot_be_read(self):
         self.chat("boss", user("Go"), agent("Going."))
         self.message.write_text("  \n")

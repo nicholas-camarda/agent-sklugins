@@ -33,7 +33,10 @@ FINISHED_COLUMNS = {"done", "closed", "complete", "completed"}
 STEP = re.compile(r"(?m)^(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(\S.*)$")
 # “All other holds stay” names nothing, so nobody can tell what it stops or when it ends.
 UNNAMED_HOLDS = re.compile(
-    r"(?i)\b(?:all|every|other|existing)\s+(?:(?:other|existing|production)\s+)*holds?\b(?!\s+(?:on|for)\b)")
+    r"(?i)\b(?:all(?:\s+the)?|every|existing|current|(?<!the )(?<!each )other)\s+"
+    r"(?:(?:other|existing|current|earlier|active|standing|production|safety|privacy|release|delivery|owner)\s+)*"
+    r"holds?\b(?!\s+(?:on|for)\b)")
+QUOTED = re.compile(r'"[^"\n]{1,80}"|“[^”\n]{1,80}”|`[^`\n]{1,80}`')  # naming the phrase is not using it
 TASK = re.compile(r"(?m)^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]")
 FENCE = re.compile(r"(?ms)^[ \t]*(```|~~~)[^`\n]*\n.*?^[ \t]*\1[^\n]*$")
 MARKS = r"[ \t>#*_-]*"  # Markdown that may surround a field name
@@ -137,6 +140,24 @@ def roadmap_problems(body, previous="", steps_may_change=False):
         found.append(f"it drops, rewords or reorders a step the owner approved ({lost[0][:60]})")
     if len(history) > len(old_history):
         found.append(f"it has a history section ({history[-1]}); history belongs in comments")
+    return found
+
+
+def unnamed_holds(text):
+    """Phrases that keep holds without saying which."""
+    return UNNAMED_HOLDS.findall(QUOTED.sub("", plain(text)))
+
+
+def text_problems(body, previous="", is_issue=False):
+    """Why this text should not be posted. With `previous`, only what the edit adds, so an old fault never blocks a fix."""
+    found, holds = [], unnamed_holds(body)
+    if len(holds) > len(unnamed_holds(previous)):
+        found.append(f"it says “{holds[-1]}” without naming them. Name each limit that affects this work and what ends it, "
+                     "or leave the line out")
+    size, before = (len((text or "").replace("\r\n", "\n").rstrip()) for text in (body, previous))
+    if is_issue and size > max(NEARLY_FULL, before):
+        found.append(f"the issue would have {size:,} characters and is too full to grow past {NEARLY_FULL:,}. Move part of it, "
+                     "word for word, into its own issue first")
     return found
 
 
@@ -338,7 +359,7 @@ def placement_problems(issues, roadmap, phases, repo):
             [i for i in live if i["number"] in named and i["phase"] is None and UNSCHEDULED in i["labels"]],
         "Nearly full, so new steps need another issue": [i for i in live if len(i["body"] or "") > NEARLY_FULL],
         "Keeps holds without naming them, so name each limit or remove the line":
-            [i for i in live if UNNAMED_HOLDS.search(plain(i["body"]))],
+            [i for i in live if unnamed_holds(i["body"])],
     }
     return [f"{label}: {numbers(found)}" for label, found in groups.items() if found]
 

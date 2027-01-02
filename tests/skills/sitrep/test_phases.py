@@ -304,10 +304,30 @@ class Tracker(unittest.TestCase):
             return self.problems([milestone(1, "Beta")], [ROADMAP, issue(2, 1, body=f"Needed for: 1, 2\n{text}")])
         label = "Keeps holds without naming them, so name each limit or remove the line: #2"
         for text in ("Preserve all other holds.", "All existing holds stay.", "Keep all holds", "All production holds remain",
-                     "Existing holds and pauses stay."):
+                     "Existing holds and pauses stay.", "All existing safety holds remain.",
+                     "All the other holds stay."):
             self.assertEqual(found(text), [label], text)
-        for text in ("All holds on the export are listed here.", "The folder holds all files.", "Hold the import until #3 closes."):
+        for text in ("All holds on the export are listed here.", "The folder holds all files.", "Hold the import until #3 closes.",
+                     "Every folder holds a copy.", "One runs it and the other holds the state.", "Remove the “all other holds” line.", "`Existing holds` is gone."):
             self.assertEqual(found(text), [], text)
+
+
+class PostedText(unittest.TestCase):
+    def test_an_edit_may_keep_or_fix_an_old_unnamed_hold_but_not_add_one(self):
+        old = "Preserve all other holds.\nWork."
+        self.assertIn("“all other holds”", phases.text_problems(old)[0])
+        self.assertEqual(phases.text_problems(old + " More.", old), [])
+        self.assertEqual(phases.text_problems("Work.", old), [])
+        self.assertEqual(len(phases.text_problems(old + "\nExisting holds stay.", old)), 1)
+
+    def test_a_full_issue_can_shrink_or_be_ticked_but_not_grow(self):
+        full = "- [ ] a\n" + "x" * phases.NEARLY_FULL
+        self.assertEqual(phases.text_problems("x" * phases.NEARLY_FULL, is_issue=True), [])
+        for body, previous in ((full, ""), (full + "x", full), (full, "x" * phases.NEARLY_FULL)):
+            self.assertIn("too full", " ".join(phases.text_problems(body, previous, is_issue=True)))
+        for body in (full.replace("[ ]", "[x]"), full[:-1], full + "\n", full.replace("\n", "\r\n")):
+            self.assertEqual(phases.text_problems(body, full, is_issue=True), [])
+        self.assertEqual(phases.text_problems(full), [], "only an issue body has this limit")
 
 
 class RoadmapText(unittest.TestCase):

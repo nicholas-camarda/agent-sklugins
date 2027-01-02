@@ -14,7 +14,10 @@ from pathlib import Path
 import subprocess
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "sitrep" / "scripts"))
+
 from look import conversation, find_director, in_terminal, messages, orca, project_chats, short
+from phases import text_problems  # one rule, shared with the tracker check and the GitHub sender
 
 SEND_TIMEOUT = 120  # a send cut short leaves no request ID to replay it with
 LOST = {"refused": "The director's chat refused the message, so it was not read.",
@@ -56,6 +59,10 @@ def main():
         text = args.file.read_text(encoding="utf-8").strip()
         if not text:
             raise ValueError("the message is empty")
+        problems = text_problems(text)
+        if problems:
+            print(f"Not sent: {problems[0]}.", file=sys.stderr)
+            return 2
         chats = project_chats(args.project)
         head, _, _, others = find_director(chats, args.chat)
         if args.start:
